@@ -1,0 +1,6 @@
+@* The browser shows it in its own time zone, see tables.js. *@
+@model DateTimeOffset?
+@if (Model is { } time)
+{
+  <time datetime="@time.ToString("O")">@time.ToString("yyyy-MM-dd HH:mm") UTC</time>
+}

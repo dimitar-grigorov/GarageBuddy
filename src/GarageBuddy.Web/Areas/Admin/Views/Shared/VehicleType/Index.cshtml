@@ -13,10 +13,10 @@
     {
       <tr>
         <td>@type.Name</td>
-        <td>@type.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</td>
-        <td>@type.UpdatedAt?.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</td>
+        <td><partial name="_Time" model="@type.CreatedAt" /></td>
+        <td><partial name="_Time" model="@type.UpdatedAt" /></td>
         <td><partial name="_Active" model="@(type.DeactivatedAt is null)" /></td>
-        <td>@type.DeactivatedAt?.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</td>
+        <td><partial name="_Time" model="@type.DeactivatedAt" /></td>
         <td><a class="btn btn-primary" asp-action="Edit" asp-route-id="@type.Id">Edit</a></td>
       </tr>
     }

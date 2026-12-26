@@ -1,3 +1,7 @@
+// The Swedish format is year-month-day.
+const time = value => new Date(value).toLocaleString('sv-SE', { dateStyle: 'short', timeStyle: 'short' });
+document.querySelectorAll('time').forEach(element => { element.textContent = time(element.dateTime); });
+
 // Tables that are already in the page: only searching, sorting and paging in the browser.
 $('table[data-table]').DataTable({ order: [] });
 
@@ -21,8 +25,6 @@ function serverTable(selector, columns) {
 }
 
 const text = $.fn.dataTable.render.text();
-// The Swedish format is year-month-day, the same as in the other tables.
-const time = value => new Date(value).toLocaleString('sv-SE', { dateStyle: 'short', timeStyle: 'short' });
 const active = value => `<span class="badge ${value ? 'bg-success' : 'bg-danger'}">${value ? 'Active' : 'Inactive'}</span>`;
 
 serverTable('#brandTable', links => [

@@ -6,16 +6,16 @@
 }
 <table class="table table-striped table-hover" data-table>
   <thead>
-    <tr><th>Name</th><th>Address</th><th>E-mail</th><th>Phone</th><th>Company</th><th>Image</th><th>Description</th><th>User</th><th>Active</th><th></th></tr>
+    <tr><th>Name</th><th>Phone</th><th>E-mail</th><th>Address</th><th>Company</th><th>Image</th><th>Description</th><th>User</th><th>Active</th><th></th></tr>
   </thead>
   <tbody>
     @foreach (var customer in Model)
     {
       <tr>
         <td>@customer.Name</td>
-        <td>@customer.Address</td>
+        <td class="text-nowrap">@customer.Phone</td>
         <td>@customer.Email</td>
-        <td>@customer.Phone</td>
+        <td>@customer.Address</td>
         <td>@customer.CompanyName</td>
         <td>
           @if (customer.ImageUrl is not null)

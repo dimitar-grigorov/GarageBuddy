@@ -6,17 +6,17 @@
 }
 <table class="table table-striped table-hover" data-table>
   <thead>
-    <tr><th>Brand</th><th>Model</th><th>Customer</th><th>VIN</th><th>Registration number</th><th>Made on</th><th>Description</th><th>Active</th><th></th></tr>
+    <tr><th>Registration number</th><th>Brand</th><th>Model</th><th>Customer</th><th>VIN</th><th>Made on</th><th>Description</th><th>Active</th><th></th></tr>
   </thead>
   <tbody>
     @foreach (var vehicle in Model)
     {
       <tr>
+        <td class="text-nowrap">@vehicle.RegistrationNumber</td>
         <td>@vehicle.BrandName</td>
         <td>@vehicle.ModelName</td>
         <td>@vehicle.CustomerName</td>
         <td>@vehicle.VehicleIdentificationNumber</td>
-        <td>@vehicle.RegistrationNumber</td>
         <td class="text-nowrap">@vehicle.DateOfManufacture?.ToString("yyyy-MM-dd")</td>
         <td>@vehicle.Description</td>
         <td><partial name="_Active" model="@vehicle.IsActive" /></td>

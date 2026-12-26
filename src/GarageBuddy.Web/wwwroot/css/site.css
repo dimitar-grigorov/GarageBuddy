@@ -65,3 +65,16 @@
 .map-large {
   height: 400px;
 }
+
+#error .img-error {
+  max-width: 100%;
+}
+
+/* On a phone the button at the end of the row stays in sight while the rest moves under it. */
+@media (max-width: 767px) {
+  .table-responsive tr > :last-child {
+    background-color: var(--bs-card-bg);
+    position: sticky;
+    right: 0;
+  }
+}
