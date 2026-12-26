@@ -6,8 +6,6 @@
 
     using Ganss.Xss;
 
-    using Humanizer;
-
     using Microsoft.AspNetCore.Authorization;
     using Microsoft.AspNetCore.Mvc;
     using Microsoft.AspNetCore.WebUtilities;
@@ -72,7 +70,7 @@
                 RequestId = Activity.Current?.Id ?? this.HttpContext.TraceIdentifier,
                 Title = "System Errors",
                 Message = "An error occurred while processing your request.",
-                ImageUrl = GlobalConstants.ThemeErrorImagesPathTemplate.FormatWith(500),
+                ImageUrl = string.Format(GlobalConstants.ThemeErrorImagesPathTemplate, 500),
             };
 
             // Log errors
@@ -86,11 +84,11 @@
                 switch (statusCode)
                 {
                     case 403:
-                        model.ImageUrl = GlobalConstants.ThemeErrorImagesPathTemplate.FormatWith(statusCode.Value);
+                        model.ImageUrl = string.Format(GlobalConstants.ThemeErrorImagesPathTemplate, statusCode.Value);
                         model.Message = "You are unauthorized to see this page.";
                         break;
                     case 404:
-                        model.ImageUrl = GlobalConstants.ThemeErrorImagesPathTemplate.FormatWith(statusCode.Value);
+                        model.ImageUrl = string.Format(GlobalConstants.ThemeErrorImagesPathTemplate, statusCode.Value);
                         model.Message = "The page you are looking not found.";
                         break;
                 }
