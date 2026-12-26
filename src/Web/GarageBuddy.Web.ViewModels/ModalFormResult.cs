@@ -1,6 +1,6 @@
 ﻿namespace GarageBuddy.Web.ViewModels
 {
-    using Newtonsoft.Json;
+    using System.Text.Json.Serialization;
 
     public class ModalFormResult
     {
@@ -18,13 +18,13 @@
             this.RedirectUrl = redirectUrl;
         }
 
-        [JsonProperty("isValid")]
+        [JsonPropertyName("isValid")]
         public bool IsValid { get; set; }
 
-        [JsonProperty("html")]
+        [JsonPropertyName("html")]
         public string Html { get; set; }
 
-        [JsonProperty("redirectUrl")]
+        [JsonPropertyName("redirectUrl")]
         public string? RedirectUrl { get; set; }
     }
 }

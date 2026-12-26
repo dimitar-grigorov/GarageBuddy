@@ -7,7 +7,7 @@
 
     using Microsoft.EntityFrameworkCore;
 
-    using MockQueryable.Moq;
+    using MockQueryable;
 
     using Moq;
 

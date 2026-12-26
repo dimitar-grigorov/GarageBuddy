@@ -124,7 +124,7 @@
 
         [Test]
         [TestCase("8d162afd-bcb2-4ccb-81c0-96965f7177d0")]
-        public void GetAsyncShouldThrowWhenEntityDoesNotExist(string id)
+        public async Task GetAsyncShouldThrowWhenEntityDoesNotExist(string id)
         {
             // Arrange
             BaseService<Brand, Guid> baseService = new(this.repository, this.mapper);
@@ -134,7 +134,7 @@
             async Task Code() => await baseService.GetAsync<BrandServiceModel>(guid);
 
             // Assert
-            Assert.ThrowsAsync<InvalidOperationException>(async () => await Code(), "Should throw when entity is not found.");
+            await Assert.ThrowsAsync<InvalidOperationException>(async () => await Code(), "Should throw when entity is not found.");
         }
 
         [Test]

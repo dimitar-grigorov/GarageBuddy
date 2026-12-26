@@ -4,11 +4,10 @@
     using System.Collections.Generic;
     using System.IO;
     using System.Reflection;
+    using System.Text.Json;
     using System.Threading.Tasks;
 
     using Job;
-
-    using Newtonsoft.Json;
 
     public static class SeedHelper
     {
@@ -18,7 +17,7 @@
         {
             var fullPath = GetJsonFromSeedFile(fileName);
             var json = await File.ReadAllTextAsync(fullPath);
-            var result = JsonConvert.DeserializeObject<List<TEntity>>(json)
+            var result = JsonSerializer.Deserialize<List<TEntity>>(json)
                          ?? throw new InvalidOperationException(string.Format(Errors.DeserializationFailed, fullPath));
 
             return result;

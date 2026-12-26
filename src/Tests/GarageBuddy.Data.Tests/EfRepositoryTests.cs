@@ -222,7 +222,7 @@
 
         [Test]
         [TestCase("022f6770-dd45-4c02-b9ed-529134a85595")]
-        public void FindAsyncShouldThrowWhenEntityDoesNotExist(string id)
+        public async Task FindAsyncShouldThrowWhenEntityDoesNotExist(string id)
         {
             // Arrange
             var repository = new EfRepository<Brand, Guid>(this.dbContext);
@@ -231,7 +231,7 @@
             Func<Task> code = async () => await repository.FindAsync(Guid.Parse(id), ReadOnlyOption.Normal);
 
             // Assert
-            Assert.ThrowsAsync<InvalidOperationException>(async () => await code(), "Invalid operation exception should be thrown.");
+            await Assert.ThrowsAsync<InvalidOperationException>(async () => await code(), "Invalid operation exception should be thrown.");
         }
 
         [Test]
@@ -497,7 +497,7 @@
 
         [Test]
         [TestCase("1626c009-2a86-4516-818f-44dc4ae17b0a")]
-        public void UpdateAsyncThrowsWhenEntityDoesNotExist(string id)
+        public async Task UpdateAsyncThrowsWhenEntityDoesNotExist(string id)
         {
             // Arrange
             var repository = new EfRepository<Brand, Guid>(this.dbContext);
@@ -506,7 +506,7 @@
             Func<Task> code = async () => await repository.UpdateAsync(Guid.Parse(id));
 
             // Assert
-            Assert.ThrowsAsync<InvalidOperationException>(async () => await code(), "Invalid operation exception should be thrown.");
+            await Assert.ThrowsAsync<InvalidOperationException>(async () => await code(), "Invalid operation exception should be thrown.");
         }
 
         [Test]
@@ -605,7 +605,7 @@
 
         [Test]
         [TestCase("0afc3501-cdfe-4d2e-91a4-15a41ac0d5db")]
-        public void DeleteAsyncShouldThrowWhenEntityDoesNotExist(string id)
+        public async Task DeleteAsyncShouldThrowWhenEntityDoesNotExist(string id)
         {
             // Arrange
             var repository = new EfRepository<Brand, Guid>(this.dbContext);
@@ -614,7 +614,7 @@
             Func<Task> code = async () => await repository.DeleteAsync(Guid.Parse(id));
 
             // Assert
-            Assert.ThrowsAsync<InvalidOperationException>(async () => await code(), "Invalid operation exception should be thrown.");
+            await Assert.ThrowsAsync<InvalidOperationException>(async () => await code(), "Invalid operation exception should be thrown.");
         }
 
         [Test]

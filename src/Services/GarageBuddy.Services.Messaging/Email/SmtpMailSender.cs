@@ -7,6 +7,7 @@
 
     using Common.Core.Settings.Mail;
 
+    using MailKit;
     using MailKit.Net.Smtp;
     using MailKit.Security;
 
