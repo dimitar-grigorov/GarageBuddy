@@ -2,7 +2,7 @@ namespace GarageBuddy.Web;
 
 internal static class SecurityHeaders
 {
-    public static void UseSecurityHeaders(this WebApplication app)
+    public static void UseSecurityHeaders(this WebApplication app, SiteSettings site)
     {
         // Scripts only from our own files, so an entered text can never become a program. Pictures may be entered as an address.
         var policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; "
@@ -22,6 +22,11 @@ internal static class SecurityHeaders
             headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
             headers["Permissions-Policy"] = "geolocation=(self), camera=(self), microphone=(), payment=(), usb=()";
             headers["Cross-Origin-Opener-Policy"] = "same-origin";
+            if (site.IsHttps && !site.IsLocal)
+            {
+                // For a year the browser refuses to open this address without https. Behind a proxy only the settings know that it is https.
+                headers.StrictTransportSecurity = "max-age=31536000";
+            }
 
             context.Response.OnStarting(() =>
             {

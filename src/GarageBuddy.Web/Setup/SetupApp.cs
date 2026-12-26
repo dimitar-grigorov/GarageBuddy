@@ -14,7 +14,10 @@ internal static partial class SetupApp
         builder.Services.Configure<SetupSettings>(builder.Configuration.GetSection(SetupSettings.Section));
         builder.Services.Configure<DatabaseSettings>(builder.Configuration.GetSection(DatabaseSettings.Section));
         builder.Services.AddSingleton<SetupSession>();
+
+        // The keys live only as long as the setup, on purpose.
         builder.Services.AddDataProtection().UseEphemeralDataProtectionProvider();
+        builder.Logging.AddFilter("Microsoft.AspNetCore.DataProtection", LogLevel.Error);
 
         var app = builder.Build();
         app.UseWebParts();
@@ -40,9 +43,11 @@ internal static partial class SetupApp
             code = string.Join('-', code.Chunk(4).Select(part => new string(part)));
         }
 
-        LogCode(app.Logger, string.Join(" or ", app.Urls), code);
+        // Listening everywhere is written as an address that no browser understands.
+        var addresses = app.Urls.Select(url => url.Replace("[::]", "localhost", StringComparison.Ordinal).Replace("0.0.0.0", "localhost", StringComparison.Ordinal));
+        LogCode(app.Logger, string.Join(" or ", addresses), code);
     }
 
-    [LoggerMessage(LogLevel.Warning, "GarageBuddy is not set up yet. Open {Address} in a browser and enter this setup code: {Code}")]
+    [LoggerMessage(LogLevel.Warning, "GarageBuddy is not set up yet. Open the site in a browser, on this machine {Address}, and enter this setup code: {Code}")]
     private static partial void LogCode(ILogger logger, string address, string code);
 }

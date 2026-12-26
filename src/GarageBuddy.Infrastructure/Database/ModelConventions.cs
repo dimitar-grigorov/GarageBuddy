@@ -1,7 +1,5 @@
-using EFCore.NamingConventions.Internal;
-
 using System.Globalization;
-
+using EFCore.NamingConventions.Internal;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 

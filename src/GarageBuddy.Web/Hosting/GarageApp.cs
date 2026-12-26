@@ -29,7 +29,6 @@ internal static class GarageApp
 
             // Browsers tie a cookie with this prefix to the exact address. It works only over https.
             options.Cookie.Name = site.IsHttps ? "__Host-GarageBuddy" : "GarageBuddy";
-            options.Cookie.SecurePolicy = site.IsHttps ? CookieSecurePolicy.Always : CookieSecurePolicy.SameAsRequest;
         });
 
         var app = builder.Build();
@@ -45,12 +44,6 @@ internal static class GarageApp
         }
 
         app.UseStatusCodePagesWithReExecute("/Home/Error/{0}");
-        if (site.IsHttps)
-        {
-            app.UseHsts();
-            app.UseHttpsRedirection();
-        }
-
         app.UseRouting();
         app.UseRateLimiter();
         app.UseAuthentication();

@@ -1,9 +1,9 @@
+# Only what the build needs goes into the image.
+*
+!.editorconfig
+!global.json
+!Directory.*.props
+!src
 **/bin
 **/obj
-**/.vs
-**/.vscode
-**/*.user
-**/Logs
-.git
-.github
-docs
+src/GarageBuddy.Web/data

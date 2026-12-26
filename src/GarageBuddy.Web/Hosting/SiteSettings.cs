@@ -14,4 +14,6 @@ public sealed class SiteSettings
     public string[]? TrustedProxies { get; set; }
 
     internal bool IsHttps => PublicUrl?.StartsWith("https://", StringComparison.OrdinalIgnoreCase) == true;
+
+    internal bool IsLocal => Uri.TryCreate(PublicUrl, UriKind.Absolute, out var address) && address.IsLoopback;
 }

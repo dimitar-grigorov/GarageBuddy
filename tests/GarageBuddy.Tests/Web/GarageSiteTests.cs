@@ -156,23 +156,24 @@ public sealed partial class GarageSiteTests(DatabaseProvider provider) : WebTest
             Assert.That(closed.Html, Does.Not.Match("<script(?![^>]*\\ssrc=)[^>]*>"), "a script inside the page would not run");
             Assert.That(closed.Html, Does.Not.Match("\\son[a-z]+=\""), "neither would one in an attribute");
             Assert.That(cookie.HttpOnly, Is.True);
+            Assert.That(closed.Header("Strict-Transport-Security"), Is.Null, "this site is not on https");
         });
     }
 
     [Test]
-    public async Task Over_https_the_cookie_is_tied_to_the_address()
+    public async Task Over_https_the_cookies_never_travel_in_the_open()
     {
-        await using var secure = BuildGarage(change: null, [.. ThisDatabase(), "--Site:PublicUrl", "https://garage.example.com", "--https_port", "443"]);
+        await using var secure = BuildGarage(change: null, [.. ThisDatabase(), "--Site:PublicUrl", "https://garage.example.com"]);
         await secure.StartAsync();
-        using var plain = new Browser(secure.GetTestServer(), "http://garage.example.com/");
         using var browser = new Browser(secure.GetTestServer(), "https://garage.example.com/");
 
+        var form = await browser.GetAsync("/Account/Login");
         var login = await browser.LogInAsync(Email, Password);
-        var cookie = login.Header("Set-Cookie");
+        var cookies = form.Response.Headers.GetValues("Set-Cookie").Concat(login.Response.Headers.GetValues("Set-Cookie")).ToList();
 
-        Assert.That((await plain.GetAsync("/")).Status, Is.EqualTo(HttpStatusCode.TemporaryRedirect));
-        Assert.That(cookie, Does.Contain("__Host-GarageBuddy=").And.Contain("secure").And.Contain("httponly").And.Contain("samesite=lax"));
-        Assert.That(login.Header("Strict-Transport-Security"), Is.Not.Null);
+        Assert.That(cookies, Has.Some.StartsWith("__Host-GarageBuddy=").And.Some.Contains("Antiforgery"));
+        Assert.That(cookies, Is.All.Contains("secure").And.All.Contains("httponly").And.All.Contains("samesite="));
+        Assert.That(form.Header("Strict-Transport-Security"), Is.EqualTo("max-age=31536000"));
     }
 
     [Test]

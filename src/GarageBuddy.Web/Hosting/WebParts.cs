@@ -1,15 +1,14 @@
 using System.Reflection;
-
+using System.Threading.RateLimiting;
 using GarageBuddy.Web.Controllers;
-
+using Microsoft.AspNetCore.CookiePolicy;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Configuration.EnvironmentVariables;
 using Microsoft.Extensions.Configuration.KeyPerFile;
 using Microsoft.Extensions.FileProviders;
-
-using System.Threading.RateLimiting;
+using Microsoft.Extensions.Options;
 
 namespace GarageBuddy.Web;
 
@@ -56,8 +55,14 @@ internal static class WebParts
 
     public static void UseWebParts(this WebApplication app)
     {
-        UseTrustedProxies(app);
-        app.UseSecurityHeaders();
+        var site = app.Services.GetRequiredService<IOptions<SiteSettings>>().Value;
+        UseTrustedProxies(app, site);
+        app.UseSecurityHeaders(site);
+        app.UseCookiePolicy(new CookiePolicyOptions
+        {
+            HttpOnly = HttpOnlyPolicy.Always,
+            Secure = site.IsHttps ? CookieSecurePolicy.Always : CookieSecurePolicy.SameAsRequest,
+        });
 
         // Numbers and dates in forms must not depend on the language of the server.
         app.UseRequestLocalization("en-GB");
@@ -79,10 +84,9 @@ internal static class WebParts
         }
     }
 
-    private static void UseTrustedProxies(WebApplication app)
+    private static void UseTrustedProxies(WebApplication app, SiteSettings site)
     {
-        var proxies = app.Configuration.GetSection(SiteSettings.Section).Get<SiteSettings>()?.TrustedProxies;
-        if (proxies is not { Length: > 0 })
+        if (site.TrustedProxies is not { Length: > 0 } proxies)
         {
             return;
         }
