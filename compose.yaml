@@ -11,6 +11,10 @@ services:
         condition: service_healthy
     ports:
       - ${GARAGEBUDDY_PORT:-8080}:8080
+    # Your own settings, see docs/INSTALLATION.md.
+    env_file:
+      - path: .env
+        required: false
     environment:
       Database__Provider: PostgreSql
       Database__Host: database

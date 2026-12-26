@@ -398,5 +398,7 @@ FodyWeavers.xsd
 *.sln.iml
 
 
-# The settings and keys of a garage that runs from the source
+# The settings, keys and backups of a garage that runs from the source
 /src/GarageBuddy.Web/data/
+/.env
+*.dump
