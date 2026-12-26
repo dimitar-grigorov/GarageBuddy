@@ -14,6 +14,9 @@ public enum DatabaseState
     Empty,
     GarageBuddy,
 
+    /// <summary>A later version of the program has already changed it. This one does not know its tables.</summary>
+    Newer,
+
     /// <summary>It holds tables of another program, which must not be touched.</summary>
     Foreign,
 }
@@ -44,9 +47,10 @@ public static class DatabaseCheck
             }
 
             var ours = db.Database.GetMigrations().ToHashSet();
-            if ((await db.Database.GetAppliedMigrationsAsync(cancellation)).Any(ours.Contains))
+            var applied = (await db.Database.GetAppliedMigrationsAsync(cancellation)).ToList();
+            if (applied.Exists(ours.Contains))
             {
-                return DatabaseState.GarageBuddy;
+                return applied.TrueForAll(ours.Contains) ? DatabaseState.GarageBuddy : DatabaseState.Newer;
             }
 
             var tables = await db.Database.SqlQueryRaw<int>(settings.Provider == DatabaseProvider.PostgreSql
@@ -59,6 +63,14 @@ public static class DatabaseCheck
             return new Error("database_unavailable", problem);
         }
     }
+
+    /// <summary>Why a garage cannot be opened in a database that answers. Null when it can.</summary>
+    public static string? WhyNot(DatabaseState state) => state switch
+    {
+        DatabaseState.Foreign => "The database holds tables of another program or of a very old GarageBuddy. Choose an empty one, or a new name and it will be created.",
+        DatabaseState.Newer => "A newer version of GarageBuddy has already used this database. Start that version, or restore the backup made before it.",
+        _ => null,
+    };
 
     /// <summary>Null for an exception that has nothing to do with the connection.</summary>
     public static string? Describe(Exception exception) => exception switch

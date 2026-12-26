@@ -9,7 +9,6 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace GarageBuddy.Tests.Web;
 
@@ -30,7 +29,7 @@ public sealed partial class GarageSiteTests(DatabaseProvider provider) : WebTest
         await site.StartAsync();
 
         using var boss = await BossAsync();
-        foreach (var email in new[] { Mechanic, "locked@example.com", "forgetful@example.com" })
+        foreach (var email in new[] { Mechanic, "locked@example.com", "forgetful@example.com", "nomail@example.com" })
         {
             Assert.That((await boss.SubmitAsync("/Admin/User/Create", new { Email = email, Password, Roles = Roles.Mechanic })).Status, Is.EqualTo(HttpStatusCode.Redirect));
         }
@@ -82,12 +81,24 @@ public sealed partial class GarageSiteTests(DatabaseProvider provider) : WebTest
     {
         using var boss = await BossAsync();
         const string Name = "Петя <script>alert(1)</script> & \"синове\"";
+        var everything = new
+        {
+            Name,
+            Phone = "0899 000 000",
+            Email = "petya@example.com",
+            Address = "ул. Шипка 6",
+            CompanyName = "Петя ЕООД",
+            ImageUrl = "https://example.com/petya.jpg",
+            Description = "плаща навреме",
+            Version = 1,
+        };
 
         var created = await boss.SubmitAsync("/Admin/Customer/Create", new { Name, Phone = "0888 123 456" });
         var list = await boss.GetAsync(created.Location!);
         var edit = EditLink().Match(list.Html).Value;
         var form = await boss.GetAsync(edit);
-        var changed = await boss.SubmitAsync(edit, new { Name, Phone = "0899 000 000", Version = 1 });
+        var changed = await boss.SubmitAsync(edit, everything);
+        var after = WebUtility.HtmlDecode((await boss.GetAsync(edit)).Html);
         var stale = await boss.SubmitAsync(edit, new { Name, Phone = "0877 000 000", Version = 1 });
 
         Assert.Multiple(() =>
@@ -96,6 +107,11 @@ public sealed partial class GarageSiteTests(DatabaseProvider provider) : WebTest
             Assert.That(WebUtility.HtmlDecode(list.Html), Does.Contain(Name));
             Assert.That(list.Html + form.Html, Does.Not.Contain("<script>alert"));
             Assert.That(changed.Status, Is.EqualTo(HttpStatusCode.Redirect));
+            foreach (var value in new[] { everything.Phone, everything.Email, everything.Address, everything.CompanyName, everything.ImageUrl, everything.Description })
+            {
+                Assert.That(after, Does.Contain(value));
+            }
+
             Assert.That(stale.Status, Is.EqualTo(HttpStatusCode.OK), "someone else has changed it since the page was opened");
         });
     }
@@ -146,7 +162,7 @@ public sealed partial class GarageSiteTests(DatabaseProvider provider) : WebTest
         using var boss = await BossAsync();
 
         var closed = await boss.GetAsync("/Admin/Customer");
-        var cookie = boss.Kept.Single(c => c.Name == "GarageBuddy");
+        var cookie = LoginOf(boss);
 
         Assert.Multiple(() =>
         {
@@ -171,7 +187,7 @@ public sealed partial class GarageSiteTests(DatabaseProvider provider) : WebTest
         var login = await browser.LogInAsync(Email, Password);
         var cookies = form.Response.Headers.GetValues("Set-Cookie").Concat(login.Response.Headers.GetValues("Set-Cookie")).ToList();
 
-        Assert.That(cookies, Has.Some.StartsWith("__Host-GarageBuddy=").And.Some.Contains("Antiforgery"));
+        Assert.That(cookies, Has.Some.StartsWith("__Host-GarageBuddy-").And.Some.Contains("Antiforgery"));
         Assert.That(cookies, Is.All.Contains("secure").And.All.Contains("httponly").And.All.Contains("samesite="));
         Assert.That(form.Header("Strict-Transport-Security"), Is.EqualTo("max-age=31536000"));
     }
@@ -179,14 +195,28 @@ public sealed partial class GarageSiteTests(DatabaseProvider provider) : WebTest
     [Test]
     public async Task A_login_in_one_garage_does_not_open_another()
     {
-        using var boss = await BossAsync();
-        await using var other = BuildGarage(builder => builder.Services.Replace(ServiceDescriptor.Scoped<ICurrentGarage>(_ => new OtherGarage())), ThisDatabase());
-        await other.StartAsync();
-        using var same = new Browser(other.GetTestServer());
-        same.Take(boss);
+        // The worst case: the second garage began as a copy of the first one, with the same data folder and the keys in it.
+        var otherDatabase = TestServers.NewDatabase(Provider);
+        try
+        {
+            await using var other = BuildGarage(change: null, ["--Database:Provider", Provider.ToString(), "--Database:ConnectionString", otherDatabase.ConnectionString!, .. Administrator()]);
+            Assert.That(await StartCheck.RunAsync(other.Services, TimeSpan.Zero), Is.EqualTo(StartState.Ready));
+            await other.StartAsync();
+            using var boss = await BossAsync();
+            using var thief = new Browser(other.GetTestServer());
+            await thief.LogInAsync(Email, Password);
+            Assert.That((await thief.GetAsync("/Admin/Customer")).Status, Is.EqualTo(HttpStatusCode.OK));
+            var (mine, theirs) = (LoginOf(boss), LoginOf(thief));
 
-        Assert.That((await boss.GetAsync("/Admin/Customer")).Status, Is.EqualTo(HttpStatusCode.OK));
-        Assert.That((await same.GetAsync("/Admin/Customer")).Location, Does.Contain("/Account/Login"));
+            theirs.Value = mine.Value;
+
+            Assert.That(mine.Name, Is.Not.EqualTo(theirs.Name), "otherwise two garages on one computer log each other out");
+            Assert.That((await thief.GetAsync("/Admin/Customer")).Location, Does.Contain("/Account/Login"));
+        }
+        finally
+        {
+            await TestServers.DropAsync(otherDatabase);
+        }
     }
 
     [TestCase("/Admin/Vehicle?page=2", "/Admin/Vehicle?page=2")]
@@ -203,17 +233,40 @@ public sealed partial class GarageSiteTests(DatabaseProvider provider) : WebTest
     }
 
     [Test]
-    public async Task After_five_wrong_passwords_the_account_rests()
+    public async Task After_five_wrong_passwords_a_stranger_is_stopped_and_the_owner_is_not()
     {
+        using var stranger = new Browser(Server);
         for (var i = 0; i < 5; i++)
         {
-            // Every try is from another address, so only the account itself can notice.
-            using var stranger = new Browser(Server);
             Assert.That((await stranger.LogInAsync("locked@example.com", $"wrong password {i}")).Status, Is.EqualTo(HttpStatusCode.OK));
         }
 
+        var stopped = await stranger.LogInAsync("locked@example.com", Password);
+        var unknown = await stranger.LogInAsync("nobody@example.com", Password);
         using var owner = new Browser(Server);
-        Assert.That((await owner.LogInAsync("locked@example.com", Password)).Html, Does.Contain("Too many wrong passwords."));
+
+        Assert.That(stopped.Status, Is.EqualTo(HttpStatusCode.OK), "even the right password does not help there");
+        Assert.That(WithoutToken(stopped.Html).Replace("locked@", "nobody@", StringComparison.Ordinal), Is.EqualTo(WithoutToken(unknown.Html)), "the answer must not tell who has an account");
+        Assert.That((await owner.LogInAsync("locked@example.com", Password)).Location, Is.EqualTo("/"));
+    }
+
+    [Test]
+    public async Task A_mechanic_does_not_see_who_the_administrators_are()
+    {
+        using var mechanic = new Browser(Server);
+        await mechanic.LogInAsync(Mechanic, Password);
+
+        Assert.That((await mechanic.GetAsync("/Admin/Customer/Create")).Html, Does.Contain("UserId").And.Not.Contain(Email));
+    }
+
+    [Test]
+    public void One_home_is_one_place()
+    {
+        Assert.That(PlaceOf("2001:db8:1:2:aaaa::1"), Is.EqualTo(PlaceOf("2001:db8:1:2:bbbb::2")));
+        Assert.That(PlaceOf("2001:db8:1:2::1"), Is.Not.EqualTo(PlaceOf("2001:db8:1:3::1")));
+        Assert.That(PlaceOf("::ffff:203.0.113.7"), Is.EqualTo(PlaceOf("203.0.113.7")).And.Not.EqualTo(PlaceOf("203.0.113.8")));
+
+        static string PlaceOf(string address) => Visitor.PlaceOf(new DefaultHttpContext { Connection = { RemoteIpAddress = IPAddress.Parse(address) } });
     }
 
     [Test]
@@ -239,7 +292,10 @@ public sealed partial class GarageSiteTests(DatabaseProvider provider) : WebTest
         using var browser = new Browser(Server, "http://evil.example.com/");
         var known = await browser.SubmitAsync("/Account/ForgotPassword", new { Email = Forgetful });
         var unknown = await browser.SubmitAsync("/Account/ForgotPassword", new { Email = "nobody@example.com" });
+        await browser.SubmitAsync("/Account/ForgotPassword", new { Email = Forgetful.ToUpperInvariant() });
         Assert.That(() => Mails.To(Forgetful).Count, Is.EqualTo(1).After(10_000, 50));
+        await Task.Delay(500);
+        Assert.That(Mails.To(Forgetful), Has.Exactly(1).Items, "a second mail right after the first would only fill the box");
 
         var link = WebUtility.HtmlDecode(Link().Match(Mails.To(Forgetful)[0].Html).Groups[1].Value);
         var form = await browser.GetAsync(new Uri(link).PathAndQuery);
@@ -256,6 +312,26 @@ public sealed partial class GarageSiteTests(DatabaseProvider provider) : WebTest
             Assert.That(changed.Location, Is.EqualTo("/Account/Login"));
             Assert.That(login.Location, Is.EqualTo("/"));
         });
+    }
+
+    [Test]
+    public async Task A_link_from_the_command_line_opens_even_a_locked_account()
+    {
+        const string NoMail = "nomail@example.com";
+        using var browser = new Browser(Server);
+        for (var i = 0; i < 6; i++)
+        {
+            await browser.LogInAsync(NoMail, "wrong password here");
+        }
+
+        // The command is another run of the program with the same database and data folder.
+        await using var command = BuildGarage(change: null, [.. ThisDatabase(), "--Site:PublicUrl", Address]);
+        var link = await command.Services.GetRequiredService<PasswordResetMail>().CreateLinkAsync(NoMail);
+        var code = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(new Uri(link!.Url).Query)["code"].ToString();
+        await browser.SubmitAsync("/Account/ResetPassword", new { Email = NoMail, Code = code, Password = "zelena kotva 19 mart", PasswordAgain = "zelena kotva 19 mart" });
+
+        Assert.That((await browser.LogInAsync(NoMail, "zelena kotva 19 mart")).Location, Is.EqualTo("/"));
+        Assert.That(await command.Services.GetRequiredService<PasswordResetMail>().CreateLinkAsync("nobody@example.com"), Is.Null);
     }
 
     [Test]
@@ -297,6 +373,8 @@ public sealed partial class GarageSiteTests(DatabaseProvider provider) : WebTest
         return $"{area}/{name.ControllerName}/{name.ActionName}";
     }
 
+    private static Cookie LoginOf(Browser browser) => browser.Kept.Single(c => c.Name.StartsWith("GarageBuddy-", StringComparison.Ordinal));
+
     private static string WithoutToken(string html) => Token().Replace(html, string.Empty);
 
     [GeneratedRegex("/Admin/Customer/Edit/[0-9a-f-]+")]
@@ -307,9 +385,4 @@ public sealed partial class GarageSiteTests(DatabaseProvider provider) : WebTest
 
     [GeneratedRegex("value=\"CfDJ8[^\"]+\"")]
     private static partial Regex Token();
-
-    private sealed class OtherGarage : ICurrentGarage
-    {
-        public string Key => "other";
-    }
 }

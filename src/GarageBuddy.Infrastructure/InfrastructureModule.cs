@@ -19,12 +19,11 @@ public static class InfrastructureModule
         services.Configure<MailSettings>(configuration.GetSection(MailSettings.Section));
 
         services.TryAddSingleton(TimeProvider.System);
-        services.TryAddScoped<ICurrentGarage, OnlyGarage>();
-        services.TryAddScoped<IMailSender, SmtpMailSender>();
+        services.TryAddSingleton<IMailSender, SmtpMailSender>();
         services.AddScoped<AuditInterceptor>();
         services.AddScoped<GarageInstaller>();
 
-        // The only place that decides which database a request works with. With many garages on one server it will ask ICurrentGarage.
+        // The only place that decides which database a request works with.
         services.AddDbContext<GarageDbContext>((provider, options) =>
         {
             var settings = provider.GetRequiredService<IOptions<DatabaseSettings>>().Value;
@@ -38,10 +37,5 @@ public static class InfrastructureModule
         services.AddSettings();
         services.AddVehicles();
         return services;
-    }
-
-    private sealed class OnlyGarage : ICurrentGarage
-    {
-        public string Key => "main";
     }
 }

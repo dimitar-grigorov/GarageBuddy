@@ -14,5 +14,5 @@ public sealed class CustomerController(CustomerService customers, UserService us
         customers.UpdateAsync(id, input, cancellation);
 
     protected override async Task FillListsAsync(CustomerInput input, CancellationToken cancellation) =>
-        ViewBag.Users = await users.OptionsAsync(cancellation);
+        ViewBag.Users = await users.CustomerOptionsAsync(input.UserId, cancellation);
 }

@@ -2,6 +2,7 @@
 @{
   Layout = "_Form";
 }
+<input type="hidden" asp-for="Version" />
 @Html.EditorFor(m => m.Email, "Field")
 @Html.EditorFor(m => m.Password, "Field", new { autocomplete = "new-password" })
 @if (ViewData["IsNew"] is false)

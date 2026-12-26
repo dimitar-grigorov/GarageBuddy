@@ -85,14 +85,22 @@ public sealed class VehicleTests(DatabaseProvider provider) : GarageTests(provid
     [Test]
     public async Task The_rules_hold_without_a_form_too()
     {
-        var input = new VehicleInput { DateOfManufacture = new DateOnly(1700, 1, 1), VehicleIdentificationNumber = "123" };
+        var result = await UseAsync((VehicleService v) => v.CreateAsync(new VehicleInput { VehicleIdentificationNumber = "123" }));
+
+        Assert.That(result.Errors.Select(e => e.Field), Is.EquivalentTo(new[]
+        {
+            nameof(VehicleInput.CustomerId), nameof(VehicleInput.BrandId), nameof(VehicleInput.VehicleIdentificationNumber),
+        }));
+    }
+
+    [Test]
+    public async Task A_car_cannot_be_older_than_cars()
+    {
+        var input = new VehicleInput { CustomerId = await NewCustomerAsync(), BrandId = await NewBrandAsync(), DateOfManufacture = new DateOnly(1700, 1, 1) };
 
         var result = await UseAsync((VehicleService v) => v.CreateAsync(input));
 
-        Assert.That(result.Errors.Select(e => e.Field), Is.SupersetOf(new[]
-        {
-            nameof(input.CustomerId), nameof(input.BrandId), nameof(input.VehicleIdentificationNumber),
-        }));
+        Assert.That(result.Errors.Single().Field, Is.EqualTo(nameof(VehicleInput.DateOfManufacture)));
     }
 
     [Test]
@@ -110,6 +118,25 @@ public sealed class VehicleTests(DatabaseProvider provider) : GarageTests(provid
         Assert.That(saved.Succeeded, Is.True);
         Assert.That(refused.Errors.Single().Code, Is.EqualTo("changed_meanwhile"));
         Assert.That((await UseAsync((VehicleService v) => v.FindAsync(id)))!.Description, Is.EqualTo("first"));
+    }
+
+    [Test]
+    public async Task A_change_in_what_belongs_to_a_record_counts_as_a_change_of_the_record()
+    {
+        // As with the lines of a repair: only a line is edited, and still two people must not overwrite each other.
+        var customer = await NewCustomerAsync();
+        var vehicle = await NewVehicleAsync(customer);
+
+        Assert.That((await EditVehicleAsync("first")).Succeeded, Is.True);
+        Assert.That((await EditVehicleAsync("second")).Errors.Single().Code, Is.EqualTo("changed_meanwhile"));
+        Assert.That((await UseAsync((VehicleService v) => v.FindAsync(vehicle)))!.Description, Is.EqualTo("first"));
+
+        Task<Result> EditVehicleAsync(string description) => UseAsync(async (DbContext db) =>
+        {
+            var owner = await db.Set<Customer>().SingleAsync(c => c.Id == customer);
+            (await db.Set<Vehicle>().SingleAsync(v => v.Id == vehicle)).Description = description;
+            return await db.SaveChangesAsync(owner, readVersion: 1, CancellationToken.None);
+        });
     }
 
     [Test]

@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json.Serialization;
 
 using Microsoft.Data.SqlClient;
@@ -40,6 +42,31 @@ public sealed class DatabaseSettings
 
     [JsonIgnore]
     public bool IsConfigured => ConnectionString.Clean() is not null || Host.Clean() is not null;
+
+    /// <summary>
+    /// A short name of this very database, the same on every start. Two garages on one computer use it to keep their cookies apart,
+    /// also when the second one began as a copy of the first.
+    /// </summary>
+    [JsonIgnore]
+    public string Fingerprint
+    {
+        get
+        {
+            string place;
+            if (Provider == DatabaseProvider.SqlServer)
+            {
+                var connection = new SqlConnectionStringBuilder(ToConnectionString());
+                place = $"{connection.DataSource}/{connection.InitialCatalog}";
+            }
+            else
+            {
+                var connection = new NpgsqlConnectionStringBuilder(ToConnectionString());
+                place = $"{connection.Host}:{connection.Port}/{connection.Database}";
+            }
+
+            return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(place)))[..12];
+        }
+    }
 
     public string ToConnectionString() => ConnectionString.Clean() ?? (Provider == DatabaseProvider.SqlServer ? SqlServer() : PostgreSql());
 

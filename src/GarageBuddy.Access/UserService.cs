@@ -1,4 +1,6 @@
 using System.ComponentModel.DataAnnotations;
+using System.Security.Cryptography;
+using System.Text;
 
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -20,6 +22,9 @@ public sealed class UserInput
     public string? Password { get; set; }
 
     public List<string> Roles { get; set; } = [];
+
+    /// <summary>What was read, returned unchanged, so that parallel edits are noticed.</summary>
+    public string? Version { get; set; }
 }
 
 /// <summary>The accounts of the garage, managed by its administrator.</summary>
@@ -43,16 +48,16 @@ public sealed class UserService(UserManager<User> users, DbContext db)
         return [.. rows.Select(u => new UserListItem(u.Id, u.Email ?? string.Empty, u.Roles))];
     }
 
-    public Task<List<Option>> OptionsAsync(CancellationToken cancellation = default) =>
-        db.Set<User>().OrderBy(u => u.Email).Select(u => new Option(u.Id, u.Email!)).ToListAsync(cancellation);
+    /// <summary>Accounts of customers for a drop-down list. The addresses of the people who work here are nobody else's business.</summary>
+    public Task<List<Option>> CustomerOptionsAsync(Guid? chosen = null, CancellationToken cancellation = default) =>
+        db.Set<User>().Where(u => With(Roles.User).Contains(u.Id) || u.Id == chosen)
+            .OrderBy(u => u.Email).Select(u => new Option(u.Id, u.Email!)).ToListAsync(cancellation);
 
-    public async Task<UserInput?> FindAsync(Guid id, CancellationToken cancellation = default) =>
-        (await ListAsync(cancellation)).SingleOrDefault(u => u.Id == id) is { } user
-            ? new UserInput { Email = user.Email, Roles = [.. user.Roles] }
-            : null;
+    public async Task<UserInput?> FindAsync(Guid id) => await users.FindByIdAsync(id.ToString()) is { } user
+        ? new UserInput { Email = user.Email!, Roles = [.. (await users.GetRolesAsync(user)).Order()], Version = VersionOf(user) }
+        : null;
 
-    public Task<bool> AnyAdministratorAsync(CancellationToken cancellation = default) =>
-        Administrators().AnyAsync(cancellation);
+    public Task<bool> AnyAdministratorAsync(CancellationToken cancellation = default) => With(Roles.Administrator).AnyAsync(cancellation);
 
     public async Task<Result<Guid>> CreateAsync(UserInput input, CancellationToken cancellation = default)
     {
@@ -97,9 +102,14 @@ public sealed class UserService(UserManager<User> users, DbContext db)
             return Error.NotFound("user");
         }
 
+        if (input.Version != VersionOf(user))
+        {
+            return Error.ChangedMeanwhile();
+        }
+
         await using var transaction = await db.Database.BeginTransactionAsync(cancellation);
 
-        if (!input.Roles.Contains(Roles.Administrator) && !await Administrators().AnyAsync(u => u.Id != id, cancellation))
+        if (!input.Roles.Contains(Roles.Administrator) && await With(Roles.Administrator).ToListAsync(cancellation) is [var last] && last == id)
         {
             return new Error("last_administrator", "The last administrator cannot lose that role.", nameof(input.Roles));
         }
@@ -137,6 +147,7 @@ public sealed class UserService(UserManager<User> users, DbContext db)
         if (result.Succeeded && !string.IsNullOrEmpty(input.Password))
         {
             result = await users.ResetPasswordAsync(user, await users.GeneratePasswordResetTokenAsync(user), input.Password);
+            result = result.Succeeded ? await users.UnlockAsync(user) : result;
         }
         else if (result.Succeeded && (rolesChanged || emailChanged))
         {
@@ -152,7 +163,9 @@ public sealed class UserService(UserManager<User> users, DbContext db)
             ? [Error.NotFound($"role {unknown}", nameof(input.Roles))]
             : input.Validate();
 
-    private IQueryable<User> Administrators() =>
-        db.Set<User>().Where(u => db.Set<IdentityUserRole<Guid>>()
-            .Any(ur => ur.UserId == u.Id && db.Set<Role>().Any(r => r.Id == ur.RoleId && r.Name == Roles.Administrator)));
+    private IQueryable<Guid> With(string role) =>
+        db.Set<IdentityUserRole<Guid>>().Where(ur => db.Set<Role>().Any(r => r.Id == ur.RoleId && r.Name == role)).Select(ur => ur.UserId);
+
+    // This stamp changes with the address, the password and the roles, but not with a wrong password. It is secret, so only its hash leaves the server.
+    private static string VersionOf(User user) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(user.SecurityStamp!)), 0, 8);
 }

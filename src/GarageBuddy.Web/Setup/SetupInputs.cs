@@ -27,7 +27,7 @@ public sealed class SetupDatabaseInput
     [DataType(DataType.Password)]
     public string? Password { get; set; }
 
-    [Display(Name = "Trust the certificate of the server even if nobody has signed it")]
+    [Display(Name = "Only for SQL Server: trust its certificate even if nobody has signed it")]
     public bool TrustServerCertificate { get; set; }
 
     public DatabaseSettings ToSettings() => new()
@@ -56,3 +56,7 @@ public sealed class SetupGarageInput : InstallationInput
     [Display(Name = "Address of this site")]
     public string PublicUrl { get; set; } = string.Empty;
 }
+
+/// <param name="Url">Where the garage is from now on.</param>
+/// <param name="IsHere">False when that is not the address in the browser now, for example because a proxy with https stands in front.</param>
+public sealed record SetupDone(string Url, bool IsHere);

@@ -10,7 +10,7 @@ public sealed class SiteSettings
     /// </summary>
     public string? PublicUrl { get; set; }
 
-    /// <summary>Networks of the reverse proxies in front of the program, for example 172.16.0.0/12. Empty when there is none.</summary>
+    /// <summary>Addresses or networks of the reverse proxies in front of the program, for example 172.16.0.0/12. Empty when there is none.</summary>
     public string[]? TrustedProxies { get; set; }
 
     internal bool IsHttps => PublicUrl?.StartsWith("https://", StringComparison.OrdinalIgnoreCase) == true;

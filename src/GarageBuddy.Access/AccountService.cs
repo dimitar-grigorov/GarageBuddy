@@ -5,40 +5,39 @@ using Microsoft.AspNetCore.WebUtilities;
 
 namespace GarageBuddy.Access;
 
-public enum SignInOutcome
-{
-    Success,
-    Failed,
-    LockedOut,
-}
+/// <summary>What the link in a mail needs. The address is the one of the account, which may be written differently from what was typed.</summary>
+public sealed record PasswordReset(string Email, string Code);
 
 /// <summary>Signing in and out and everything a person does with their own account.</summary>
-public sealed class AccountService(SignInManager<User> signIn, UserManager<User> users)
+public sealed class AccountService(SignInManager<User> signIn, UserManager<User> users, WrongPasswords wrongPasswords)
 {
-    public async Task<SignInOutcome> SignInAsync(string email, string password, bool remember)
+    /// <summary>One answer for a wrong password, an unknown address and too many tries, because the difference would tell a stranger which accounts exist.</summary>
+    public async Task<bool> SignInAsync(string email, string password, bool remember)
     {
         var user = await users.FindByEmailAsync(email);
-        if (user is null)
+        if (user is null || wrongPasswords.AreTooMany(email) || await users.IsLockedOutAsync(user))
         {
-            // The same work as for an existing account, so that the response time does not tell which addresses exist.
+            // The same work as for a real check, so that the response time does not tell it either.
             users.PasswordHasher.HashPassword(new User(), password);
-            return SignInOutcome.Failed;
+            return false;
         }
 
-        var result = await signIn.PasswordSignInAsync(user, password, remember, lockoutOnFailure: true);
-        return result.Succeeded ? SignInOutcome.Success
-            : result.IsLockedOut ? SignInOutcome.LockedOut
-            : SignInOutcome.Failed;
+        if ((await signIn.PasswordSignInAsync(user, password, remember, lockoutOnFailure: true)).Succeeded)
+        {
+            wrongPasswords.Forget(email);
+            return true;
+        }
+
+        wrongPasswords.Add(email);
+        return false;
     }
 
     public Task SignOutAsync() => signIn.SignOutAsync();
 
-    /// <summary>A code for the link in the mail, or null when there is no such account.</summary>
-    public async Task<string?> CreatePasswordResetCodeAsync(string email)
-    {
-        var user = await users.FindByEmailAsync(email);
-        return user is null ? null : Encode(await users.GeneratePasswordResetTokenAsync(user));
-    }
+    /// <summary>Null when there is no such account.</summary>
+    public async Task<PasswordReset?> CreatePasswordResetAsync(string email) => await users.FindByEmailAsync(email) is { Email: { } stored } user
+        ? new PasswordReset(stored, Encode(await users.GeneratePasswordResetTokenAsync(user)))
+        : null;
 
     public async Task<Result> ResetPasswordAsync(string email, string code, string newPassword)
     {
@@ -49,6 +48,13 @@ public sealed class AccountService(SignInManager<User> signIn, UserManager<User>
         }
 
         var result = await users.ResetPasswordAsync(user, token, newPassword);
+        if (result.Succeeded)
+        {
+            // Whoever got the link has proved who they are. Someone else's wrong tries must not keep them out.
+            await users.UnlockAsync(user);
+            wrongPasswords.Forget(email);
+        }
+
         return result.Errors.Any(e => e.Code == nameof(IdentityErrorDescriber.InvalidToken)) ? InvalidLink : result.ToResult();
     }
 

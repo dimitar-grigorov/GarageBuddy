@@ -9,7 +9,7 @@ public abstract class AdminController : Controller;
 /// <summary>One form to create and to change a record. A controller below only says which service does the work.</summary>
 /// <param name="what">What the record is called in messages.</param>
 public abstract class RecordController<TInput>(string what) : AdminController
-    where TInput : RecordInput, new()
+    where TInput : class, new()
 {
     private const string Form = nameof(Form);
 

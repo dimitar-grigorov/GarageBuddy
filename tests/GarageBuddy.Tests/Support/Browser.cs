@@ -27,13 +27,11 @@ internal sealed partial class Browser : IDisposable
 
     public IEnumerable<Cookie> Kept => cookies.GetAllCookies();
 
-    /// <summary>Copies the cookies of another browser, as a thief or a second window would.</summary>
-    public void Take(Browser other)
+    /// <summary>What a proxy adds: the address of the one it speaks for.</summary>
+    public void SpeakFor(string visitor)
     {
-        foreach (var cookie in other.Kept)
-        {
-            cookies.Add(cookie);
-        }
+        client.DefaultRequestHeaders.Remove("X-Forwarded-For");
+        client.DefaultRequestHeaders.Add("X-Forwarded-For", visitor);
     }
 
     public Task<Page> GetAsync(string path) => SendAsync(new HttpRequestMessage(HttpMethod.Get, path));

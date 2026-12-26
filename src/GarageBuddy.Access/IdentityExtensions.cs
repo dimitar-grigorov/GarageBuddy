@@ -8,6 +8,12 @@ internal static class IdentityExtensions
         ? Result.Success
         : Result.Failure([.. result.Errors.Select(e => new Error(e.Code, e.Description, Field(e.Code)))]);
 
+    public static async Task<IdentityResult> UnlockAsync(this UserManager<User> users, User user)
+    {
+        var result = await users.SetLockoutEndDateAsync(user, null);
+        return result.Succeeded ? await users.ResetAccessFailedCountAsync(user) : result;
+    }
+
     private static string? Field(string code) => code switch
     {
         nameof(IdentityErrorDescriber.PasswordMismatch) => "CurrentPassword",

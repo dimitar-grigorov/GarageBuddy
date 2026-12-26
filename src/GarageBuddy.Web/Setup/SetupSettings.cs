@@ -5,7 +5,7 @@ public sealed class SetupSettings
 {
     public const string Section = "Setup";
 
-    /// <summary>The code asked on the first page. When it is empty, a new one is written in the log on every start.</summary>
+    /// <summary>The code asked on the first page, at least 12 letters and digits. When it is empty, a new one is written in the log on every start.</summary>
     public string? Code { get; set; }
 
     public string? AdminEmail { get; set; }

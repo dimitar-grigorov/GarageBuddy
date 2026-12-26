@@ -6,13 +6,13 @@ namespace GarageBuddy.Web.Controllers;
 
 /// <summary>Three steps: the code from the log, the database, the garage with its first administrator.</summary>
 public sealed class SetupController(
-    SetupSession session, DataFolder data, IOptions<DatabaseSettings> given, ILoggerFactory loggers, IHostApplicationLifetime lifetime) : Controller
+    SetupSession session, DataFolder data, IOptions<DatabaseSettings> given, IOptions<SiteSettings> site, ILoggerFactory loggers, IHostApplicationLifetime lifetime) : Controller
 {
     public override void OnActionExecuting(ActionExecutingContext context)
     {
         if (session.IsCompleted)
         {
-            context.Result = View("Done");
+            context.Result = Done();
         }
         else if (context.ActionDescriptor.RouteValues["action"] is not (nameof(Index) or nameof(Code)) && !session.IsOpenFor(HttpContext))
         {
@@ -60,15 +60,15 @@ public sealed class SetupController(
             return Refuse(state.Errors[0].Message);
         }
 
-        if (state.Value == DatabaseState.Foreign)
+        if (DatabaseCheck.WhyNot(state.Value) is { } reason)
         {
-            return Refuse("This database holds tables of another program or of a very old GarageBuddy. Choose another name and it will be created.");
+            return Refuse(reason);
         }
 
         if (state.Value == DatabaseState.GarageBuddy && await GarageInstaller.UseAsync(settings, loggers, i => i.IsInstalledAsync(cancellation)))
         {
-            await data.SaveSettingsAsync(settings, CurrentAddress, cancellation);
-            return Finish();
+            await data.SaveSettingsAsync(settings, PublicUrl, cancellation);
+            return Finish(PublicUrl);
         }
 
         session.Database = settings;
@@ -84,16 +84,11 @@ public sealed class SetupController(
     [HttpGet]
     public IActionResult CreateGarage() => Database is null
         ? RedirectToAction(nameof(ChooseDatabase))
-        : View(new SetupGarageInput { PublicUrl = CurrentAddress });
+        : View(new SetupGarageInput { PublicUrl = PublicUrl });
 
     [HttpPost]
     public async Task<IActionResult> CreateGarage(SetupGarageInput input)
     {
-        if (Database is not { } database)
-        {
-            return RedirectToAction(nameof(ChooseDatabase));
-        }
-
         if (!ModelState.IsValid)
         {
             return View(input);
@@ -105,10 +100,16 @@ public sealed class SetupController(
         {
             if (session.IsCompleted)
             {
-                return View("Done");
+                return Done();
             }
 
-            await data.SaveSettingsAsync(session.Database, input.PublicUrl);
+            // Read once: another window could choose a different one in the meantime.
+            if (Database is not { } database)
+            {
+                return RedirectToAction(nameof(ChooseDatabase));
+            }
+
+            await data.SaveSettingsAsync(given.Value.IsConfigured ? null : database, input.PublicUrl);
             var result = await GarageInstaller.UseAsync(database, loggers, async installer =>
             {
                 await installer.MigrateAsync();
@@ -117,7 +118,7 @@ public sealed class SetupController(
 
             if (result.Succeeded)
             {
-                return Finish();
+                return Finish(input.PublicUrl);
             }
 
             this.AddErrors(result);
@@ -140,14 +141,19 @@ public sealed class SetupController(
 
     private DatabaseSettings? Database => given.Value.IsConfigured ? given.Value : session.Database;
 
-    private string CurrentAddress => $"{Request.Scheme}://{Request.Host}";
+    // An address that is already in the settings was put there on purpose. The one in the browser now may be only the way to the server.
+    private string PublicUrl => site.Value.PublicUrl.Clean() ?? ThisAddress;
 
-    private ViewResult Finish()
+    private string ThisAddress => $"{Request.Scheme}://{Request.Host}";
+
+    private ViewResult Done() => View("Done", new SetupDone(session.GarageUrl!, IsHere: string.Equals(session.GarageUrl, ThisAddress, StringComparison.OrdinalIgnoreCase)));
+
+    private ViewResult Finish(string url)
     {
-        session.IsCompleted = true;
+        session.GarageUrl = url.TrimEnd('/');
 
         // The last page still has to load its script and styles from here.
         _ = Task.Delay(TimeSpan.FromSeconds(2)).ContinueWith(_ => lifetime.StopApplication(), TaskScheduler.Default);
-        return View("Done");
+        return Done();
     }
 }

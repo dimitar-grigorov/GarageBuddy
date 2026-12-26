@@ -15,21 +15,22 @@ internal static class SecurityHeaders
 
         app.Use((context, next) =>
         {
-            var headers = context.Response.Headers;
-            headers.ContentSecurityPolicy = policy;
-            headers.XContentTypeOptions = "nosniff";
-            headers.XFrameOptions = "DENY";
-            headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
-            headers["Permissions-Policy"] = "geolocation=(self), camera=(self), microphone=(), payment=(), usb=()";
-            headers["Cross-Origin-Opener-Policy"] = "same-origin";
-            if (site.IsHttps && !site.IsLocal)
-            {
-                // For a year the browser refuses to open this address without https. Behind a proxy only the settings know that it is https.
-                headers.StrictTransportSecurity = "max-age=31536000";
-            }
-
+            // At the last moment, because the answer to a failure starts with empty headers.
             context.Response.OnStarting(() =>
             {
+                var headers = context.Response.Headers;
+                headers.ContentSecurityPolicy = policy;
+                headers.XContentTypeOptions = "nosniff";
+                headers.XFrameOptions = "DENY";
+                headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+                headers["Permissions-Policy"] = "geolocation=(self), camera=(self), microphone=(), payment=(), usb=()";
+                headers["Cross-Origin-Opener-Policy"] = "same-origin";
+                if (site.IsHttps && !site.IsLocal)
+                {
+                    // For a year the browser refuses to open this address without https. Behind a proxy only the settings know that it is https.
+                    headers.StrictTransportSecurity = "max-age=31536000";
+                }
+
                 // Customer data must not stay in the cache of a shared computer.
                 if (context.User.Identity?.IsAuthenticated == true && !headers.ContainsKey("Cache-Control"))
                 {

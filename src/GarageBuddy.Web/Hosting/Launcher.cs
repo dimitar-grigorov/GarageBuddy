@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Options;
+
 namespace GarageBuddy.Web;
 
 /// <summary>
@@ -11,7 +13,7 @@ internal static class Launcher
         while (true)
         {
             await using var app = GarageApp.Build(args);
-            switch (await StartCheck.RunAsync(app.Services, StartCheck.UsualPatience, app.Lifetime.ApplicationStopping))
+            switch (await StartCheck.RunAsync(app.Services, StartCheck.UsualPatience))
             {
                 case StartState.Ready:
                     await app.RunAsync();
@@ -35,7 +37,45 @@ internal static class Launcher
     public static async Task<int> MigrateAsync(string[] args)
     {
         await using var app = GarageApp.Build([.. args, $"--{DatabaseSettings.Section}:{nameof(DatabaseSettings.MigrateOnStart)}=true"]);
-        return await StartCheck.RunAsync(app.Services, StartCheck.UsualPatience) == StartState.Failed ? 1 : 0;
+        return HasDatabase(app) && await StartCheck.RunAsync(app.Services, StartCheck.UsualPatience) != StartState.Failed ? 0 : 1;
+    }
+
+    /// <summary>For a garage without a mail server: whoever can run commands on the server gets the link that the mail would bring.</summary>
+    public static async Task<int> ResetPasswordAsync(string[] args, string email)
+    {
+        await using var app = GarageApp.Build(args);
+        if (!HasDatabase(app))
+        {
+            return 1;
+        }
+
+        try
+        {
+            if (await app.Services.GetRequiredService<PasswordResetMail>().CreateLinkAsync(email) is { } link)
+            {
+                Console.WriteLine($"Open this within two hours and choose a new password:\n{link.Url}");
+                return 0;
+            }
+
+            Console.WriteLine($"There is no account {email}.");
+        }
+        catch (Exception exception) when (DatabaseCheck.Describe(exception) is { } problem)
+        {
+            Console.WriteLine(problem);
+        }
+
+        return 1;
+    }
+
+    private static bool HasDatabase(WebApplication app)
+    {
+        var configured = app.Services.GetRequiredService<IOptions<DatabaseSettings>>().Value.IsConfigured;
+        if (!configured)
+        {
+            Console.WriteLine("There is no database in the settings. Start the program and set up the garage first.");
+        }
+
+        return configured;
     }
 
     /// <summary>False when the program was stopped before the end of the setup.</summary>

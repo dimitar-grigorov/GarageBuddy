@@ -42,15 +42,12 @@ public sealed class AccountController(AccountService accounts) : Controller
             return View(input);
         }
 
-        var outcome = await accounts.SignInAsync(input.Email, input.Password, input.RememberMe);
-        if (outcome == SignInOutcome.Success)
+        if (await accounts.SignInAsync(input.Email, input.Password, input.RememberMe))
         {
             return Leave(returnUrl);
         }
 
-        ModelState.AddModelError(string.Empty, outcome == SignInOutcome.LockedOut
-            ? "Too many wrong passwords. Try again in ten minutes."
-            : "The e-mail or the password is wrong.");
+        ModelState.AddModelError(string.Empty, "The e-mail or the password is wrong. After five wrong tries, wait ten minutes.");
         return View(input);
     }
 

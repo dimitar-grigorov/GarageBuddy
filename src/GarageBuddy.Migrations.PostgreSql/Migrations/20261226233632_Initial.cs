@@ -7,7 +7,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace GarageBuddy.Migrations.PostgreSql.Migrations;
 
 /// <inheritdoc />
-public partial class _20261226222728_Initial : Migration
+public partial class _20261226233632_Initial : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -160,7 +160,7 @@ public partial class _20261226222728_Initial : Migration
                 password_hash = table.Column<string>(type: "text", nullable: true),
                 security_stamp = table.Column<string>(type: "text", nullable: true),
                 concurrency_stamp = table.Column<string>(type: "text", nullable: true),
-                phone_number = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: true),
+                phone_number = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: true),
                 phone_number_confirmed = table.Column<bool>(type: "boolean", nullable: false),
                 two_factor_enabled = table.Column<bool>(type: "boolean", nullable: false),
                 lockout_end = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
@@ -293,27 +293,6 @@ public partial class _20261226222728_Initial : Migration
                 table.PrimaryKey("pk_user_logins", x => new { x.login_provider, x.provider_key });
                 table.ForeignKey(
                     name: "fk_user_logins_users_user_id",
-                    column: x => x.user_id,
-                    principalSchema: "access",
-                    principalTable: "users",
-                    principalColumn: "id",
-                    onDelete: ReferentialAction.Cascade);
-            });
-
-        migrationBuilder.CreateTable(
-            name: "user_passkeys",
-            schema: "access",
-            columns: table => new
-            {
-                credential_id = table.Column<byte[]>(type: "bytea", maxLength: 1024, nullable: false),
-                user_id = table.Column<Guid>(type: "uuid", nullable: false),
-                data = table.Column<string>(type: "jsonb", nullable: false)
-            },
-            constraints: table =>
-            {
-                table.PrimaryKey("pk_user_passkeys", x => x.credential_id);
-                table.ForeignKey(
-                    name: "fk_user_passkeys_users_user_id",
                     column: x => x.user_id,
                     principalSchema: "access",
                     principalTable: "users",
@@ -509,12 +488,6 @@ public partial class _20261226222728_Initial : Migration
             column: "user_id");
 
         migrationBuilder.CreateIndex(
-            name: "ix_user_passkeys_user_id",
-            schema: "access",
-            table: "user_passkeys",
-            column: "user_id");
-
-        migrationBuilder.CreateIndex(
             name: "ix_user_roles_role_id",
             schema: "access",
             table: "user_roles",
@@ -588,10 +561,6 @@ public partial class _20261226222728_Initial : Migration
 
         migrationBuilder.DropTable(
             name: "user_logins",
-            schema: "access");
-
-        migrationBuilder.DropTable(
-            name: "user_passkeys",
             schema: "access");
 
         migrationBuilder.DropTable(

@@ -1,5 +1,6 @@
 using GarageBuddy.Web;
 
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage;
 
@@ -52,6 +53,31 @@ public sealed class StartTests(DatabaseProvider provider) : WebTests(provider)
 
         Assert.That(state, Is.EqualTo(StartState.Failed));
         Assert.That((await DatabaseCheck.RunAsync(Database)).Value, Is.EqualTo(DatabaseState.Missing));
+    }
+
+    [Test]
+    public async Task Without_a_database_the_commands_say_so_and_fail()
+    {
+        Assert.That(await Launcher.MigrateAsync(["--DataFolder", DataFolder]), Is.EqualTo(1), "a script must not go on as if it were done");
+        Assert.That(await Launcher.ResetPasswordAsync(["--DataFolder", DataFolder], Email), Is.EqualTo(1));
+        Assert.That(await Launcher.ResetPasswordAsync(["--DataFolder", DataFolder, .. ThisDatabase()], Email), Is.EqualTo(1));
+    }
+
+    [Test]
+    public async Task A_database_lost_later_gives_a_readable_answer()
+    {
+        await using var site = BuildGarage(change: null, [.. ThisDatabase(), .. Administrator()]);
+        Assert.That(await StartCheck.RunAsync(site.Services, TimeSpan.Zero), Is.EqualTo(StartState.Ready));
+        await site.StartAsync();
+        using var boss = new Browser(site.GetTestServer());
+        await boss.LogInAsync(Email, Password);
+        await TestServers.DropAsync(Database);
+
+        var page = await boss.GetAsync("/Admin/Customer");
+
+        Assert.That((int)page.Status, Is.EqualTo(500));
+        Assert.That(page.Html, Does.Contain("It is written in the log of the program."));
+        Assert.That(page.Header("Content-Security-Policy"), Is.Not.Null);
     }
 
     private async Task<StartState> StartAsync(params string[] args)

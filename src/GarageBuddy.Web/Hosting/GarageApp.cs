@@ -18,7 +18,11 @@ internal static class GarageApp
         services.AddGarageBuddy(builder.Configuration);
         services.Configure<SetupSettings>(builder.Configuration.GetSection(SetupSettings.Section));
         services.AddSingleton<PasswordResetMail>();
-        AddKeys(services, new DataFolder(builder.Configuration, builder.Environment));
+
+        // Browsers do not tell apart two garages on one computer with different ports, so each has its own name for cookies and their signature.
+        var database = builder.Configuration.GetSection(DatabaseSettings.Section).Get<DatabaseSettings>();
+        var name = $"GarageBuddy-{(database is { IsConfigured: true } ? database.Fingerprint : "new")}";
+        AddKeys(services, new DataFolder(builder.Configuration, builder.Environment), name);
 
         // Every page is closed unless it says otherwise.
         services.AddAuthorizationBuilder().SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
@@ -28,7 +32,7 @@ internal static class GarageApp
             options.AccessDeniedPath = "/Home/Error/403";
 
             // Browsers tie a cookie with this prefix to the exact address. It works only over https.
-            options.Cookie.Name = site.IsHttps ? "__Host-GarageBuddy" : "GarageBuddy";
+            options.Cookie.Name = site.IsHttps ? $"__Host-{name}" : name;
         });
 
         var app = builder.Build();
@@ -40,7 +44,7 @@ internal static class GarageApp
         }
         else
         {
-            app.UseExceptionHandler("/Home/Error/500");
+            app.UsePlainErrorPage();
         }
 
         app.UseStatusCodePagesWithReExecute("/Home/Error/{0}");
@@ -58,9 +62,9 @@ internal static class GarageApp
         return app;
     }
 
-    private static void AddKeys(IServiceCollection services, DataFolder data)
+    private static void AddKeys(IServiceCollection services, DataFolder data, string name)
     {
-        var keys = services.AddDataProtection().SetApplicationName("GarageBuddy").PersistKeysToFileSystem(data.Keys);
+        var keys = services.AddDataProtection().SetApplicationName(name).PersistKeysToFileSystem(data.Keys);
         if (OperatingSystem.IsWindows())
         {
             keys.ProtectKeysWithDpapi();

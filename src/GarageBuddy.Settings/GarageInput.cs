@@ -29,7 +29,7 @@ public sealed class GarageInput : RecordInput
     [StringLength(PhoneLength)]
     public string? Phone { get; set; }
 
-    [Url]
+    [RegularExpression(@"https://\S+", ErrorMessage = "The address of a picture has to start with https://.")]
     [StringLength(UrlLength)]
     [Display(Name = "Image URL")]
     public string? ImageUrl { get; set; }

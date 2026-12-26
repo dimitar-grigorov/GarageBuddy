@@ -1,12 +1,12 @@
-using System.Globalization;
-using EFCore.NamingConventions.Internal;
+using System.Text.RegularExpressions;
+
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 
 namespace GarageBuddy.Infrastructure;
 
 /// <summary>What is the same for every table, so that no module has to remember it.</summary>
-internal static class ModelConventions
+internal static partial class ModelConventions
 {
     private const string PostgreSqlCollation = "ci";
     private const string SqlServerCollation = "Latin1_General_100_CI_AS";
@@ -37,30 +37,47 @@ internal static class ModelConventions
 
         if (postgreSql)
         {
-            UseSnakeCase(builder.Model);
+            // Every table of ours has a schema. A type without one is a leftover of Identity that Entity Framework drops at the end.
+            UseSnakeCase([.. builder.Model.GetEntityTypes().Where(e => e.GetSchema() is not null)]);
         }
     }
 
-    // The naming package translates what Entity Framework names by itself, but leaves names that are written in the code.
-    private static void UseSnakeCase(IMutableModel model)
+    // CustomerId becomes customer_id, the habit of PostgreSQL, where a name with capital letters has to be quoted in every query.
+    private static void UseSnakeCase(List<IMutableEntityType> entities)
     {
-        var names = new SnakeCaseNameRewriter(CultureInfo.InvariantCulture);
-        foreach (var entity in model.GetEntityTypes())
+        foreach (var entity in entities)
         {
-            // Every table has a schema. A type without one is a leftover that Entity Framework drops at the end.
-            if (entity.GetSchema() is not { } schema)
+            entity.SetSchema(SnakeCase(entity.GetSchema()!));
+            entity.SetTableName(SnakeCase(entity.GetTableName()!));
+            foreach (var property in entity.GetProperties())
             {
-                continue;
+                property.SetColumnName(SnakeCase(property.Name));
+            }
+        }
+
+        // The names of keys and indexes are made of the names above, so these come when all tables are done.
+        foreach (var entity in entities)
+        {
+            foreach (var key in entity.GetKeys())
+            {
+                key.SetName(SnakeCase(key.GetName()!));
             }
 
-            entity.SetSchema(names.RewriteName(schema));
-            entity.SetTableName(names.RewriteName(entity.GetTableName()!));
+            foreach (var key in entity.GetForeignKeys())
+            {
+                key.SetConstraintName(SnakeCase(key.GetConstraintName()!));
+            }
 
             foreach (var index in entity.GetIndexes())
             {
                 index.SetDatabaseName(null);
-                index.SetDatabaseName(names.RewriteName(index.GetDatabaseName()!.Replace("IX_", "ix_", StringComparison.Ordinal)));
+                index.SetDatabaseName(SnakeCase(index.GetDatabaseName()!));
             }
         }
     }
+
+    private static string SnakeCase(string name) => BetweenWords().Replace(name, "_").ToLowerInvariant();
+
+    [GeneratedRegex("(?<=[a-z0-9])(?=[A-Z])")]
+    private static partial Regex BetweenWords();
 }

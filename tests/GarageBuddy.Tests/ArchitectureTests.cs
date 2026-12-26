@@ -86,8 +86,4 @@ public sealed class ArchitectureTests
         Assert.That(pages, Has.Count.EqualTo(9));
         Assert.That(pages, Is.All.Matches<Type>(c => c!.GetCustomAttributes<AuthorizeAttribute>(inherit: true).Any(a => a.Policy is not null)));
     }
-
-    [Test]
-    public void The_setup_is_not_a_page_of_the_garage() =>
-        Assert.That(Controllers, Does.Contain(typeof(SetupController)), "its own application is tested in SetupTests");
 }

@@ -8,14 +8,13 @@ namespace GarageBuddy.Access;
 
 public static class AccessModule
 {
-    /// <summary>The version of the account tables. It has to be the same while migrations are written and while the program runs.</summary>
-    public static void ConfigureStore(IdentityOptions options) => options.Stores.SchemaVersion = IdentitySchemaVersions.Version3;
-
     /// <summary>Users, roles and sign-in. The caller only adds where the accounts are stored.</summary>
     public static IdentityBuilder AddAccess(this IServiceCollection services)
     {
         services.AddHttpContextAccessor();
         services.AddScoped<ICurrentUser, HttpCurrentUser>();
+        services.AddMemoryCache();
+        services.AddScoped<WrongPasswords>();
         services.AddScoped<AccountService>();
         services.AddScoped<UserService>();
         services.AddScoped<AdministratorSetup>();
@@ -31,8 +30,10 @@ public static class AccessModule
 
         var identity = services.AddIdentity<User, Role>(options =>
             {
-                ConfigureStore(options);
                 options.User.RequireUniqueEmail = true;
+
+                // The user name is the e-mail, and the usual list of letters refuses addresses such as o'brien@example.com.
+                options.User.AllowedUserNameCharacters = string.Empty;
 
                 options.Password.RequiredLength = PasswordRules.MinLength;
                 options.Password.RequiredUniqueChars = 5;
@@ -41,10 +42,10 @@ public static class AccessModule
                 options.Password.RequireUppercase = false;
                 options.Password.RequireNonAlphanumeric = false;
 
-                options.Lockout.MaxFailedAccessAttempts = 5;
+                // Against tries from many places at once. Few tries from one place are the matter of WrongPasswords.
+                options.Lockout.MaxFailedAccessAttempts = 50;
                 options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(10);
             })
-            .AddClaimsPrincipalFactory<GarageClaimsFactory>()
             .AddPasswordValidator<PasswordRules>()
             .AddDefaultTokenProviders();
 
@@ -54,7 +55,6 @@ public static class AccessModule
             options.Cookie.SameSite = SameSiteMode.Lax;
             options.ExpireTimeSpan = TimeSpan.FromDays(14);
             options.SlidingExpiration = true;
-            options.Events.OnValidatePrincipal = GarageClaim.ValidateAsync;
         });
 
         return identity;

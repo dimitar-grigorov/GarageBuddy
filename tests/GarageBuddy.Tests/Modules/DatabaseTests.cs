@@ -40,13 +40,18 @@ public sealed partial class DatabaseTests(DatabaseProvider provider) : GarageTes
     });
 
     [Test]
-    public async Task Every_text_has_a_limit() => await UseAsync((GarageDbContext db) =>
+    public async Task Every_text_has_a_limit_and_every_amount_a_precision() => await UseAsync((GarageDbContext db) =>
     {
         var texts = db.Model.GetEntityTypes().Where(e => typeof(Entity).IsAssignableFrom(e.ClrType))
             .SelectMany(e => e.GetProperties()).Where(p => p.ClrType == typeof(string) && p.GetMaxLength() is null)
             .Select(p => $"{p.DeclaringType.DisplayName()}.{p.Name}");
 
-        Assert.That(texts, Is.Empty);
+        // Without a precision an amount is rounded by SQL Server and not by PostgreSQL.
+        var amounts = db.Model.GetEntityTypes().SelectMany(e => e.GetProperties())
+            .Where(p => (Nullable.GetUnderlyingType(p.ClrType) ?? p.ClrType) == typeof(decimal) && p.GetPrecision() is null)
+            .Select(p => $"{p.DeclaringType.DisplayName()}.{p.Name}");
+
+        Assert.That(texts.Concat(amounts), Is.Empty);
         return Task.CompletedTask;
     });
 
@@ -68,9 +73,14 @@ public sealed partial class DatabaseTests(DatabaseProvider provider) : GarageTes
             }
 
             Assert.That((await DatabaseCheck.RunAsync(Database)).Value, Is.EqualTo(DatabaseState.GarageBuddy));
+
+            await UseAsync((DbContext db) => db.Database.ExecuteSqlRawAsync(
+                """INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion") VALUES ('29991231235959_FromTheFuture', '99.0')"""));
+            Assert.That((await DatabaseCheck.RunAsync(Database)).Value, Is.EqualTo(DatabaseState.Newer));
         }
         finally
         {
+            await UseAsync((DbContext db) => db.Database.ExecuteSqlRawAsync("""DELETE FROM "__EFMigrationsHistory" WHERE "MigrationId" LIKE '2999%'"""));
             await TestServers.DropAsync(empty);
         }
     }

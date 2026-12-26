@@ -18,8 +18,7 @@ internal static partial class StartCheck
 
     /// <param name="services">The services of the garage.</param>
     /// <param name="patience">How long to wait for a database that does not answer.</param>
-    /// <param name="cancellation">Stops the waiting.</param>
-    public static async Task<StartState> RunAsync(IServiceProvider services, TimeSpan patience, CancellationToken cancellation = default)
+    public static async Task<StartState> RunAsync(IServiceProvider services, TimeSpan patience)
     {
         var logger = services.GetRequiredService<ILoggerFactory>().CreateLogger("GarageBuddy.Start");
         var settings = services.GetRequiredService<IOptions<DatabaseSettings>>().Value;
@@ -28,23 +27,30 @@ internal static partial class StartCheck
             return StartState.NeedsSetup;
         }
 
-        var database = await WaitForDatabaseAsync(settings, patience, logger, cancellation);
-        if (!database.Succeeded)
+        // Whatever is wrong with the database, it never leads to the setup: a stranger could then set up the garage again.
+        var database = await WaitForDatabaseAsync(settings, patience, logger);
+        if ((database.Succeeded ? DatabaseCheck.WhyNot(database.Value) : database.Errors[0].Message) is { } reason)
         {
-            // Never the setup here: a database that is only down would let a stranger set up the garage again.
-            LogUnavailable(logger, database.Errors[0].Message);
+            LogUnusable(logger, reason);
             return StartState.Failed;
         }
 
-        if (database.Value == DatabaseState.Foreign)
+        try
         {
-            LogForeign(logger);
+            return await PrepareAsync(services, settings, database.Value, logger);
+        }
+        catch (Exception exception) when (DatabaseCheck.Describe(exception) is { } problem)
+        {
+            LogFailed(logger, exception, problem);
             return StartState.Failed;
         }
+    }
 
+    private static async Task<StartState> PrepareAsync(IServiceProvider services, DatabaseSettings settings, DatabaseState state, ILogger logger)
+    {
         await using var scope = services.CreateAsyncScope();
         var installer = scope.ServiceProvider.GetRequiredService<GarageInstaller>();
-        if (database.Value != DatabaseState.GarageBuddy || await installer.HasPendingMigrationsAsync(cancellation))
+        if (state != DatabaseState.GarageBuddy || await installer.HasPendingMigrationsAsync())
         {
             if (!settings.MigrateOnStart)
             {
@@ -53,21 +59,20 @@ internal static partial class StartCheck
             }
 
             LogMigrating(logger);
-            await installer.MigrateAsync(cancellation);
+            await installer.MigrateAsync();
         }
 
-        if (await installer.IsInstalledAsync(cancellation))
+        if (await installer.IsInstalledAsync())
         {
             return StartState.Ready;
         }
 
-        var input = services.GetRequiredService<IOptions<SetupSettings>>().Value.ToInput();
-        if (input is null)
+        if (services.GetRequiredService<IOptions<SetupSettings>>().Value.ToInput() is not { } input)
         {
             return StartState.NeedsSetup;
         }
 
-        var installed = await installer.InstallAsync(input, cancellation);
+        var installed = await installer.InstallAsync(input);
         foreach (var error in installed.Errors)
         {
             LogSetupRefused(logger, error.Message);
@@ -77,20 +82,19 @@ internal static partial class StartCheck
     }
 
     // A database container often starts at the same time as the application and needs a while.
-    private static async Task<Result<DatabaseState>> WaitForDatabaseAsync(
-        DatabaseSettings settings, TimeSpan patience, ILogger logger, CancellationToken cancellation)
+    private static async Task<Result<DatabaseState>> WaitForDatabaseAsync(DatabaseSettings settings, TimeSpan patience, ILogger logger)
     {
         var started = Stopwatch.GetTimestamp();
         while (true)
         {
-            var result = await DatabaseCheck.RunAsync(settings, cancellation);
+            var result = await DatabaseCheck.RunAsync(settings);
             if (result.Succeeded || Stopwatch.GetElapsedTime(started) > patience)
             {
                 return result;
             }
 
             LogWaiting(logger, result.Errors[0].Message);
-            await Task.Delay(TimeSpan.FromSeconds(3), cancellation);
+            await Task.Delay(TimeSpan.FromSeconds(3));
         }
     }
 
@@ -98,10 +102,10 @@ internal static partial class StartCheck
     private static partial void LogWaiting(ILogger logger, string reason);
 
     [LoggerMessage(LogLevel.Critical, "The database cannot be used. {Reason}")]
-    private static partial void LogUnavailable(ILogger logger, string reason);
+    private static partial void LogUnusable(ILogger logger, string reason);
 
-    [LoggerMessage(LogLevel.Critical, "The database holds tables of another program or of a very old GarageBuddy. Choose an empty one.")]
-    private static partial void LogForeign(ILogger logger);
+    [LoggerMessage(LogLevel.Critical, "The database was not prepared. {Reason}")]
+    private static partial void LogFailed(ILogger logger, Exception exception, string reason);
 
     [LoggerMessage(LogLevel.Critical, "This version needs changes in the database. Make a backup and run the command \"migrate\".")]
     private static partial void LogMigrationsPending(ILogger logger);

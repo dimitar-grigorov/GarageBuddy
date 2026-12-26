@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace GarageBuddy.Migrations.SqlServer.Migrations;
 
 /// <inheritdoc />
-public partial class _20261226222745_Initial : Migration
+public partial class _20261226233635_Initial : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -155,7 +155,7 @@ public partial class _20261226222745_Initial : Migration
                 PasswordHash = table.Column<string>(type: "nvarchar(max)", nullable: true),
                 SecurityStamp = table.Column<string>(type: "nvarchar(max)", nullable: true),
                 ConcurrencyStamp = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                PhoneNumber = table.Column<string>(type: "nvarchar(256)", maxLength: 256, nullable: true),
+                PhoneNumber = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
                 PhoneNumberConfirmed = table.Column<bool>(type: "bit", nullable: false),
                 TwoFactorEnabled = table.Column<bool>(type: "bit", nullable: false),
                 LockoutEnd = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: true),
@@ -288,27 +288,6 @@ public partial class _20261226222745_Initial : Migration
                 table.PrimaryKey("PK_UserLogins", x => new { x.LoginProvider, x.ProviderKey });
                 table.ForeignKey(
                     name: "FK_UserLogins_Users_UserId",
-                    column: x => x.UserId,
-                    principalSchema: "Access",
-                    principalTable: "Users",
-                    principalColumn: "Id",
-                    onDelete: ReferentialAction.Cascade);
-            });
-
-        migrationBuilder.CreateTable(
-            name: "UserPasskeys",
-            schema: "Access",
-            columns: table => new
-            {
-                CredentialId = table.Column<byte[]>(type: "varbinary(1024)", maxLength: 1024, nullable: false),
-                UserId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                Data = table.Column<string>(type: "nvarchar(max)", nullable: false)
-            },
-            constraints: table =>
-            {
-                table.PrimaryKey("PK_UserPasskeys", x => x.CredentialId);
-                table.ForeignKey(
-                    name: "FK_UserPasskeys_Users_UserId",
                     column: x => x.UserId,
                     principalSchema: "Access",
                     principalTable: "Users",
@@ -505,12 +484,6 @@ public partial class _20261226222745_Initial : Migration
             column: "UserId");
 
         migrationBuilder.CreateIndex(
-            name: "IX_UserPasskeys_UserId",
-            schema: "Access",
-            table: "UserPasskeys",
-            column: "UserId");
-
-        migrationBuilder.CreateIndex(
             name: "IX_UserRoles_RoleId",
             schema: "Access",
             table: "UserRoles",
@@ -586,10 +559,6 @@ public partial class _20261226222745_Initial : Migration
 
         migrationBuilder.DropTable(
             name: "UserLogins",
-            schema: "Access");
-
-        migrationBuilder.DropTable(
-            name: "UserPasskeys",
             schema: "Access");
 
         migrationBuilder.DropTable(

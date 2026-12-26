@@ -1,3 +1,4 @@
+using System.Net;
 using System.Reflection;
 using System.Threading.RateLimiting;
 using GarageBuddy.Web.Controllers;
@@ -13,7 +14,7 @@ using Microsoft.Extensions.Options;
 namespace GarageBuddy.Web;
 
 /// <summary>What the garage and its setup have in common.</summary>
-internal static class WebParts
+internal static partial class WebParts
 {
     /// <summary>For pages that check a secret, so that it cannot be guessed by trying.</summary>
     public const string SecretLimit = "secret";
@@ -26,6 +27,9 @@ internal static class WebParts
         {
             Args = args,
             ApplicationName = typeof(WebParts).Assembly.GetName().Name,
+
+            // Started from another folder, for example by a service or a scheduled task, it still finds its own files.
+            ContentRootPath = Directory.Exists("wwwroot") ? null : AppContext.BaseDirectory,
         });
 
         var data = new DataFolder(builder.Configuration, builder.Environment);
@@ -46,7 +50,7 @@ internal static class WebParts
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
             options.AddPolicy(SecretLimit, context => RateLimitPartition.GetFixedWindowLimiter(
-                context.Connection.RemoteIpAddress?.ToString() ?? string.Empty,
+                Visitor.PlaceOf(context),
                 _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));
         });
 
@@ -68,6 +72,24 @@ internal static class WebParts
         app.UseRequestLocalization("en-GB");
     }
 
+    /// <summary>
+    /// The answer to an unexpected failure. A plain text on purpose: an ordinary page would ask the database who is looking at it,
+    /// and the database may be the very thing that has failed.
+    /// </summary>
+    public static void UsePlainErrorPage(this WebApplication app) => app.UseExceptionHandler(error => error.Run(context =>
+    {
+        context.Response.ContentType = "text/html; charset=utf-8";
+        return context.Response.WriteAsync("""
+            <!DOCTYPE html>
+            <html lang="en">
+            <head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Error - GarageBuddy</title></head>
+            <body style="font-family: system-ui, sans-serif; margin: 3rem auto; max-width: 30rem; padding: 0 1rem">
+            <h1>Something went wrong</h1><p>It is written in the log of the program. Try again in a minute.</p><p><a href="/">Home</a></p>
+            </body>
+            </html>
+            """);
+    }));
+
     // Weaker than the environment and the command line, stronger than the files that come with the program.
     private static void AddSettingsFiles(ConfigurationManager configuration, DataFolder data)
     {
@@ -86,19 +108,45 @@ internal static class WebParts
 
     private static void UseTrustedProxies(WebApplication app, SiteSettings site)
     {
-        if (site.TrustedProxies is not { Length: > 0 } proxies)
+        if (site.TrustedProxies is { Length: > 0 } proxies)
         {
-            return;
+            var options = new ForwardedHeadersOptions { ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto };
+            foreach (var proxy in proxies)
+            {
+                if (IPAddress.TryParse(proxy, out var address))
+                {
+                    options.KnownProxies.Add(address);
+                }
+                else if (System.Net.IPNetwork.TryParse(proxy, out var network))
+                {
+                    options.KnownIPNetworks.Add(network);
+                }
+                else
+                {
+                    throw new InvalidOperationException($"\"{proxy}\" in Site:TrustedProxies is neither an address nor a network such as 172.16.0.0/12.");
+                }
+            }
+
+            app.UseForwardedHeaders(options);
         }
 
-        var options = new ForwardedHeadersOptions { ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto };
-        foreach (var network in proxies)
+        var told = false;
+        app.Use((context, next) =>
         {
-            options.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(network));
-        }
+            // The header of a trusted proxy has already been read and renamed.
+            var headers = context.Request.Headers;
+            if (!told && headers.ContainsKey(ForwardedHeadersDefaults.XForwardedForHeaderName) && !headers.ContainsKey(ForwardedHeadersDefaults.XOriginalForHeaderName))
+            {
+                told = true;
+                LogUnknownProxy(app.Logger, context.Connection.RemoteIpAddress is { IsIPv4MappedToIPv6: true } mapped ? mapped.MapToIPv4() : context.Connection.RemoteIpAddress);
+            }
 
-        app.UseForwardedHeaders(options);
+            return next(context);
+        });
     }
+
+    [LoggerMessage(LogLevel.Warning, "A proxy at {Address} is in front of the program, but Site:TrustedProxies does not name it. All visitors look like one and share its limits.")]
+    private static partial void LogUnknownProxy(ILogger logger, IPAddress? address);
 
     private sealed class Controllers(bool setup) : ControllerFeatureProvider
     {

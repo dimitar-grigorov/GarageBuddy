@@ -21,7 +21,7 @@ internal static partial class SetupApp
 
         var app = builder.Build();
         app.UseWebParts();
-        app.UseExceptionHandler(error => error.Run(context => context.Response.WriteAsync("Something went wrong. The log of the program says what.")));
+        app.UsePlainErrorPage();
         app.UseRouting();
         app.UseRateLimiter();
 
@@ -37,16 +37,21 @@ internal static partial class SetupApp
 
     private static void Announce(WebApplication app)
     {
-        var code = app.Services.GetRequiredService<SetupSession>().Code;
-        if (code.Length == 12)
+        var session = app.Services.GetRequiredService<SetupSession>();
+        if (session.GivenCodeIsWeak)
         {
-            code = string.Join('-', code.Chunk(4).Select(part => new string(part)));
+            LogWeakCode(app.Logger, SetupSession.CodeLength);
         }
+
+        var code = string.Join('-', session.Code.Chunk(4).Select(part => new string(part)));
 
         // Listening everywhere is written as an address that no browser understands.
         var addresses = app.Urls.Select(url => url.Replace("[::]", "localhost", StringComparison.Ordinal).Replace("0.0.0.0", "localhost", StringComparison.Ordinal));
         LogCode(app.Logger, string.Join(" or ", addresses), code);
     }
+
+    [LoggerMessage(LogLevel.Warning, "The setup code in the settings has less than {Length} letters and digits. It is easy to guess and is not used.")]
+    private static partial void LogWeakCode(ILogger logger, int length);
 
     [LoggerMessage(LogLevel.Warning, "GarageBuddy is not set up yet. Open the site in a browser, on this machine {Address}, and enter this setup code: {Code}")]
     private static partial void LogCode(ILogger logger, string address, string code);
