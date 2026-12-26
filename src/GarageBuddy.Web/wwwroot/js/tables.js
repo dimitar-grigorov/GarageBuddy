@@ -21,7 +21,8 @@ function serverTable(selector, columns) {
 }
 
 const text = $.fn.dataTable.render.text();
-const time = value => new Date(value).toLocaleString();
+// The Swedish format is year-month-day, the same as in the other tables.
+const time = value => new Date(value).toLocaleString('sv-SE', { dateStyle: 'short', timeStyle: 'short' });
 const active = value => `<span class="badge ${value ? 'bg-success' : 'bg-danger'}">${value ? 'Active' : 'Inactive'}</span>`;
 
 serverTable('#brandTable', links => [

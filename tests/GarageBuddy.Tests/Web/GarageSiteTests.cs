@@ -1,0 +1,314 @@
+using System.Net;
+using System.Text.RegularExpressions;
+
+using GarageBuddy.Web;
+
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc.Controllers;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
+namespace GarageBuddy.Tests.Web;
+
+public sealed partial class GarageSiteTests(DatabaseProvider provider) : WebTests(provider)
+{
+    private const string Address = "http://garage.example.com";
+    private const string Mechanic = "mechanic@example.com";
+
+    private WebApplication site = null!;
+
+    private TestServer Server => site.GetTestServer();
+
+    [OneTimeSetUp]
+    public async Task OpenAsync()
+    {
+        site = BuildGarage(change: null, [.. ThisDatabase(), .. Administrator(), "--Site:PublicUrl", Address]);
+        Assert.That(await StartCheck.RunAsync(site.Services, TimeSpan.Zero), Is.EqualTo(StartState.Ready));
+        await site.StartAsync();
+
+        using var boss = await BossAsync();
+        foreach (var email in new[] { Mechanic, "locked@example.com", "forgetful@example.com" })
+        {
+            Assert.That((await boss.SubmitAsync("/Admin/User/Create", new { Email = email, Password, Roles = Roles.Mechanic })).Status, Is.EqualTo(HttpStatusCode.Redirect));
+        }
+    }
+
+    [OneTimeTearDown]
+    public async Task CloseAsync() => await site.DisposeAsync();
+
+    [Test]
+    public async Task A_visitor_sees_the_login_instead_of_any_closed_page()
+    {
+        using var visitor = new Browser(Server);
+
+        var closed = Pages().Where(p => p.Metadata.GetMetadata<IAllowAnonymous>() is null).Select(PathOf).Distinct().ToList();
+
+        Assert.That(closed, Has.Count.GreaterThan(25));
+        foreach (var path in closed)
+        {
+            Assert.That((await visitor.GetAsync(path)).Location, Does.StartWith("http://localhost/Account/Login?ReturnUrl="), path);
+        }
+    }
+
+    [Test]
+    public async Task Every_page_without_a_record_opens()
+    {
+        using var boss = await BossAsync();
+
+        foreach (var path in Pages().Where(p => NameOf(p).ActionName is "Index" or "Create" or "Privacy").Select(PathOf).Distinct())
+        {
+            var page = await boss.GetAsync(path);
+            Assert.That(page.Status, Is.EqualTo(HttpStatusCode.OK), path);
+            Assert.That(page.Html, Does.Contain("</html>"), path);
+        }
+    }
+
+    [Test]
+    public async Task A_page_that_is_missing_says_so_nicely()
+    {
+        using var boss = await BossAsync();
+
+        var page = await boss.GetAsync($"/Admin/Customer/Edit/{Guid.NewGuid()}");
+
+        Assert.That(page.Status, Is.EqualTo(HttpStatusCode.NotFound));
+        Assert.That(page.Html, Does.Contain("There is no such page or record."));
+    }
+
+    [Test]
+    public async Task A_customer_is_entered_changed_and_listed()
+    {
+        using var boss = await BossAsync();
+        const string Name = "Петя <script>alert(1)</script> & \"синове\"";
+
+        var created = await boss.SubmitAsync("/Admin/Customer/Create", new { Name, Phone = "0888 123 456" });
+        var list = await boss.GetAsync(created.Location!);
+        var edit = EditLink().Match(list.Html).Value;
+        var form = await boss.GetAsync(edit);
+        var changed = await boss.SubmitAsync(edit, new { Name, Phone = "0899 000 000", Version = 1 });
+        var stale = await boss.SubmitAsync(edit, new { Name, Phone = "0877 000 000", Version = 1 });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(list.Html, Does.Contain("The customer was created."));
+            Assert.That(WebUtility.HtmlDecode(list.Html), Does.Contain(Name));
+            Assert.That(list.Html + form.Html, Does.Not.Contain("<script>alert"));
+            Assert.That(changed.Status, Is.EqualTo(HttpStatusCode.Redirect));
+            Assert.That(stale.Status, Is.EqualTo(HttpStatusCode.OK), "someone else has changed it since the page was opened");
+        });
+    }
+
+    [Test]
+    public async Task An_empty_form_comes_back_with_its_lists()
+    {
+        using var boss = await BossAsync();
+        await boss.SubmitAsync("/Admin/Customer/Create", new { Name = "Собственик" });
+
+        var page = await boss.SubmitAsync("/Admin/Vehicle/Create", new { Description = "няма клиент" });
+
+        Assert.That(page.Status, Is.EqualTo(HttpStatusCode.OK));
+        Assert.That(page.Html, Does.Contain("field-validation-error"));
+        Assert.That(WebUtility.HtmlDecode(page.Html), Does.Contain("няма клиент").And.Contain("Собственик"));
+    }
+
+    [Test]
+    public async Task A_mechanic_works_with_vehicles_but_not_with_users_and_settings()
+    {
+        using var mechanic = new Browser(Server);
+        await mechanic.LogInAsync(Mechanic, Password);
+
+        Assert.That((await mechanic.GetAsync("/Admin/Vehicle")).Status, Is.EqualTo(HttpStatusCode.OK));
+        foreach (var path in new[] { "/Admin/User", "/Admin/User/Create", "/Admin/Garage" })
+        {
+            Assert.That((await mechanic.GetAsync(path)).Location, Does.Contain("/Home/Error/403"), path);
+        }
+
+        var forced = await mechanic.SubmitAsync("/Admin/User/Create", new { Email = "friend@example.com", Password, Roles = Roles.Administrator }, from: "/Admin/Customer/Create");
+        Assert.That(forced.Location, Does.Contain("/Home/Error/403"));
+    }
+
+    [Test]
+    public async Task A_form_without_its_token_is_refused()
+    {
+        using var boss = await BossAsync();
+
+        var page = await boss.PostAsync("/Admin/Customer/Create", [new("Name", "Чужд сайт")]);
+
+        Assert.That(page.Status, Is.EqualTo(HttpStatusCode.BadRequest));
+        Assert.That(page.Html, Does.Contain("Go back, refresh it and try again."));
+    }
+
+    [Test]
+    public async Task Pages_carry_the_rules_for_the_browser()
+    {
+        using var boss = await BossAsync();
+
+        var closed = await boss.GetAsync("/Admin/Customer");
+        var cookie = boss.Kept.Single(c => c.Name == "GarageBuddy");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(closed.Header("Content-Security-Policy"), Does.Contain("script-src 'self';").And.Contain("frame-ancestors 'none'"));
+            Assert.That(closed.Header("X-Content-Type-Options"), Is.EqualTo("nosniff"));
+            Assert.That(closed.Header("Cache-Control"), Does.Contain("no-store"));
+            Assert.That(closed.Html, Does.Not.Match("<script(?![^>]*\\ssrc=)[^>]*>"), "a script inside the page would not run");
+            Assert.That(closed.Html, Does.Not.Match("\\son[a-z]+=\""), "neither would one in an attribute");
+            Assert.That(cookie.HttpOnly, Is.True);
+        });
+    }
+
+    [Test]
+    public async Task Over_https_the_cookie_is_tied_to_the_address()
+    {
+        await using var secure = BuildGarage(change: null, [.. ThisDatabase(), "--Site:PublicUrl", "https://garage.example.com", "--https_port", "443"]);
+        await secure.StartAsync();
+        using var plain = new Browser(secure.GetTestServer(), "http://garage.example.com/");
+        using var browser = new Browser(secure.GetTestServer(), "https://garage.example.com/");
+
+        var login = await browser.LogInAsync(Email, Password);
+        var cookie = login.Header("Set-Cookie");
+
+        Assert.That((await plain.GetAsync("/")).Status, Is.EqualTo(HttpStatusCode.TemporaryRedirect));
+        Assert.That(cookie, Does.Contain("__Host-GarageBuddy=").And.Contain("secure").And.Contain("httponly").And.Contain("samesite=lax"));
+        Assert.That(login.Header("Strict-Transport-Security"), Is.Not.Null);
+    }
+
+    [Test]
+    public async Task A_login_in_one_garage_does_not_open_another()
+    {
+        using var boss = await BossAsync();
+        await using var other = BuildGarage(builder => builder.Services.Replace(ServiceDescriptor.Scoped<ICurrentGarage>(_ => new OtherGarage())), ThisDatabase());
+        await other.StartAsync();
+        using var same = new Browser(other.GetTestServer());
+        same.Take(boss);
+
+        Assert.That((await boss.GetAsync("/Admin/Customer")).Status, Is.EqualTo(HttpStatusCode.OK));
+        Assert.That((await same.GetAsync("/Admin/Customer")).Location, Does.Contain("/Account/Login"));
+    }
+
+    [TestCase("/Admin/Vehicle?page=2", "/Admin/Vehicle?page=2")]
+    [TestCase("https://evil.example.com/", "/")]
+    [TestCase("//evil.example.com", "/")]
+    [TestCase("/\\evil.example.com", "/")]
+    [TestCase("javascript:alert(1)", "/")]
+    public async Task A_login_never_leads_to_another_site(string asked, string expected)
+    {
+        using var browser = new Browser(Server);
+
+        Assert.That((await browser.LogInAsync(Email, Password, asked)).Location, Is.EqualTo(expected));
+        Assert.That((await browser.GetAsync($"/Account/Login?returnUrl={Uri.EscapeDataString(asked)}")).Location, Is.EqualTo(expected));
+    }
+
+    [Test]
+    public async Task After_five_wrong_passwords_the_account_rests()
+    {
+        for (var i = 0; i < 5; i++)
+        {
+            // Every try is from another address, so only the account itself can notice.
+            using var stranger = new Browser(Server);
+            Assert.That((await stranger.LogInAsync("locked@example.com", $"wrong password {i}")).Status, Is.EqualTo(HttpStatusCode.OK));
+        }
+
+        using var owner = new Browser(Server);
+        Assert.That((await owner.LogInAsync("locked@example.com", Password)).Html, Does.Contain("Too many wrong passwords."));
+    }
+
+    [Test]
+    public async Task One_address_cannot_try_many_accounts()
+    {
+        using var stranger = new Browser(Server);
+        for (var i = 0; i < 10; i++)
+        {
+            Assert.That((await stranger.LogInAsync($"guess{i}@example.com", Password)).Html, Does.Contain("The e-mail or the password is wrong."));
+        }
+
+        var page = await stranger.LogInAsync(Email, Password);
+        Assert.That(page.Status, Is.EqualTo(HttpStatusCode.TooManyRequests));
+        Assert.That(page.Html, Does.Contain("Too many tries."));
+    }
+
+    [Test]
+    public async Task A_forgotten_password_is_changed_through_the_mail()
+    {
+        const string Forgetful = "forgetful@example.com";
+
+        // The address of the request is a false one, as in an attack that wants the link to lead elsewhere.
+        using var browser = new Browser(Server, "http://evil.example.com/");
+        var known = await browser.SubmitAsync("/Account/ForgotPassword", new { Email = Forgetful });
+        var unknown = await browser.SubmitAsync("/Account/ForgotPassword", new { Email = "nobody@example.com" });
+        Assert.That(() => Mails.To(Forgetful).Count, Is.EqualTo(1).After(10_000, 50));
+
+        var link = WebUtility.HtmlDecode(Link().Match(Mails.To(Forgetful)[0].Html).Groups[1].Value);
+        var form = await browser.GetAsync(new Uri(link).PathAndQuery);
+        var code = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(new Uri(link).Query)["code"].ToString();
+        var changed = await browser.SubmitAsync("/Account/ResetPassword", new { Email = Forgetful, Code = code, Password = "zelena kotva 19 mart", PasswordAgain = "zelena kotva 19 mart" });
+        var login = await browser.LogInAsync(Forgetful, "zelena kotva 19 mart");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(link, Does.StartWith(Address + "/Account/ResetPassword?"));
+            Assert.That(WithoutToken(known.Html), Is.EqualTo(WithoutToken(unknown.Html)), "the answer must not tell who has an account");
+            Assert.That(Mails.To("nobody@example.com"), Is.Empty);
+            Assert.That(form.Html, Does.Contain(Forgetful));
+            Assert.That(changed.Location, Is.EqualTo("/Account/Login"));
+            Assert.That(login.Location, Is.EqualTo("/"));
+        });
+    }
+
+    [Test]
+    public async Task After_logging_out_the_pages_are_closed()
+    {
+        using var boss = await BossAsync();
+
+        await boss.SubmitAsync("/Account/Logout", new { }, from: "/Admin/Customer/Create");
+
+        Assert.That((await boss.GetAsync("/Admin/Customer")).Location, Does.Contain("/Account/Login"));
+    }
+
+    [Test]
+    public async Task The_program_says_that_it_is_well()
+    {
+        using var visitor = new Browser(Server);
+
+        Assert.That((await visitor.GetAsync("/health/live")).Status, Is.EqualTo(HttpStatusCode.OK));
+        Assert.That((await visitor.GetAsync("/health/ready")).Status, Is.EqualTo(HttpStatusCode.OK));
+    }
+
+    private async Task<Browser> BossAsync()
+    {
+        var browser = new Browser(Server);
+        Assert.That((await browser.LogInAsync(Email, Password)).Location, Is.EqualTo("/"));
+        return browser;
+    }
+
+    private IEnumerable<Endpoint> Pages() => site.Services.GetRequiredService<EndpointDataSource>().Endpoints
+        .Where(e => e.Metadata.GetMetadata<ControllerActionDescriptor>() is not null
+            && e.Metadata.GetMetadata<IHttpMethodMetadata>()?.HttpMethods.Contains("GET") == true);
+
+    private static ControllerActionDescriptor NameOf(Endpoint page) => page.Metadata.GetMetadata<ControllerActionDescriptor>()!;
+
+    private static string PathOf(Endpoint page)
+    {
+        var name = NameOf(page);
+        var area = name.RouteValues.TryGetValue("area", out var value) && value is not null ? $"/{value}" : string.Empty;
+        return $"{area}/{name.ControllerName}/{name.ActionName}";
+    }
+
+    private static string WithoutToken(string html) => Token().Replace(html, string.Empty);
+
+    [GeneratedRegex("/Admin/Customer/Edit/[0-9a-f-]+")]
+    private static partial Regex EditLink();
+
+    [GeneratedRegex("href=\"([^\"]+)\"")]
+    private static partial Regex Link();
+
+    [GeneratedRegex("value=\"CfDJ8[^\"]+\"")]
+    private static partial Regex Token();
+
+    private sealed class OtherGarage : ICurrentGarage
+    {
+        public string Key => "other";
+    }
+}

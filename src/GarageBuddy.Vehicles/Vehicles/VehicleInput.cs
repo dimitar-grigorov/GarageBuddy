@@ -27,6 +27,8 @@ public sealed class VehicleInput : RecordInput, IValidatableObject
     [Display(Name = "Registration Number")]
     public string? RegistrationNumber { get; set; }
 
+    [DataType(DataType.Date)]
+    [DisplayFormat(DataFormatString = "{0:yyyy-MM-dd}", ApplyFormatInEditMode = true)]
     [Display(Name = "Date of Manufacture")]
     public DateOnly? DateOfManufacture { get; set; }
 

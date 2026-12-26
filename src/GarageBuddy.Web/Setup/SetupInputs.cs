@@ -51,7 +51,8 @@ public sealed class SetupGarageInput : InstallationInput
     public string PasswordAgain { get; set; } = string.Empty;
 
     [Required]
-    [Url]
+    // Not the ready-made rule for addresses: in the browser it refuses http://localhost.
+    [RegularExpression(@"https?://[^\s/?#]+/?", ErrorMessage = "An address such as http://localhost:8080 or https://garage.example.com.")]
     [Display(Name = "Address of this site")]
     public string PublicUrl { get; set; } = string.Empty;
 }

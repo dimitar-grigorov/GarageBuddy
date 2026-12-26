@@ -39,6 +39,18 @@
     },
     {
       "provider": "jsdelivr",
+      "library": "@fontsource/nunito@6.0.0",
+      "destination": "wwwroot/lib/nunito/",
+      "files": [
+        "LICENSE",
+        "files/nunito-cyrillic-400-normal.woff2",
+        "files/nunito-cyrillic-600-normal.woff2",
+        "files/nunito-cyrillic-700-normal.woff2",
+        "files/nunito-cyrillic-800-normal.woff2"
+      ]
+    },
+    {
+      "provider": "jsdelivr",
       "library": "@grigorov-it/mazer@2.2.0",
       "destination": "wwwroot/themes/mazer/",
       "files": [
@@ -70,8 +82,6 @@
         "dist/assets/compiled/svg/error-403.svg",
         "dist/assets/compiled/svg/error-404.svg",
         "dist/assets/compiled/svg/error-500.svg",
-        "dist/assets/compiled/svg/favicon.svg",
-        "dist/assets/compiled/svg/logo.svg",
         "dist/assets/extensions/apexcharts/apexcharts.min.js",
         "dist/assets/extensions/datatables.net-bs5/css/dataTables.bootstrap5.min.css",
         "dist/assets/extensions/datatables.net-bs5/js/dataTables.bootstrap5.min.js",

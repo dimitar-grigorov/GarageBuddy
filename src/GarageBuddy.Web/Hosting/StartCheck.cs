@@ -14,9 +14,12 @@ internal enum StartState
 /// <summary>Finds out whether the garage can open: is there a database, is it up to date, is there an administrator.</summary>
 internal static partial class StartCheck
 {
-    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(60);
+    public static readonly TimeSpan UsualPatience = TimeSpan.FromSeconds(60);
 
-    public static async Task<StartState> RunAsync(IServiceProvider services, CancellationToken cancellation = default)
+    /// <param name="services">The services of the garage.</param>
+    /// <param name="patience">How long to wait for a database that does not answer.</param>
+    /// <param name="cancellation">Stops the waiting.</param>
+    public static async Task<StartState> RunAsync(IServiceProvider services, TimeSpan patience, CancellationToken cancellation = default)
     {
         var logger = services.GetRequiredService<ILoggerFactory>().CreateLogger("GarageBuddy.Start");
         var settings = services.GetRequiredService<IOptions<DatabaseSettings>>().Value;
@@ -25,7 +28,7 @@ internal static partial class StartCheck
             return StartState.NeedsSetup;
         }
 
-        var database = await WaitForDatabaseAsync(settings, logger, cancellation);
+        var database = await WaitForDatabaseAsync(settings, patience, logger, cancellation);
         if (!database.Succeeded)
         {
             // Never the setup here: a database that is only down would let a stranger set up the garage again.
@@ -75,13 +78,13 @@ internal static partial class StartCheck
 
     // A database container often starts at the same time as the application and needs a while.
     private static async Task<Result<DatabaseState>> WaitForDatabaseAsync(
-        DatabaseSettings settings, ILogger logger, CancellationToken cancellation)
+        DatabaseSettings settings, TimeSpan patience, ILogger logger, CancellationToken cancellation)
     {
         var started = Stopwatch.GetTimestamp();
         while (true)
         {
             var result = await DatabaseCheck.RunAsync(settings, cancellation);
-            if (result.Succeeded || Stopwatch.GetElapsedTime(started) > Patience)
+            if (result.Succeeded || Stopwatch.GetElapsedTime(started) > patience)
             {
                 return result;
             }

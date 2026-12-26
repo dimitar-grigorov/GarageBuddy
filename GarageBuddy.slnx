@@ -9,4 +9,7 @@
     <Project Path="src/GarageBuddy.Vehicles/GarageBuddy.Vehicles.csproj" />
     <Project Path="src/GarageBuddy.Web/GarageBuddy.Web.csproj" DefaultStartup="true" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/GarageBuddy.Tests/GarageBuddy.Tests.csproj" />
+  </Folder>
 </Solution>

@@ -145,11 +145,9 @@ public sealed class SetupController(
     private ViewResult Finish()
     {
         session.IsCompleted = true;
-        Response.OnCompleted(() =>
-        {
-            lifetime.StopApplication();
-            return Task.CompletedTask;
-        });
+
+        // The last page still has to load its script and styles from here.
+        _ = Task.Delay(TimeSpan.FromSeconds(2)).ContinueWith(_ => lifetime.StopApplication(), TaskScheduler.Default);
         return View("Done");
     }
 }

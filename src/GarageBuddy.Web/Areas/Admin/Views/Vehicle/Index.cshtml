@@ -17,7 +17,7 @@
         <td>@vehicle.CustomerName</td>
         <td>@vehicle.VehicleIdentificationNumber</td>
         <td>@vehicle.RegistrationNumber</td>
-        <td>@vehicle.DateOfManufacture?.ToString("yyyy-MM-dd")</td>
+        <td class="text-nowrap">@vehicle.DateOfManufacture?.ToString("yyyy-MM-dd")</td>
         <td>@vehicle.Description</td>
         <td><partial name="_Active" model="@vehicle.IsActive" /></td>
         <td><a class="btn btn-primary" asp-action="Edit" asp-route-id="@vehicle.Id">Edit</a></td>

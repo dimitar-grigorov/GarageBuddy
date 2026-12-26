@@ -2,8 +2,6 @@ using System.Net.Sockets;
 
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Infrastructure;
-using Microsoft.EntityFrameworkCore.Storage;
 
 using Npgsql;
 
@@ -29,13 +27,17 @@ public static class DatabaseCheck
     {
         try
         {
-            await using var db = DatabaseOptions.CreateContext(settings.Provider, settings.ToConnectionString());
-            if (!await db.GetService<IRelationalDatabaseCreator>().ExistsAsync(cancellation))
+            await using var db = DatabaseOptions.CreateContext(settings.Provider, OnlyOnce(settings));
+            try
+            {
+                // Not the ready-made question whether the database exists: it repeats a wrong password for a whole minute.
+                await db.Database.OpenConnectionAsync(cancellation);
+            }
+            catch (Exception exception) when (IsMissing(exception))
             {
                 return DatabaseState.Missing;
             }
 
-            await db.Database.OpenConnectionAsync(cancellation);
             if (db.Database.GetDbConnection() is NpgsqlConnection { PostgreSqlVersion.Major: < OldestPostgreSql } old)
             {
                 return new Error("database_too_old", $"This is PostgreSQL {old.PostgreSqlVersion.Major}. Version {OldestPostgreSql} or newer is needed.");
@@ -67,13 +69,23 @@ public static class DatabaseCheck
         PostgresException { SqlState: PostgresErrorCodes.CannotConnectNow } => "The server is still starting. Try again in a few seconds.",
         PostgresException problem => $"The server answered: {problem.MessageText}",
         SqlException { Number: 18456 } => "The server refused the user name or the password.",
-        SqlException { Number: 262 or 4060 } => "This user is not allowed to open or create the database.",
+        SqlException { Number: 262 or 1801 or 4060 } => "This user is not allowed to open or create the database.",
         SqlException { Number: -2146893019 or -2146893022 } =>
             "The server uses a certificate that nobody has signed. Mark that you trust it only if the server is yours.",
+        SqlException { Number: > 0, Class: < 20 } problem => $"The server answered: {problem.Message}",
         SqlException or NpgsqlException or SocketException or TimeoutException =>
             "The server does not answer. Check the address and the port, and whether it accepts connections from this machine.",
         ArgumentException => "The connection details are not complete.",
         InvalidOperationException { InnerException: { } inner } => Describe(inner),
         _ => null,
     };
+
+    private static bool IsMissing(Exception exception) =>
+        exception is PostgresException { SqlState: PostgresErrorCodes.InvalidCatalogName } or SqlException { Number: 4060 }
+        || (exception is InvalidOperationException { InnerException: { } inner } && IsMissing(inner));
+
+    // The answer of this very moment: no repeating by the client and no remembered failure from the connection pool.
+    private static string OnlyOnce(DatabaseSettings settings) => settings.Provider == DatabaseProvider.SqlServer
+        ? new SqlConnectionStringBuilder(settings.ToConnectionString()) { Pooling = false, ConnectRetryCount = 0 }.ConnectionString
+        : new NpgsqlConnectionStringBuilder(settings.ToConnectionString()) { Pooling = false }.ConnectionString;
 }

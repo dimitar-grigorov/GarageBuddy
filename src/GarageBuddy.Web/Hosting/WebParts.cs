@@ -58,6 +58,9 @@ internal static class WebParts
     {
         UseTrustedProxies(app);
         app.UseSecurityHeaders();
+
+        // Numbers and dates in forms must not depend on the language of the server.
+        app.UseRequestLocalization("en-GB");
     }
 
     // Weaker than the environment and the command line, stronger than the files that come with the program.

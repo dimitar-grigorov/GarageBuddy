@@ -11,7 +11,7 @@ internal static class Launcher
         while (true)
         {
             await using var app = GarageApp.Build(args);
-            switch (await StartCheck.RunAsync(app.Services, app.Lifetime.ApplicationStopping))
+            switch (await StartCheck.RunAsync(app.Services, StartCheck.UsualPatience, app.Lifetime.ApplicationStopping))
             {
                 case StartState.Ready:
                     await app.RunAsync();
@@ -35,7 +35,7 @@ internal static class Launcher
     public static async Task<int> MigrateAsync(string[] args)
     {
         await using var app = GarageApp.Build([.. args, $"--{DatabaseSettings.Section}:{nameof(DatabaseSettings.MigrateOnStart)}=true"]);
-        return await StartCheck.RunAsync(app.Services) == StartState.Failed ? 1 : 0;
+        return await StartCheck.RunAsync(app.Services, StartCheck.UsualPatience) == StartState.Failed ? 1 : 0;
     }
 
     /// <summary>False when the program was stopped before the end of the setup.</summary>

@@ -13,4 +13,8 @@
     <Using Include="GarageBuddy.Kernel" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="GarageBuddy.Tests" />
+  </ItemGroup>
+
 </Project>
