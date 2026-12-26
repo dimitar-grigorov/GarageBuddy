@@ -1,0 +1,19 @@
+@{
+  Layout = "_AdminLayout";
+}
+<section class="section">
+  <div class="card">
+    <div class="card-header d-flex justify-content-between">
+      <h5 class="card-title">@ViewData["Title"]</h5>
+      <a class="btn btn-success" asp-action="Create">@ViewData["New"]</a>
+    </div>
+    <div class="card-body">
+      <div class="table-responsive">
+        @RenderBody()
+      </div>
+    </div>
+  </div>
+</section>
+@section Scripts {
+  <partial name="_TableScripts" />
+}

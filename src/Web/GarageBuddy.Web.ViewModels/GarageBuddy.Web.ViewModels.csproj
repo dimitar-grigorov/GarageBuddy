@@ -1,9 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk">
-
-  <ItemGroup>
-    <ProjectReference Include="..\..\GarageBuddy.Common\GarageBuddy.Common.csproj" />
-    <ProjectReference Include="..\..\Services\GarageBuddy.Services.Data.Models\GarageBuddy.Services.Data.Models.csproj" />
-    <ProjectReference Include="..\..\Services\GarageBuddy.Services.Mapping\GarageBuddy.Services.Mapping.csproj" />
-  </ItemGroup>
-
-</Project>

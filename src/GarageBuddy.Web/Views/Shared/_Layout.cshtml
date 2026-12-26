@@ -1,0 +1,61 @@
+@inject IAuthorizationService Authorization
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <partial name="_Head" />
+  <link rel="stylesheet" href="~/css/site.css" />
+</head>
+<body>
+  <script src="~/themes/mazer/dist/assets/static/js/initTheme.js"></script>
+  <div id="app">
+    <div id="main" class="layout-horizontal">
+      <header class="mb-5">
+        <div class="header-top">
+          <div class="container">
+            <div class="logo">
+              <a asp-area="" asp-controller="Home" asp-action="Index">
+                <img src="~/themes/mazer/dist/assets/compiled/svg/logo.svg" alt="GarageBuddy" />
+              </a>
+            </div>
+            <div class="header-top-right">
+              <partial name="_UserMenu" />
+              <a href="#" class="burger-btn d-block d-xl-none" aria-label="Menu"><i class="bi bi-justify fs-3"></i></a>
+            </div>
+          </div>
+        </div>
+        <nav class="main-navbar">
+          <div class="container">
+            <ul>
+              <li class="menu-item">
+                <a class="menu-link" asp-area="" asp-controller="Home" asp-action="Index"><span><i class="bi bi-grid-fill"></i> Home</span></a>
+              </li>
+              @if ((await Authorization.AuthorizeAsync(User, Policies.Work)).Succeeded)
+              {
+                <li class="menu-item">
+                  <a class="menu-link" asp-area="Admin" asp-controller="Vehicle" asp-action="Index"><span><i class="bi bi-diagram-3-fill"></i> Garage</span></a>
+                </li>
+              }
+            </ul>
+          </div>
+        </nav>
+      </header>
+      <div class="content-wrapper container">
+        <div class="page-content">
+          @RenderBody()
+        </div>
+      </div>
+      <footer>
+        <div class="container">
+          <div class="footer clearfix mb-0 text-muted">
+            <div class="float-start"><partial name="_Footer" /></div>
+            <div class="float-end"><partial name="_ThemeTogglePartial" /></div>
+          </div>
+        </div>
+      </footer>
+    </div>
+  </div>
+  <partial name="_Scripts" />
+  <script src="~/themes/mazer/dist/assets/static/js/pages/horizontal-layout.js"></script>
+  @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

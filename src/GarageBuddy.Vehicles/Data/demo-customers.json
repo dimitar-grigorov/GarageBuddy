@@ -1,0 +1,82 @@
+[
+  {
+    "name": "John Doe",
+    "address": "123 Main St",
+    "email": "john.doe@example.com",
+    "phone": "555-1234",
+    "companyName": "ACME Inc.",
+    "description": "A loyal customer."
+  },
+  {
+    "name": "Jane Smith",
+    "address": "456 Elm St",
+    "email": "jane.smith@example.com",
+    "phone": "555-5678",
+    "companyName": "XYZ Corp.",
+    "description": "Frequent shopper."
+  },
+  {
+    "name": "Michael Johnson",
+    "address": "789 Oak Ave",
+    "email": "michael.johnson@example.com",
+    "phone": "555-9876",
+    "companyName": "Tech Solutions",
+    "description": "IT enthusiast."
+  },
+  {
+    "name": "Emily Brown",
+    "address": "234 Maple Rd",
+    "email": "emily.brown@example.com",
+    "phone": "555-3456",
+    "companyName": "Fashion Forward",
+    "description": "Fashionista."
+  },
+  {
+    "name": "William Davis",
+    "address": "567 Pine Ln",
+    "email": "william.davis@example.com",
+    "phone": "555-7890",
+    "companyName": "EnergyTech",
+    "description": "Renewable energy advocate."
+  },
+  {
+    "name": "Olivia Wilson",
+    "address": "890 Cedar Dr",
+    "email": "olivia.wilson@example.com",
+    "phone": "555-2345",
+    "companyName": "HealthWave",
+    "description": "Fitness enthusiast."
+  },
+  {
+    "name": "James Lee",
+    "address": "123 Oak St",
+    "email": "james.lee@example.com",
+    "phone": "555-6789",
+    "companyName": "Lee's Electronics",
+    "description": "Gadget lover."
+  },
+  {
+    "name": "Sophia Anderson",
+    "address": "456 Elm St",
+    "email": "sophia.anderson@example.com",
+    "phone": "555-7890",
+    "companyName": "Global Travels",
+    "description": "Wanderlust explorer."
+  },
+  {
+    "name": "Benjamin Martinez",
+    "address": "789 Maple Rd",
+    "email": "benjamin.martinez@example.com",
+    "phone": "555-1234",
+    "companyName": "Green Earth",
+    "description": "Environmental advocate."
+  },
+  {
+    "name": "Ava Taylor",
+    "address": "234 Cedar Dr",
+    "email": "ava.taylor@example.com",
+    "phone": "555-5678",
+    "companyName": "Artistic Creations",
+    "description": "Creative artist."
+  }
+]

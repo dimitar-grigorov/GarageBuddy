@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <PackageReference Include="EFCore.NamingConventions" />
+    <PackageReference Include="MailKit" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../GarageBuddy.Access/GarageBuddy.Access.csproj" />
+    <ProjectReference Include="../GarageBuddy.Settings/GarageBuddy.Settings.csproj" />
+    <ProjectReference Include="../GarageBuddy.Vehicles/GarageBuddy.Vehicles.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="GarageBuddy.Kernel" />
+  </ItemGroup>
+
+</Project>

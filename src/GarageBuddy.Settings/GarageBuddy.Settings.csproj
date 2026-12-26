@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="../GarageBuddy.Kernel/GarageBuddy.Kernel.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="GarageBuddy.Kernel" />
+  </ItemGroup>
+
+</Project>

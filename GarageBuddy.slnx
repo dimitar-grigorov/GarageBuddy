@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/GarageBuddy.Access/GarageBuddy.Access.csproj" />
+    <Project Path="src/GarageBuddy.Infrastructure/GarageBuddy.Infrastructure.csproj" />
+    <Project Path="src/GarageBuddy.Kernel/GarageBuddy.Kernel.csproj" />
+    <Project Path="src/GarageBuddy.Migrations.PostgreSql/GarageBuddy.Migrations.PostgreSql.csproj" />
+    <Project Path="src/GarageBuddy.Migrations.SqlServer/GarageBuddy.Migrations.SqlServer.csproj" />
+    <Project Path="src/GarageBuddy.Settings/GarageBuddy.Settings.csproj" />
+    <Project Path="src/GarageBuddy.Vehicles/GarageBuddy.Vehicles.csproj" />
+    <Project Path="src/GarageBuddy.Web/GarageBuddy.Web.csproj" DefaultStartup="true" />
+  </Folder>
+</Solution>

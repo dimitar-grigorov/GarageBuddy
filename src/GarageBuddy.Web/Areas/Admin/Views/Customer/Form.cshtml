@@ -1,0 +1,12 @@
+@model CustomerInput
+@{
+  Layout = "_Form";
+}
+@Html.EditorFor(m => m.Name, "Field")
+@Html.EditorFor(m => m.Address, "Field")
+@Html.EditorFor(m => m.Email, "Field")
+@Html.EditorFor(m => m.Phone, "Field")
+@Html.EditorFor(m => m.CompanyName, "Field")
+@Html.EditorFor(m => m.ImageUrl, "Field")
+@Html.EditorFor(m => m.Description, "Area")
+@Html.EditorFor(m => m.UserId, "Select", new { options = ViewBag.Users })

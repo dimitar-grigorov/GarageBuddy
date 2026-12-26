@@ -21,6 +21,10 @@ csharp_style_namespace_declarations = file_scoped:suggestion
 csharp_prefer_braces = true:suggestion
 csharp_style_var_when_type_is_apparent = true:suggestion
 
+# Names that clash only with Visual Basic, and factory methods on generic types.
+dotnet_diagnostic.CA1716.severity = none
+dotnet_diagnostic.CA1000.severity = none
+
 # Migrations are generated.
 [**/Migrations/**.cs]
 generated_code = true

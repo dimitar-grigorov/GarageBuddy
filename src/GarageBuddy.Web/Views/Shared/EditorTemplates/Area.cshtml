@@ -1,0 +1,10 @@
+@model string
+<div class="col-md-4">
+  <div class="form-group"><label asp-for="@Model"></label></div>
+</div>
+<div class="col-md-8">
+  <div class="form-group">
+    <textarea asp-for="@Model" class="form-control" rows="3" placeholder="@ViewData.ModelMetadata.GetDisplayName()"></textarea>
+    <span asp-validation-for="@Model" class="form-text text-danger"></span>
+  </div>
+</div>

@@ -397,3 +397,6 @@ FodyWeavers.xsd
 # JetBrains Rider
 *.sln.iml
 
+
+# The settings and keys of a garage that runs from the source
+/src/GarageBuddy.Web/data/

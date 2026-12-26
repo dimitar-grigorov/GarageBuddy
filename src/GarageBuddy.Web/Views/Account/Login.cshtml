@@ -1,0 +1,55 @@
+@model LoginInput
+@{
+  Layout = null;
+  ViewData["Title"] = "Log in";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <partial name="_Head" />
+  <link rel="stylesheet" href="~/themes/mazer/dist/assets/compiled/css/auth-forgot-password.css" />
+  <link rel="stylesheet" href="~/css/site.css" />
+</head>
+<body>
+  <script src="~/themes/mazer/dist/assets/static/js/initTheme.js"></script>
+  <div id="auth">
+    <div class="row h-100">
+      <div class="col-lg-5 col-12">
+        <div id="auth-left">
+          <div class="auth-logo row">
+            <div class="col-md-8">
+              <a asp-controller="Home" asp-action="Index"><img src="~/themes/mazer/dist/assets/compiled/svg/logo.svg" alt="GarageBuddy" /></a>
+            </div>
+            <div class="col-md-4"><partial name="_ThemeTogglePartial" /></div>
+          </div>
+          <h1 class="auth-title">Log in.</h1>
+          <form method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+            <div class="form-group position-relative has-icon-left mb-4">
+              <input asp-for="Email" class="form-control form-control-xl" placeholder="E-mail" autocomplete="username" />
+              <div class="form-control-icon"><i class="bi bi-person"></i></div>
+              <span asp-validation-for="Email" class="form-text text-danger"></span>
+            </div>
+            <div class="form-group position-relative has-icon-left mb-4">
+              <input asp-for="Password" class="form-control form-control-xl" placeholder="Password" autocomplete="current-password" />
+              <div class="form-control-icon"><i class="bi bi-shield-lock"></i></div>
+              <span asp-validation-for="Password" class="form-text text-danger"></span>
+            </div>
+            <div class="form-check form-check-lg d-flex align-items-end">
+              <input asp-for="RememberMe" class="form-check-input me-2" />
+              <label asp-for="RememberMe" class="form-check-label text-gray-600"></label>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block btn-lg shadow-lg mt-5">Log in</button>
+          </form>
+          <div class="text-center mt-5 text-lg fs-4">
+            <p><a class="font-bold" asp-action="ForgotPassword">Forgot password?</a></p>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-7 d-none d-lg-block"><div id="auth-right"></div></div>
+    </div>
+  </div>
+  <partial name="_Scripts" />
+  <partial name="_ValidationScripts" />
+</body>
+</html>

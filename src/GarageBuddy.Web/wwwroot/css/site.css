@@ -1,0 +1,19 @@
+.card-header {
+  --bs-card-cap-padding-y: 1.5rem;
+}
+
+.thumbnail {
+  max-height: 50px;
+  max-width: 50px;
+}
+
+.map {
+  border: 1px solid var(--bs-border-color);
+  height: 300px;
+  width: 100%;
+  z-index: 0;
+}
+
+.map-large {
+  height: 400px;
+}

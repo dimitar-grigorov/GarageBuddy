@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="../GarageBuddy.Access/GarageBuddy.Access.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Data/*.json" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="GarageBuddy.Access" />
+    <Using Include="GarageBuddy.Kernel" />
+  </ItemGroup>
+
+</Project>
