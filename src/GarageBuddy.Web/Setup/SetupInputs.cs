@@ -47,7 +47,7 @@ public sealed class SetupGarageInput : InstallationInput
     [Required]
     [DataType(DataType.Password)]
     [Compare(nameof(Password), ErrorMessage = "The two passwords are different.")]
-    [Display(Name = "The password again")]
+    [Display(Name = "Password again")]
     public string PasswordAgain { get; set; } = string.Empty;
 
     [Required]

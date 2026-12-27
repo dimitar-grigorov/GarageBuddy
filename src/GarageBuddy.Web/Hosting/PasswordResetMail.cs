@@ -33,12 +33,12 @@ public sealed partial class PasswordResetMail(
     {
         try
         {
-            if (await CreateLinkAsync(email) is not { } link || cache.TryGetValue((GetType(), link.Email), out _))
+            if (await CreateLinkAsync(email) is not { } link || cache.TryGetValue(Key(link), out _))
             {
                 return;
             }
 
-            cache.Set((GetType(), link.Email), true, BetweenMails);
+            cache.Set(Key(link), true, BetweenMails);
             var text = $"""
                 <p>Someone, hopefully you, asked for a new password for {HtmlEncoder.Default.Encode(address!)}.</p>
                 <p><a href="{HtmlEncoder.Default.Encode(link.Url)}">Choose a new password</a></p>
@@ -46,13 +46,24 @@ public sealed partial class PasswordResetMail(
                 """;
 
             // To the address of the account and never to the typed one: two addresses that look equal to a database can be two mail boxes.
-            await mails.SendAsync(new MailMessage(link.Email, "New password for GarageBuddy", text));
+            try
+            {
+                await mails.SendAsync(new MailMessage(link.Email, "New password for GarageBuddy", text));
+            }
+            catch
+            {
+                // Nothing has arrived, so there is nothing to wait for before the next try.
+                cache.Remove(Key(link));
+                throw;
+            }
         }
         catch (Exception exception)
         {
             LogFailed(logger, exception);
         }
     });
+
+    private static (Type Owner, string Email) Key(ResetLink link) => (typeof(PasswordResetMail), link.Email);
 
     [LoggerMessage(LogLevel.Error, "The mail for a new password was not sent.")]
     private static partial void LogFailed(ILogger logger, Exception exception);

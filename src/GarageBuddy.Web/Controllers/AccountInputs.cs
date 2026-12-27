@@ -36,7 +36,7 @@ public abstract class NewPasswordInput
     [Required]
     [DataType(DataType.Password)]
     [Compare(nameof(Password), ErrorMessage = "The two passwords are different.")]
-    [Display(Name = "The new password again")]
+    [Display(Name = "New password again")]
     public string PasswordAgain { get; set; } = string.Empty;
 }
 

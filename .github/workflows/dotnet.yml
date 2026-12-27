@@ -21,7 +21,7 @@ jobs:
           global-json-file: global.json
       - run: dotnet build GarageBuddy.slnx
       - run: dotnet format GarageBuddy.slnx --no-restore --verify-no-changes --severity warn
-      # The tests start PostgreSQL and SQL Server in containers by themselves.
+      # The tests start PostgreSQL, SQL Server and a mail server in containers by themselves.
       - run: dotnet test GarageBuddy.slnx --no-build
 
   image:

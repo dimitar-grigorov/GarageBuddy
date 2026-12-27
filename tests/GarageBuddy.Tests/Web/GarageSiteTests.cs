@@ -315,6 +315,19 @@ public sealed partial class GarageSiteTests(DatabaseProvider provider) : WebTest
     }
 
     [Test]
+    public async Task A_mail_that_was_not_sent_can_be_asked_for_again_at_once()
+    {
+        var mail = site.Services.GetRequiredService<PasswordResetMail>();
+
+        Mails.IsBroken = true;
+        await mail.SendAsync(Mechanic);
+        Mails.IsBroken = false;
+        await mail.SendAsync(Mechanic);
+
+        Assert.That(Mails.To(Mechanic), Has.Exactly(1).Items);
+    }
+
+    [Test]
     public async Task A_link_from_the_command_line_opens_even_a_locked_account()
     {
         const string NoMail = "nomail@example.com";

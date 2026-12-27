@@ -72,8 +72,16 @@ public abstract class WebTests(DatabaseProvider provider)
 
         public bool IsConfigured => true;
 
+        /// <summary>The mail server does not answer.</summary>
+        public bool IsBroken { get; set; }
+
         public Task SendAsync(MailMessage message, CancellationToken cancellation = default)
         {
+            if (IsBroken)
+            {
+                throw new IOException("The mail server does not answer.");
+            }
+
             sent.Enqueue(message);
             return Task.CompletedTask;
         }

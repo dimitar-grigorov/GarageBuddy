@@ -58,10 +58,20 @@ as a file in `/run/secrets` with the same name, or in `data/settings.json`. The 
 | `Database__MigrateOnStart` | `false` if you want to update the database yourself, see below |
 | `Site__PublicUrl` | The address people type. Links in mails are made from it |
 | `Site__TrustedProxies__0` | The address or the network of a reverse proxy in front of the program. For a second one `Site__TrustedProxies__1` |
-| `Mail__Host`, `Mail__Port`, `Mail__User`, `Mail__Password`, `Mail__From` | Mail server for the link after a forgotten password. The connection has to be encrypted |
+| `Mail__Host`, `Mail__Port`, `Mail__User`, `Mail__Password`, `Mail__From`, `Mail__FromName` | Mail server for the link after a forgotten password. The connection has to be encrypted, with a certificate that can be checked |
 | `DataFolder` | Another place for the folder `data` |
 | `Setup__Code` | A setup code of your own instead of a random one, at least 12 letters and digits |
 | `Setup__AdminEmail`, `Setup__AdminPassword`, `Setup__GarageName` | Setup without a browser: the garage is ready after the first start |
+
+### Trying the mails
+
+To see the mails before you have a mail server, start the program with a mail box that takes every mail and delivers none:
+
+```bash
+docker compose -f compose.yaml -f compose.testmail.yaml up -d
+```
+
+The mails are on <http://localhost:8025>, only on this machine. The way back is `docker compose up -d --remove-orphans`.
 
 ## On the internet
 
@@ -124,6 +134,7 @@ docker compose up -d
 - **The site asks for a setup code again.** The program does not see your database or your folder `data`. Nothing is lost, check the settings.
 - **The program stops right after the start.** The last line of the log says why. When the database does not answer, it waits a minute and stops,
   and never opens the setup.
+- **The mail for a new password does not come.** The reason is in the log: `docker compose logs app`.
 - **Nobody remembers the password of the administrator and there is no mail server.** Run
   `docker compose exec app dotnet GarageBuddy.Web.dll reset-password you@example.com`. It prints a link that works for two hours.
 - **The right password is refused.** After five wrong ones the account cannot be opened from the same place for ten minutes. From another network it can.

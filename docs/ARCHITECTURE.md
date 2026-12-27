@@ -104,10 +104,12 @@ Which database a request works with is decided in a single place, in `Infrastruc
 ## Tests
 
 The tests run against real PostgreSQL and SQL Server, because a substitute in memory hides exactly the mistakes worth finding.
+Mails go to [Mailpit](https://mailpit.axllent.org), a real mail server that keeps every mail and delivers none.
 
 ```bash
 dotnet test
 ```
 
-They need only Docker and start both servers by themselves. To use servers that already run, set `GARAGEBUDDY_TEST_POSTGRESQL` and
-`GARAGEBUDDY_TEST_SQLSERVER` to connection strings of a user who may create databases. Every group of tests makes its own database and removes it.
+They need only Docker and start the servers by themselves. To use servers that already run, set `GARAGEBUDDY_TEST_POSTGRESQL` and
+`GARAGEBUDDY_TEST_SQLSERVER` to connection strings of a user who may create databases, and `GARAGEBUDDY_TEST_MAIL` to the host and the two
+ports of Mailpit, for example `127.0.0.1:1025:8025`. Every group of tests makes its own database and removes it.

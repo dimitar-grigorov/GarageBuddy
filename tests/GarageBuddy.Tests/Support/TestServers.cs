@@ -1,3 +1,4 @@
+using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Containers;
 
 using Microsoft.Data.SqlClient;
@@ -13,26 +14,35 @@ using Testcontainers.PostgreSql;
 namespace GarageBuddy.Tests;
 
 /// <summary>
-/// The two real database servers. Their addresses come from the variables below. Without them a container is started,
-/// which needs only Docker.
+/// The two real database servers and a mail server that delivers nothing. Their addresses come from the variables below.
+/// Without them a container is started, which needs only Docker.
 /// </summary>
 [SetUpFixture]
 public sealed class TestServers
 {
     private const string PostgreSqlVariable = "GARAGEBUDDY_TEST_POSTGRESQL";
     private const string SqlServerVariable = "GARAGEBUDDY_TEST_SQLSERVER";
+    private const string MailVariable = "GARAGEBUDDY_TEST_MAIL";
 
     private static readonly List<IAsyncDisposable> Containers = [];
     private static string postgreSql = null!;
     private static string sqlServer = null!;
+
+    /// <summary>The host, the port that takes mails and the port that shows them, for example 127.0.0.1:1025:8025.</summary>
+    public static string Mail { get; private set; } = null!;
 
     [OneTimeSetUp]
     public async Task StartAsync()
     {
         var addresses = await Task.WhenAll(
             AddressAsync(PostgreSqlVariable, () => new PostgreSqlBuilder("postgres:18").Build(), c => c.GetConnectionString()),
-            AddressAsync(SqlServerVariable, () => new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-latest").Build(), c => c.GetConnectionString()));
-        (postgreSql, sqlServer) = (addresses[0], addresses[1]);
+            AddressAsync(SqlServerVariable, () => new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-latest").Build(), c => c.GetConnectionString()),
+            AddressAsync(
+                MailVariable,
+                () => new ContainerBuilder("axllent/mailpit:v1.35").WithPortBinding(1025, true).WithPortBinding(8025, true)
+                    .WithWaitStrategy(Wait.ForUnixContainer().UntilContainerIsHealthy()).Build(),
+                c => $"{c.Hostname}:{c.GetMappedPublicPort(1025)}:{c.GetMappedPublicPort(8025)}"));
+        (postgreSql, sqlServer, Mail) = (addresses[0], addresses[1], addresses[2]);
     }
 
     [OneTimeTearDown]
