@@ -57,7 +57,7 @@ internal static class Launcher
                 return 0;
             }
 
-            Console.WriteLine($"There is no account {email}.");
+            Console.WriteLine($"There is no active account {email}.");
         }
         catch (Exception exception) when (DatabaseCheck.Describe(exception) is { } problem)
         {

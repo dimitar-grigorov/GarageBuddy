@@ -15,14 +15,17 @@
             }
             <div class="row">
               @RenderBody()
-              @if (Model is RecordInput { } input && ViewData["IsNew"] is false)
+              @if (Model is DeactivatableInput && ViewData["IsNew"] is false)
               {
-                @Html.Editor(nameof(RecordInput.IsDeactivated), "Check")
+                @Html.Editor(nameof(DeactivatableInput.IsDeactivated), "Check")
               }
             </div>
-            <div class="d-flex justify-content-between">
-              <a class="btn btn-secondary" asp-action="Index" asp-route-id="">Back</a>
-              <button type="submit" class="btn btn-primary">Save</button>
+            <div class="d-flex">
+              @if (ViewData["IsNew"] is not null)
+              {
+                <a class="btn btn-secondary" asp-action="Index" asp-route-id="">Back</a>
+              }
+              <button type="submit" class="btn btn-primary ms-auto">Save</button>
             </div>
           </form>
         </div>

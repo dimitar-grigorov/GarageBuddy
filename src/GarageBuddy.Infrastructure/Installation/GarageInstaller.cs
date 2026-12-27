@@ -74,7 +74,7 @@ public sealed class GarageInstaller(
         }
 
         await administrator.CreateRolesAsync();
-        if ((await garages.ListAsync(cancellation)).Count == 0)
+        if (await garages.FindAsync(cancellation) is null)
         {
             await garages.CreateAsync(new GarageInput { Name = input.GarageName }, cancellation);
         }

@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace GarageBuddy.Vehicles;
 
-public sealed class VehicleInput : RecordInput, IValidatableObject
+public sealed class VehicleInput : DeactivatableInput, IValidatableObject
 {
     internal const int VinLength = 17;
     internal const int RegistrationNumberLength = 15;

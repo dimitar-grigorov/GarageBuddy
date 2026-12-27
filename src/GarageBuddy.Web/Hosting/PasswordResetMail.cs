@@ -19,7 +19,7 @@ public sealed partial class PasswordResetMail(
 
     public bool IsPossible => address is not null && mails.IsConfigured;
 
-    /// <summary>Null when there is no such account.</summary>
+    /// <summary>Null when there is no such active account.</summary>
     public async Task<ResetLink?> CreateLinkAsync(string email)
     {
         await using var scope = scopes.CreateAsyncScope();

@@ -11,11 +11,11 @@ public sealed record PasswordReset(string Email, string Code);
 /// <summary>Signing in and out and everything a person does with their own account.</summary>
 public sealed class AccountService(SignInManager<User> signIn, UserManager<User> users, WrongPasswords wrongPasswords)
 {
-    /// <summary>One answer for a wrong password, an unknown address and too many tries, because the difference would tell a stranger which accounts exist.</summary>
+    /// <summary>One answer for a wrong password, an unknown or deactivated account and too many tries, because the difference would tell a stranger which accounts exist.</summary>
     public async Task<bool> SignInAsync(string email, string password, bool remember)
     {
         var user = await users.FindByEmailAsync(email);
-        if (user is null || wrongPasswords.AreTooMany(email) || await users.IsLockedOutAsync(user))
+        if (user is not { DeactivatedAt: null } || wrongPasswords.AreTooMany(email) || await users.IsLockedOutAsync(user))
         {
             // The same work as for a real check, so that the response time does not tell it either.
             users.PasswordHasher.HashPassword(new User(), password);
@@ -34,15 +34,15 @@ public sealed class AccountService(SignInManager<User> signIn, UserManager<User>
 
     public Task SignOutAsync() => signIn.SignOutAsync();
 
-    /// <summary>Null when there is no such account.</summary>
-    public async Task<PasswordReset?> CreatePasswordResetAsync(string email) => await users.FindByEmailAsync(email) is { Email: { } stored } user
+    /// <summary>Null when there is no such active account.</summary>
+    public async Task<PasswordReset?> CreatePasswordResetAsync(string email) => await users.FindByEmailAsync(email) is { Email: { } stored, DeactivatedAt: null } user
         ? new PasswordReset(stored, Encode(await users.GeneratePasswordResetTokenAsync(user)))
         : null;
 
     public async Task<Result> ResetPasswordAsync(string email, string code, string newPassword)
     {
         var user = await users.FindByEmailAsync(email);
-        if (user is null || Decode(code) is not { } token)
+        if (user is not { DeactivatedAt: null } || Decode(code) is not { } token)
         {
             return InvalidLink;
         }
@@ -61,7 +61,9 @@ public sealed class AccountService(SignInManager<User> signIn, UserManager<User>
     public async Task<Result> ChangePasswordAsync(Guid userId, string currentPassword, string newPassword)
     {
         var user = await users.FindByIdAsync(userId.ToString());
-        if (user is null)
+
+        // A session that is still open must not renew itself here after the account was deactivated.
+        if (user is not { DeactivatedAt: null })
         {
             return Error.NotFound("user");
         }

@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace GarageBuddy.Access;
 
-public sealed record UserListItem(Guid Id, string Email, IReadOnlyList<string> Roles);
+public sealed record UserListItem(Guid Id, string Email, IReadOnlyList<string> Roles, bool IsActive);
 
 public sealed class UserInput
 {
@@ -23,12 +23,15 @@ public sealed class UserInput
 
     public List<string> Roles { get; set; } = [];
 
+    [Display(Name = "Deactivated")]
+    public bool IsDeactivated { get; set; }
+
     /// <summary>What was read, returned unchanged, so that parallel edits are noticed.</summary>
     public string? Version { get; set; }
 }
 
 /// <summary>The accounts of the garage, managed by its administrator.</summary>
-public sealed class UserService(UserManager<User> users, DbContext db)
+public sealed class UserService(UserManager<User> users, DbContext db, TimeProvider clock)
 {
     public async Task<List<UserListItem>> ListAsync(CancellationToken cancellation = default)
     {
@@ -38,6 +41,7 @@ public sealed class UserService(UserManager<User> users, DbContext db)
             {
                 u.Id,
                 u.Email,
+                IsActive = u.DeactivatedAt == null,
                 Roles = db.Set<IdentityUserRole<Guid>>().Where(ur => ur.UserId == u.Id)
                     .Join(db.Set<Role>(), ur => ur.RoleId, r => r.Id, (ur, r) => r.Name!)
                     .OrderBy(name => name)
@@ -45,18 +49,25 @@ public sealed class UserService(UserManager<User> users, DbContext db)
             })
             .ToListAsync(cancellation);
 
-        return [.. rows.Select(u => new UserListItem(u.Id, u.Email ?? string.Empty, u.Roles))];
+        return [.. rows.Select(u => new UserListItem(u.Id, u.Email ?? string.Empty, u.Roles, u.IsActive))];
     }
 
     /// <summary>Accounts of customers for a drop-down list. The addresses of the people who work here are nobody else's business.</summary>
     public Task<List<Option>> CustomerOptionsAsync(Guid? chosen = null, CancellationToken cancellation = default) =>
-        db.Set<User>().Where(u => With(Roles.User).Contains(u.Id) || u.Id == chosen)
+        Active(Roles.User).Union(db.Set<User>().Where(u => u.Id == chosen))
             .OrderBy(u => u.Email).Select(u => new Option(u.Id, u.Email!)).ToListAsync(cancellation);
 
     public async Task<UserInput?> FindAsync(Guid id) => await users.FindByIdAsync(id.ToString()) is { } user
-        ? new UserInput { Email = user.Email!, Roles = [.. (await users.GetRolesAsync(user)).Order()], Version = VersionOf(user) }
+        ? new UserInput
+        {
+            Email = user.Email!,
+            Roles = [.. (await users.GetRolesAsync(user)).Order()],
+            IsDeactivated = user.DeactivatedAt is not null,
+            Version = VersionOf(user),
+        }
         : null;
 
+    /// <summary>Also a deactivated one, because without any the setup would open again for everybody.</summary>
     public Task<bool> AnyAdministratorAsync(CancellationToken cancellation = default) => With(Roles.Administrator).AnyAsync(cancellation);
 
     public async Task<Result<Guid>> CreateAsync(UserInput input, CancellationToken cancellation = default)
@@ -72,6 +83,7 @@ public sealed class UserService(UserManager<User> users, DbContext db)
         }
 
         var user = new User { UserName = input.Email, Email = input.Email };
+        user.SetActive(!input.IsDeactivated, clock);
 
         await using var transaction = await db.Database.BeginTransactionAsync(cancellation);
         var created = await users.CreateAsync(user, input.Password);
@@ -109,9 +121,10 @@ public sealed class UserService(UserManager<User> users, DbContext db)
 
         await using var transaction = await db.Database.BeginTransactionAsync(cancellation);
 
-        if (!input.Roles.Contains(Roles.Administrator) && await With(Roles.Administrator).ToListAsync(cancellation) is [var last] && last == id)
+        var staysAdministrator = input.Roles.Contains(Roles.Administrator) && !input.IsDeactivated;
+        if (!staysAdministrator && await Active(Roles.Administrator).Select(u => u.Id).ToListAsync(cancellation) is [var last] && last == id)
         {
-            return new Error("last_administrator", "The last administrator cannot lose that role.", nameof(input.Roles));
+            return new Error("last_administrator", "The last administrator cannot lose that role or be deactivated.");
         }
 
         var result = await UpdateAsync(user, input);
@@ -129,6 +142,9 @@ public sealed class UserService(UserManager<User> users, DbContext db)
         var emailChanged = !string.Equals(user.Email, input.Email, StringComparison.OrdinalIgnoreCase);
         user.Email = input.Email;
         user.UserName = input.Email;
+
+        var activeChanged = input.IsDeactivated != user.DeactivatedAt is not null;
+        user.SetActive(!input.IsDeactivated, clock);
 
         var current = await users.GetRolesAsync(user);
         var rolesChanged = !current.ToHashSet().SetEquals(input.Roles);
@@ -149,7 +165,7 @@ public sealed class UserService(UserManager<User> users, DbContext db)
             result = await users.ResetPasswordAsync(user, await users.GeneratePasswordResetTokenAsync(user), input.Password);
             result = result.Succeeded ? await users.UnlockAsync(user) : result;
         }
-        else if (result.Succeeded && (rolesChanged || emailChanged))
+        else if (result.Succeeded && (rolesChanged || emailChanged || activeChanged))
         {
             // Open sessions of this user have to sign in again and get the new rights.
             result = await users.UpdateSecurityStampAsync(user);
@@ -162,6 +178,8 @@ public sealed class UserService(UserManager<User> users, DbContext db)
         input.Roles.Except(Roles.All).FirstOrDefault() is { } unknown
             ? [Error.NotFound($"role {unknown}", nameof(input.Roles))]
             : input.Validate();
+
+    private IQueryable<User> Active(string role) => db.Set<User>().Where(u => u.DeactivatedAt == null && With(role).Contains(u.Id));
 
     private IQueryable<Guid> With(string role) =>
         db.Set<IdentityUserRole<Guid>>().Where(ur => db.Set<Role>().Any(r => r.Id == ur.RoleId && r.Name == role)).Select(ur => ur.UserId);

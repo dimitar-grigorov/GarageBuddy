@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace GarageBuddy.Vehicles;
 
-public sealed class CustomerInput : RecordInput
+public sealed class CustomerInput : DeactivatableInput
 {
     internal const int NameLength = 150;
     internal const int AddressLength = 200;

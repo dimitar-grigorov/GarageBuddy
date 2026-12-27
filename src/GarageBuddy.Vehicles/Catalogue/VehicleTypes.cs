@@ -17,7 +17,7 @@ public sealed class GearboxType : VehicleType;
 
 public sealed class DriveType : VehicleType;
 
-public sealed class VehicleTypeInput : RecordInput
+public sealed class VehicleTypeInput : DeactivatableInput
 {
     internal const int NameLength = 50;
 

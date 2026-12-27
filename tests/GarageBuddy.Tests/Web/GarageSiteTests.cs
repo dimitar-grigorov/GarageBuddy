@@ -251,6 +251,23 @@ public sealed partial class GarageSiteTests(DatabaseProvider provider) : WebTest
     }
 
     [Test]
+    public async Task A_person_who_left_cannot_log_in()
+    {
+        const string Left = "left@example.com";
+        using var boss = await BossAsync();
+        await boss.SubmitAsync("/Admin/User/Create", new { Email = Left, Password, Roles = Roles.Mechanic });
+        var edit = EditLeftLink().Match((await boss.GetAsync("/Admin/User")).Html).Groups[1].Value;
+        var version = Version().Match((await boss.GetAsync(edit)).Html).Groups[1].Value;
+
+        var saved = await boss.SubmitAsync(edit, new { Email = Left, Roles = Roles.Mechanic, IsDeactivated = true, Version = version });
+        using var mechanic = new Browser(Server);
+        var refused = await mechanic.LogInAsync(Left, Password);
+
+        Assert.That(saved.Status, Is.EqualTo(HttpStatusCode.Redirect));
+        Assert.That(refused.Html, Does.Contain("The e-mail or the password is wrong."), "the same answer as for a wrong password");
+    }
+
+    [Test]
     public async Task A_mechanic_does_not_see_who_the_administrators_are()
     {
         using var mechanic = new Browser(Server);
@@ -392,6 +409,12 @@ public sealed partial class GarageSiteTests(DatabaseProvider provider) : WebTest
 
     [GeneratedRegex("/Admin/Customer/Edit/[0-9a-f-]+")]
     private static partial Regex EditLink();
+
+    [GeneratedRegex("<td>left@example.com</td>.+?href=\"(/Admin/User/Edit/[0-9a-f-]+)\"", RegexOptions.Singleline)]
+    private static partial Regex EditLeftLink();
+
+    [GeneratedRegex("name=\"Version\" value=\"([0-9A-F]+)\"")]
+    private static partial Regex Version();
 
     [GeneratedRegex("href=\"([^\"]+)\"")]
     private static partial Regex Link();

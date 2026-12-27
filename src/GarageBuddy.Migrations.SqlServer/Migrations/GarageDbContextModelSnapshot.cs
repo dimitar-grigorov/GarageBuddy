@@ -16,7 +16,7 @@ partial class GarageDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261226233635_Initial";
+    public override string LastMigrationId => "20261227182031_DeactivatedAccounts";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -73,6 +73,9 @@ partial class GarageDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<Guid?>("CreatedBy")
                     .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTimeOffset?>("DeactivatedAt")
+                    .HasColumnType("datetimeoffset");
 
                 b.Property<string>("Email")
                     .HasMaxLength(256)
@@ -156,9 +159,6 @@ partial class GarageDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<Guid?>("CreatedBy")
                     .HasColumnType("uniqueidentifier");
-
-                b.Property<DateTimeOffset?>("DeactivatedAt")
-                    .HasColumnType("datetimeoffset");
 
                 b.Property<string>("Description")
                     .HasMaxLength(2000)

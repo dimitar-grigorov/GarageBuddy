@@ -3,8 +3,8 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace GarageBuddy.Settings;
 
-/// <summary>The garage's own details, as customers and documents show them.</summary>
-public sealed class Garage : DeactivatableEntity
+/// <summary>The garage's own details, as customers and documents show them. A database belongs to one garage, so there is one such record.</summary>
+public sealed class Garage : Entity
 {
     internal Garage()
     {

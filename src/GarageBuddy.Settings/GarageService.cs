@@ -2,21 +2,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace GarageBuddy.Settings;
 
-public sealed record GarageListItem(
-    Guid Id, string Name, string? Address, string? Email, string? Phone, string? ImageUrl, string? WorkingHours, string? Description, bool IsActive);
-
-public sealed class GarageService(DbContext db, TimeProvider clock)
+public sealed class GarageService(DbContext db)
 {
-    private DbSet<Garage> Garages => db.Set<Garage>();
+    private IQueryable<Garage> TheGarage => db.Set<Garage>().OrderBy(g => g.CreatedAt).Take(1);
 
-    public Task<List<GarageListItem>> ListAsync(CancellationToken cancellation = default) => Garages
-        .OrderBy(g => g.Name)
-        .Select(g => new GarageListItem(
-            g.Id, g.Name, g.Address, g.Email, g.Phone, g.ImageUrl, g.WorkingHours, g.Description, g.DeactivatedAt == null))
-        .ToListAsync(cancellation);
-
-    public Task<GarageInput?> FindAsync(Guid id, CancellationToken cancellation = default) => Garages
-        .Where(g => g.Id == id)
+    /// <summary>Null only while the garage is being set up.</summary>
+    public Task<GarageInput?> FindAsync(CancellationToken cancellation = default) => TheGarage
         .Select(g => new GarageInput
         {
             Name = g.Name,
@@ -27,37 +18,42 @@ public sealed class GarageService(DbContext db, TimeProvider clock)
             WorkingHours = g.WorkingHours,
             Description = g.Description,
             Coordinates = g.Coordinates,
-            IsDeactivated = g.DeactivatedAt != null,
             Version = g.Version,
         })
         .SingleOrDefaultAsync(cancellation);
 
-    /// <summary>Where the active garage is, or null when that is not entered.</summary>
-    public Task<string?> ActiveCoordinatesAsync(CancellationToken cancellation = default) =>
-        Garages.Active().Select(g => g.Coordinates).FirstOrDefaultAsync(cancellation);
+    /// <summary>Where the garage is, or null when that is not entered.</summary>
+    public Task<string?> CoordinatesAsync(CancellationToken cancellation = default) =>
+        TheGarage.Select(g => g.Coordinates).SingleOrDefaultAsync(cancellation);
 
-    public async Task<Result<Guid>> CreateAsync(GarageInput input, CancellationToken cancellation = default)
+    /// <summary>For the setup. Later the garage is only changed.</summary>
+    public async Task<Result> CreateAsync(GarageInput input, CancellationToken cancellation = default)
     {
-        var garage = new Garage();
-        if (await CheckAsync(garage.Id, input, cancellation) is { Count: > 0 } errors)
+        if (input.Validate() is { Count: > 0 } errors)
         {
-            return Result<Guid>.Failure(errors);
+            return Result.Failure(errors);
         }
 
+        if (await TheGarage.AnyAsync(cancellation))
+        {
+            return new Error("one_garage", "This database already belongs to a garage.");
+        }
+
+        var garage = new Garage();
         Apply(input, garage);
-        Garages.Add(garage);
+        db.Add(garage);
         await db.SaveChangesAsync(cancellation);
-        return garage.Id;
+        return Result.Success;
     }
 
-    public async Task<Result> UpdateAsync(Guid id, GarageInput input, CancellationToken cancellation = default)
+    public async Task<Result> UpdateAsync(GarageInput input, CancellationToken cancellation = default)
     {
-        if (await Garages.SingleOrDefaultAsync(g => g.Id == id, cancellation) is not { } garage)
+        if (await TheGarage.SingleOrDefaultAsync(cancellation) is not { } garage)
         {
             return Error.NotFound("garage");
         }
 
-        if (await CheckAsync(id, input, cancellation) is { Count: > 0 } errors)
+        if (input.Validate() is { Count: > 0 } errors)
         {
             return Result.Failure(errors);
         }
@@ -66,15 +62,7 @@ public sealed class GarageService(DbContext db, TimeProvider clock)
         return await db.SaveChangesAsync(garage, input.Version, cancellation);
     }
 
-    private async Task<IReadOnlyList<Error>> CheckAsync(Guid id, GarageInput input, CancellationToken cancellation)
-    {
-        var errors = input.Validate();
-        return errors.Count == 0 && !input.IsDeactivated && await Garages.Active().AnyAsync(g => g.Id != id, cancellation)
-            ? [new Error("one_active_garage", "There can be only one active garage. Deactivate the other one first.")]
-            : errors;
-    }
-
-    private void Apply(GarageInput input, Garage garage)
+    private static void Apply(GarageInput input, Garage garage)
     {
         garage.Name = input.Name.Trim();
         garage.Address = input.Address.Clean();
@@ -84,6 +72,5 @@ public sealed class GarageService(DbContext db, TimeProvider clock)
         garage.WorkingHours = input.WorkingHours.Clean();
         garage.Description = input.Description.Clean();
         garage.Coordinates = input.Coordinates.Clean();
-        garage.SetActive(!input.IsDeactivated, clock);
     }
 }

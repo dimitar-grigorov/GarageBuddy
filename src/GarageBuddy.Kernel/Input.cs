@@ -2,14 +2,18 @@ using System.ComponentModel.DataAnnotations;
 
 namespace GarageBuddy.Kernel;
 
-/// <summary>What a form or an API client sends to create or change a record that can be deactivated.</summary>
+/// <summary>What a form or an API client sends to create or change a record.</summary>
 public abstract class RecordInput
+{
+    /// <summary>The version that was read, returned unchanged, so that parallel edits are noticed.</summary>
+    public int Version { get; set; }
+}
+
+/// <summary>The same for a record that can be deactivated.</summary>
+public abstract class DeactivatableInput : RecordInput
 {
     [Display(Name = "Deactivated")]
     public bool IsDeactivated { get; set; }
-
-    /// <summary>The version that was read, returned unchanged, so that parallel edits are noticed.</summary>
-    public int Version { get; set; }
 }
 
 public static class InputExtensions

@@ -18,7 +18,7 @@ public sealed class BrandModel : DeactivatableEntity
     public string Name { get; internal set; } = null!;
 }
 
-public sealed class BrandModelInput : RecordInput
+public sealed class BrandModelInput : DeactivatableInput
 {
     internal const int NameLength = 50;
 

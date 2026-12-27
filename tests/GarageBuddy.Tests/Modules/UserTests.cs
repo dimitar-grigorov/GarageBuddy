@@ -19,10 +19,15 @@ public sealed class UserTests(DatabaseProvider provider) : GarageTests(provider)
 
         var version = (await UseAsync((UserService u) => u.FindAsync(last.Id)))!.Version;
         var refused = await UseAsync((UserService u) => u.UpdateAsync(last.Id, new UserInput { Email = last.Email, Roles = [Roles.Mechanic], Version = version }));
+        var closed = await UseAsync((UserService u) => u.UpdateAsync(last.Id, new UserInput { Email = last.Email, Roles = [Roles.Administrator], IsDeactivated = true, Version = version }));
+
+        // A deactivated administrator does not count.
+        await UseAsync((UserService u) => u.CreateAsync(new UserInput { Email = "gone@example.com", Password = Password, Roles = [Roles.Administrator], IsDeactivated = true }));
+        var alone = await UseAsync((UserService u) => u.UpdateAsync(last.Id, new UserInput { Email = last.Email, Roles = [Roles.Mechanic], Version = version }));
         await UseAsync((UserService u) => u.CreateAsync(new UserInput { Email = "other@example.com", Password = Password, Roles = [Roles.Administrator] }));
         var allowed = await UseAsync((UserService u) => u.UpdateAsync(last.Id, new UserInput { Email = last.Email, Roles = [Roles.Mechanic], Version = version }));
 
-        Assert.That(refused.Errors.Single().Code, Is.EqualTo("last_administrator"));
+        Assert.That(new[] { refused, closed, alone }.Select(r => r.Errors.Single().Code), Is.All.EqualTo("last_administrator"));
         Assert.That(allowed.Succeeded, Is.True);
         Assert.That((await UseAsync((UserService u) => u.FindAsync(last.Id)))!.Roles, Is.EqualTo(new[] { Roles.Mechanic }));
     }
@@ -101,6 +106,29 @@ public sealed class UserTests(DatabaseProvider provider) : GarageTests(provider)
         await UseAsync((UserService u) => u.UpdateAsync(id, input));
 
         Assert.That(await UseAsync((DbContext db) => db.Set<User>().Where(u => u.Id == id).Select(u => u.LockoutEnd).SingleAsync()), Is.Null);
+    }
+
+    [Test]
+    public async Task A_deactivated_account_opens_neither_with_its_password_nor_with_a_link()
+    {
+        const string Email = "left@example.com";
+        var id = await NewUserAsync(Email, Roles.User);
+        var link = await UseAsync((AccountService a) => a.CreatePasswordResetAsync(Email));
+
+        var input = (await UseAsync((UserService u) => u.FindAsync(id)))!;
+        input.IsDeactivated = true;
+        Assert.That((await UseAsync((UserService u) => u.UpdateAsync(id, input))).Succeeded, Is.True);
+
+        var closed = (await UseAsync((UserService u) => u.FindAsync(id)))!;
+        Assert.That(closed.IsDeactivated, Is.True);
+        Assert.That(closed.Version, Is.Not.EqualTo(input.Version), "open sessions end only when this changes");
+        Assert.That((await UseAsync((UserService u) => u.ListAsync())).Single(u => u.Id == id).IsActive, Is.False);
+        Assert.That((await UseAsync((UserService u) => u.CustomerOptionsAsync())).Select(o => o.Id), Does.Not.Contain(id));
+        Assert.That((await UseAsync((UserService u) => u.CustomerOptionsAsync(id))).Select(o => o.Id), Does.Contain(id), "already chosen");
+        Assert.That(await UseAsync((AccountService a) => a.SignInAsync(Email, Password, remember: false)), Is.False);
+        Assert.That(await UseAsync((AccountService a) => a.CreatePasswordResetAsync(Email)), Is.Null);
+        Assert.That((await UseAsync((AccountService a) => a.ResetPasswordAsync(Email, link!.Code, "zelena kotva 19 mart"))).Errors.Single().Code, Is.EqualTo("invalid_reset_link"));
+        Assert.That((await UseAsync((AccountService a) => a.ChangePasswordAsync(id, Password, "zelena kotva 19 mart"))).Succeeded, Is.False, "it would renew an open session");
     }
 
     [Test]

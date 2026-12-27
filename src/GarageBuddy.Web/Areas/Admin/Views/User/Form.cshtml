@@ -22,3 +22,8 @@
     <span asp-validation-for="Roles" class="form-text text-danger"></span>
   </div>
 </div>
+@if (ViewData["IsNew"] is false)
+{
+  @Html.EditorFor(m => m.IsDeactivated, "Check")
+  <div class="col-12"><p class="text-muted">Nobody can log in with a deactivated account. Where it is open now, it closes within five minutes.</p></div>
+}

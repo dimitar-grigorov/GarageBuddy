@@ -1,15 +1,31 @@
+using GarageBuddy.Web.Controllers;
+
 namespace GarageBuddy.Web.Areas.Admin.Controllers;
 
+/// <summary>One page with the details of the garage. There is no list, because a database belongs to one garage.</summary>
 [Authorize(Policies.ManageGarage)]
-public sealed class GarageController(GarageService garages) : RecordController<GarageInput>("garage")
+public sealed class GarageController(GarageService garages) : AdminController
 {
     [HttpGet]
-    public async Task<IActionResult> Index(CancellationToken cancellation) => View(await garages.ListAsync(cancellation));
+    public async Task<IActionResult> Index(CancellationToken cancellation) =>
+        await garages.FindAsync(cancellation) is { } garage ? View(garage) : NotFound();
 
-    protected override Task<GarageInput?> FindAsync(Guid id, CancellationToken cancellation) => garages.FindAsync(id, cancellation);
+    [HttpPost]
+    public async Task<IActionResult> Index(GarageInput input, CancellationToken cancellation)
+    {
+        if (!ModelState.IsValid)
+        {
+            return View(input);
+        }
 
-    protected override Task<Result<Guid>> AddAsync(GarageInput input, CancellationToken cancellation) => garages.CreateAsync(input, cancellation);
+        var result = await garages.UpdateAsync(input, cancellation);
+        if (!result.Succeeded)
+        {
+            this.AddErrors(result);
+            return View(input);
+        }
 
-    protected override Task<Result> UpdateAsync(Guid id, GarageInput input, CancellationToken cancellation) =>
-        garages.UpdateAsync(id, input, cancellation);
+        this.Notify("The garage was changed.");
+        return RedirectToAction(nameof(Index));
+    }
 }
