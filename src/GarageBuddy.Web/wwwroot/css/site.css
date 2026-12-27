@@ -1,0 +1,80 @@
+/* The theme has only the Latin letters of its font. */
+@font-face {
+  font-display: swap;
+  font-family: Nunito;
+  font-weight: 400;
+  src: url(../lib/nunito/files/nunito-cyrillic-400-normal.woff2) format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+  font-display: swap;
+  font-family: Nunito;
+  font-weight: 600;
+  src: url(../lib/nunito/files/nunito-cyrillic-600-normal.woff2) format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+  font-display: swap;
+  font-family: Nunito;
+  font-weight: 700;
+  src: url(../lib/nunito/files/nunito-cyrillic-700-normal.woff2) format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+  font-display: swap;
+  font-family: Nunito;
+  font-weight: 800;
+  src: url(../lib/nunito/files/nunito-cyrillic-800-normal.woff2) format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+:root {
+  --bs-body-font-family: Nunito, system-ui, sans-serif;
+}
+
+.brand {
+  color: var(--bs-primary);
+  font-size: 1.4rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.card-header {
+  --bs-card-cap-padding-y: 1.5rem;
+}
+
+#sidebar .brand {
+  font-size: 1.1rem;
+}
+
+.thumbnail {
+  max-height: 50px;
+  max-width: 50px;
+}
+
+.map {
+  border: 1px solid var(--bs-border-color);
+  height: 300px;
+  width: 100%;
+  z-index: 0;
+}
+
+.map-large {
+  height: 400px;
+}
+
+#error .img-error {
+  max-width: 100%;
+}
+
+/* On a phone the button at the end of the row stays in sight while the rest moves under it. */
+@media (max-width: 767px) {
+  .table-responsive tr > :last-child {
+    background-color: var(--bs-card-bg);
+    position: sticky;
+    right: 0;
+  }
+}

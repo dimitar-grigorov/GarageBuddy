@@ -1,0 +1,19 @@
+# A mail box for trying the program: it takes every mail and delivers none. Read them on http://localhost:8025.
+# docker compose -f compose.yaml -f compose.testmail.yaml up -d
+
+services:
+  app:
+    environment:
+      Mail__Host: mail
+      Mail__Port: 1025
+      Mail__From: garage@example.com
+      Mail__AllowUnencrypted: true
+
+  mail:
+    image: axllent/mailpit:v1.35
+    restart: unless-stopped
+    # Only from this machine, because a mail for a new password opens an account.
+    ports:
+      - 127.0.0.1:8025:8025
+    environment:
+      MP_DISABLE_VERSION_CHECK: true

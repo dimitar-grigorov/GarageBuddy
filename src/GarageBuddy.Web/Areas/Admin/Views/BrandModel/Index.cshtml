@@ -1,0 +1,12 @@
+@model Guid?
+@{
+  Layout = "_List";
+  ViewData["Title"] = "Models";
+  ViewData["New"] = "New model";
+}
+<table id="brandModelTable" class="table table-striped table-hover w-100"
+       data-list="@Url.Action("List", new { brandId = Model })" data-edit="@Url.Action("Edit")">
+  <thead>
+    <tr><th>Brand</th><th>Name</th><th>Created</th><th>Active</th><th></th></tr>
+  </thead>
+</table>

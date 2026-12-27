@@ -1,0 +1,24 @@
+@model UserInput
+@{
+  Layout = "_Form";
+}
+<input type="hidden" asp-for="Version" />
+@Html.EditorFor(m => m.Email, "Field")
+@Html.EditorFor(m => m.Password, "Field", new { autocomplete = "new-password" })
+@if (ViewData["IsNew"] is false)
+{
+  <div class="col-md-8 offset-md-4"><p class="text-muted">Leave the password empty to keep the current one. With a new one the user has to log in again everywhere.</p></div>
+}
+<div class="col-md-4"><div class="form-group"><label>Roles</label></div></div>
+<div class="col-md-8">
+  <div class="form-group">
+    @foreach (var role in Roles.All)
+    {
+      <div class="form-check">
+        <input class="form-check-input" type="checkbox" name="Roles" value="@role" id="role-@role" checked="@Model.Roles.Contains(role)" />
+        <label class="form-check-label" for="role-@role">@role</label>
+      </div>
+    }
+    <span asp-validation-for="Roles" class="form-text text-danger"></span>
+  </div>
+</div>

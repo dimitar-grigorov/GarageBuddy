@@ -6,53 +6,47 @@
 ![GitHub code size in bytes](https://img.shields.io/github/languages/code-size/dimitar-grigorov/GarageBuddy)
 [![License](https://img.shields.io/github/license/dimitar-grigorov/GarageBuddy.svg)](LICENSE)
 
-**Garage Buddy** is a comprehensive, open source garage management system built on the [ASP.NET Core MVC](https://learn.microsoft.com/en-us/aspnet/core/mvc/overview?view=aspnetcore-6.0) platform. Designed to cater to the needs of auto mechanics and workshops, Garage Buddy simplifies the process of managing service records and parts for every customer's car. Everything can be easily tracked and organized within the application.
-## Key Features
+**Garage Buddy** is an open source garage management system for car repair workshops: the customers, their cars and what is known about them, in one place and open from any browser, also on a phone.
 
-- **Cloud-Based Solution**: Garage Buddy is a fully-featured, cloud-based application, eliminating the need for complex installations. Mechanics can access the system by simply navigating to the login page using their web browser and entering their login details. This ensures hassle-free accessibility from anywhere with an internet connection.
+The project is being revived. The foundation was rebuilt at the end of 2026 and the work on repairs, parts and history of each car comes next.
 
-- **Scalability**: With its cloud-based nature, Garage Buddy offers easy scalability to suit garages or workshops of any size. Whether you run a small repair shop or a large-scale auto service center, the system adapts to your requirements, making it a perfect fit for your business.
+## What works now
 
-- **User Management**: Garage Buddy supports multiple user accounts, allowing mechanics and employees to have their own personalized access. Adding additional users is a breeze, making it convenient for your solution to grow as your business expands.
+- **Customers and vehicles**, with a catalogue of brands, models, fuel, gearbox and drive types.
+- **Users with roles**: administrator, manager and mechanic.
+- **First setup in the browser**: the program creates its database and asks for nothing that it can find out by itself.
+- **Your own data**: it runs on your computer or server, with PostgreSQL or SQL Server.
 
-- **Service Tracking**: Keep a detailed log of every service performed on a customer's vehicle. From routine maintenance to complex repairs, Garage Buddy helps you maintain a complete history of each car, ensuring better customer service. (Work in progress)
+## Install and run
 
-## Install and Run
+With [Docker](https://www.docker.com/get-started):
 
-To get started with Garage Buddy, follow the instructions below:
-
-1. Clone the repository: `git clone https://github.com/dimitar-grigorov/GarageBuddy`
-2. Install the required dependencies. Visual Studio 2022 and SQL Server 2019.
-3. Configure the database settings to fit your environment.
-
-### Configure Database Settings
-
-Garage Buddy uses different than the default configuration file (`appsettings.json`). It looks like this:
-
-```json
-{
-  "DatabaseSettings": {
-    "DbProvider": "mssql",
-    "DefaultConnection": "Server=.;Database=GarageBuddy;Trusted_Connection=True;MultipleActiveResultSets=true"
-  }
-}
+```bash
+git clone https://github.com/dimitar-grigorov/GarageBuddy
+cd GarageBuddy
+docker compose up -d
+docker compose logs app
 ```
-Also the same format should be used in the User Secrets.
 
-4. Apply the database migrations: `Update-Database`
-- In Visual Studio, open the Package Manager Console and select the `Data\GarageBuddy.Data` project as the Default project.
-- Execute the `Update-Database` command.
-5. On the first run the application will seed the database. The first registered user will be an administrator.
+Open <http://localhost:8080> and enter the setup code from the last command.
 
-For more detailed instructions on installation and setup, please refer to the [Installation Guide](https://github.com/dimitar-grigorov/GarageBuddy/blob/main/docs/INSTALLATION.md).
+The [installation guide](docs/INSTALLATION.md) explains how to run it without Docker, on the internet, with an existing database server, and how to make backups.
 
-### It is way easier to use Docker and Docker Compose which are included and preconfigured as launch profile. 
-Don't forget to change the password in `docker-compose.override.yml`
+## Development
+
+You need the [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0), and Docker for the tests.
+
+```bash
+dotnet run --project src/GarageBuddy.Web
+dotnet test
+```
+
+The first command starts the site on <http://localhost:5000>, with the setup like in a new installation. How the code is divided and why is in [How GarageBuddy is built](docs/ARCHITECTURE.md).
 
 ## Technologies used
-- ASP.NET Core 6
-- ASP.NET Core Identity
-- Entity Framework Core
+- ASP.NET Core 11 MVC with ASP.NET Core Identity
+- Entity Framework Core 11
+- PostgreSQL or SQL Server
 
 ## Third-Party
  - Based on [ASP.NET Core MVC template](https://github.com/NikolayIT/ASP.NET-Core-Template) by [Nikolay Kostov](https://github.com/NikolayIT)

@@ -1,0 +1,28 @@
+@model ErrorPage
+@{
+  Layout = null;
+  ViewData["Title"] = Model.Title;
+  var picture = Model.StatusCode is 403 or 404 ? Model.StatusCode : 500;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <partial name="_Head" />
+  <link rel="stylesheet" href="~/themes/mazer/dist/assets/compiled/css/error-403.css" />
+</head>
+<body>
+  <script src="~/themes/mazer/dist/assets/static/js/initTheme.js"></script>
+  <div id="error">
+    <div class="error-page container">
+      <div class="col-md-8 col-12 offset-md-2">
+        <div class="text-center">
+          <img class="img-error" src="@Url.Content($"~/themes/mazer/dist/assets/compiled/svg/error-{picture}.svg")" alt="" />
+          <h1 class="error-title">@Model.Title</h1>
+          <p class="fs-5 text-gray-600">@Model.Message</p>
+          <a asp-area="" asp-controller="Home" asp-action="Index" class="btn btn-lg btn-outline-primary mt-3">Home</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

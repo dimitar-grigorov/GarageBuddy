@@ -397,6 +397,8 @@ FodyWeavers.xsd
 # JetBrains Rider
 *.sln.iml
 
-# ASP.NET Core client side libraries
-# **/wwwroot/lib/**
-**/wwwroot/themes/**
+
+# The settings, keys and backups of a garage that runs from the source
+/src/GarageBuddy.Web/data/
+/.env
+*.dump

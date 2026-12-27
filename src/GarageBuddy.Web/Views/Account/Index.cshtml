@@ -1,0 +1,25 @@
+@model ChangePasswordInput
+@{
+  ViewData["Title"] = "My account";
+}
+<div class="row">
+  <div class="col-md-8 col-lg-6 mx-auto">
+    <div class="card">
+      <div class="card-header"><h4 class="card-title mb-0">@User.Identity?.Name</h4></div>
+      <div class="card-body">
+        <form method="post">
+          <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+          <div class="row">
+            @Html.EditorFor(m => m.CurrentPassword, "Field", new { autocomplete = "current-password" })
+            @Html.EditorFor(m => m.Password, "Field", new { autocomplete = "new-password" })
+            @Html.EditorFor(m => m.PasswordAgain, "Field", new { autocomplete = "new-password" })
+          </div>
+          <div class="d-flex justify-content-end"><button type="submit" class="btn btn-primary">Change the password</button></div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+@section Scripts {
+  <partial name="_ValidationScripts" />
+}

@@ -1,34 +1,36 @@
-# This workflow will build a .NET project
-# For more information see: https://docs.github.com/en/actions/automating-builds-and-tests/building-and-testing-net
-
 name: .NET
 
 on:
   push:
     branches: [ "main" ]
-    paths-ignore:
-      - "**/*.md"
+    paths-ignore: [ "**/*.md" ]
   pull_request:
     branches: [ "main" ]
-    paths-ignore:
-      - "**/*.md"
+    paths-ignore: [ "**/*.md" ]
+
+permissions:
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v3
-    - name: Setup .NET
-      uses: actions/setup-dotnet@v3
-      with:
-        dotnet-version: 6.0.x
-    - name: Restore dependencies
-      run: dotnet restore GarageBuddy.sln
-      working-directory: ./src
-    - name: Build
-      run: dotnet build --no-restore GarageBuddy.sln
-      working-directory: ./src
-    - name: Test
-      run: |
-        dotnet test --no-build --verbosity normal GarageBuddy.sln
-      working-directory: ./src
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - run: dotnet build GarageBuddy.slnx
+      - run: dotnet format GarageBuddy.slnx --no-restore --verify-no-changes --severity warn
+      # The tests start PostgreSQL, SQL Server and a mail server in containers by themselves.
+      - run: dotnet test GarageBuddy.slnx --no-build
+
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Start the program the way the instructions say
+        run: docker compose up -d --build --wait
+      - name: See that the setup answers
+        run: curl --fail --silent --show-error --location --output /dev/null http://localhost:8080/
+      - if: failure()
+        run: docker compose logs

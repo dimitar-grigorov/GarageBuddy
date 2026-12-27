@@ -1,0 +1,63 @@
+@inject IAuthorizationService Authorization
+@{
+  var managesGarage = (await Authorization.AuthorizeAsync(User, Policies.ManageGarage)).Succeeded;
+  var managesUsers = (await Authorization.AuthorizeAsync(User, Policies.ManageUsers)).Succeeded;
+
+  // The theme opens a group and colours a line when it is marked as active.
+  var current = (string?)ViewContext.RouteData.Values["controller"];
+  string Mark(params string[] controllers) => controllers.Contains(current) ? "active" : string.Empty;
+}
+<div id="sidebar">
+  <div class="sidebar-wrapper active">
+    <div class="sidebar-header position-relative">
+      <div class="d-flex justify-content-between align-items-center">
+        <div class="logo">
+          <a asp-area="Admin" asp-controller="Vehicle" asp-action="Index"><partial name="_Brand" /></a>
+        </div>
+        <partial name="_ThemeTogglePartial" />
+        <div class="sidebar-toggler x">
+          <a href="#" class="sidebar-hide d-xl-none d-block" aria-label="Close the menu"><i class="bi bi-x bi-middle"></i></a>
+        </div>
+      </div>
+    </div>
+    <div class="sidebar-menu">
+      <ul class="menu">
+        <li class="sidebar-item @Mark("Vehicle")">
+          <a class="sidebar-link" asp-area="Admin" asp-controller="Vehicle" asp-action="Index"><i class="bi bi-car-front"></i><span>Vehicles</span></a>
+        </li>
+        <li class="sidebar-item @Mark("Customer")">
+          <a class="sidebar-link" asp-area="Admin" asp-controller="Customer" asp-action="Index"><i class="bi bi-people-fill"></i><span>Customers</span></a>
+        </li>
+        <li class="sidebar-item has-sub @Mark("Brand", "BrandModel", "FuelType", "GearboxType", "DriveType")">
+          <a href="#" class="sidebar-link"><i class="bi bi-box"></i><span>Catalogue</span></a>
+          <ul class="submenu">
+            <li class="submenu-item @Mark("Brand")"><a class="submenu-link" asp-area="Admin" asp-controller="Brand" asp-action="Index">Brands</a></li>
+            <li class="submenu-item @Mark("BrandModel")"><a class="submenu-link" asp-area="Admin" asp-controller="BrandModel" asp-action="Index">Models</a></li>
+            @if (managesGarage)
+            {
+              <li class="submenu-item @Mark("FuelType")"><a class="submenu-link" asp-area="Admin" asp-controller="FuelType" asp-action="Index">Fuel types</a></li>
+              <li class="submenu-item @Mark("GearboxType")"><a class="submenu-link" asp-area="Admin" asp-controller="GearboxType" asp-action="Index">Gearbox types</a></li>
+              <li class="submenu-item @Mark("DriveType")"><a class="submenu-link" asp-area="Admin" asp-controller="DriveType" asp-action="Index">Drive types</a></li>
+            }
+          </ul>
+        </li>
+        @if (managesGarage)
+        {
+          <li class="sidebar-item has-sub @Mark("Garage", "User")">
+            <a href="#" class="sidebar-link"><i class="bi bi-gear-fill"></i><span>Settings</span></a>
+            <ul class="submenu">
+              <li class="submenu-item @Mark("Garage")"><a class="submenu-link" asp-area="Admin" asp-controller="Garage" asp-action="Index">Garage</a></li>
+              @if (managesUsers)
+              {
+                <li class="submenu-item @Mark("User")"><a class="submenu-link" asp-area="Admin" asp-controller="User" asp-action="Index">Users</a></li>
+              }
+            </ul>
+          </li>
+        }
+        <li class="sidebar-item">
+          <a class="sidebar-link" asp-area="" asp-controller="Home" asp-action="Index"><i class="bi bi-house"></i><span>Public page</span></a>
+        </li>
+      </ul>
+    </div>
+  </div>
+</div>

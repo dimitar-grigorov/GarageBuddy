@@ -1,0 +1,13 @@
+@{
+  Layout = "_LayoutClean";
+  ViewData["Title"] = "Welcome to GarageBuddy";
+}
+<p>Only the owner of the server may set up the garage. The program has just written a setup code in its log. With Docker you see it with <code>docker compose logs</code>, otherwise it is in the window where the program runs.</p>
+<form asp-action="Code" method="post">
+  <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+  <div class="form-group">
+    <label for="code">Setup code</label>
+    <input id="code" name="code" class="form-control" autocomplete="off" autocapitalize="characters" spellcheck="false" required autofocus />
+  </div>
+  <div class="d-flex justify-content-end"><button type="submit" class="btn btn-primary">Continue</button></div>
+</form>

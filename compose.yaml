@@ -1,0 +1,69 @@
+# GarageBuddy with its own PostgreSQL. Start it with "docker compose up -d" and read the setup code with "docker compose logs app".
+name: garagebuddy
+
+services:
+  app:
+    build: .
+    image: garagebuddy
+    restart: unless-stopped
+    depends_on:
+      database:
+        condition: service_healthy
+    ports:
+      - ${GARAGEBUDDY_PORT:-8080}:8080
+    # Your own settings, see docs/INSTALLATION.md.
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      Database__Provider: PostgreSql
+      Database__Host: database
+      Database__Name: garagebuddy
+      Database__User: garagebuddy
+    volumes:
+      - data:/data
+      - secrets:/run/secrets:ro
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+  database:
+    image: postgres:18
+    restart: unless-stopped
+    # Nobody has to think of a password: on the first start one is made up and kept in a volume that only these two services see.
+    entrypoint:
+      - bash
+      - -c
+      - |
+        random() { head -c 32 /dev/urandom | base64 | tr -d '/+=\n'; }
+        [ -s /run/secrets/Database__Password ] || random > /run/secrets/Database__Password
+        POSTGRES_PASSWORD=$$(random) exec docker-entrypoint.sh postgres
+    volumes:
+      - database:/var/lib/postgresql
+      - secrets:/run/secrets
+    configs:
+      - source: create-database
+        target: /docker-entrypoint-initdb.d/create-database.sh
+    healthcheck:
+      test: pg_isready -h 127.0.0.1 -U garagebuddy -d garagebuddy
+      interval: 10s
+      start_period: 60s
+      start_interval: 1s
+
+configs:
+  # The program works as an ordinary user that owns only its own database.
+  create-database:
+    content: |
+      psql --set ON_ERROR_STOP=1 --set password="$$(cat /run/secrets/Database__Password)" <<'SQL'
+      CREATE ROLE garagebuddy LOGIN PASSWORD :'password';
+      CREATE DATABASE garagebuddy OWNER garagebuddy;
+      SQL
+
+volumes:
+  data:
+  database:
+  secrets:

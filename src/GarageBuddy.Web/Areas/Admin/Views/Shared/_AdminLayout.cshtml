@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <partial name="_Head" />
+</head>
+<body>
+  <script src="~/themes/mazer/dist/assets/static/js/initTheme.js"></script>
+  <div id="app">
+    <partial name="_Sidebar" />
+    <div id="main" class="layout-navbar navbar-fixed">
+      <header>
+        <nav class="navbar navbar-expand navbar-light navbar-top">
+          <div class="container-fluid">
+            <a href="#" class="burger-btn d-block" aria-label="Menu"><i class="bi bi-justify fs-3"></i></a>
+            <div class="ms-auto"><partial name="_UserMenu" /></div>
+          </div>
+        </nav>
+      </header>
+      <div id="main-content">
+        <div class="page-heading">
+          @RenderBody()
+        </div>
+      </div>
+      <footer>
+        <div class="footer clearfix mb-0 text-muted">
+          <div class="float-start"><partial name="_Footer" /></div>
+        </div>
+      </footer>
+    </div>
+  </div>
+  <partial name="_Scripts" />
+  @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

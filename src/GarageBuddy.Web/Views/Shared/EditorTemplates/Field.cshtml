@@ -1,0 +1,10 @@
+@model object
+<div class="col-md-4">
+  <div class="form-group"><label asp-for="@Model"></label></div>
+</div>
+<div class="col-md-8">
+  <div class="form-group">
+    <input asp-for="@Model" class="form-control" placeholder="@ViewData.ModelMetadata.GetDisplayName()" autocomplete="@(ViewData["autocomplete"] ?? "off")" />
+    <span asp-validation-for="@Model" class="form-text text-danger"></span>
+  </div>
+</div>

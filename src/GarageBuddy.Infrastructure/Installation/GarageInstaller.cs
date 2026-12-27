@@ -1,0 +1,94 @@
+using System.ComponentModel.DataAnnotations;
+
+using GarageBuddy.Access;
+using GarageBuddy.Settings;
+using GarageBuddy.Vehicles;
+
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+
+namespace GarageBuddy.Infrastructure;
+
+public class InstallationInput
+{
+    [Required]
+    [StringLength(100, MinimumLength = 2)]
+    [Display(Name = "Garage name")]
+    public string GarageName { get; set; } = string.Empty;
+
+    [Required]
+    [EmailAddress]
+    [StringLength(256)]
+    [Display(Name = "Your e-mail")]
+    public string Email { get; set; } = string.Empty;
+
+    [Required]
+    [StringLength(128)]
+    [DataType(DataType.Password)]
+    public string Password { get; set; } = string.Empty;
+
+    [Display(Name = "Load a list of common car brands and models")]
+    public bool LoadCatalogue { get; set; } = true;
+
+    [Display(Name = "Add a few made-up customers to look around")]
+    public bool LoadDemoCustomers { get; set; }
+}
+
+/// <summary>Turns an empty database into a garage that is ready to work. The administrator comes last and marks the end.</summary>
+public sealed class GarageInstaller(
+    GarageDbContext db, UserService users, AdministratorSetup administrator, GarageService garages, CatalogueSeed catalogue)
+{
+    /// <summary>Works with a database that is not in the settings of the program yet.</summary>
+    public static async Task<T> UseAsync<T>(DatabaseSettings database, ILoggerFactory loggers, Func<GarageInstaller, Task<T>> work)
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton(loggers).AddLogging();
+        services.AddGarageBuddy(new ConfigurationBuilder().Build());
+        services.AddSingleton(Options.Create(database));
+
+        await using var provider = services.BuildServiceProvider();
+        await using var scope = provider.CreateAsyncScope();
+        return await work(scope.ServiceProvider.GetRequiredService<GarageInstaller>());
+    }
+
+    public Task MigrateAsync(CancellationToken cancellation = default) => db.Database.MigrateAsync(cancellation);
+
+    public async Task<bool> HasPendingMigrationsAsync(CancellationToken cancellation = default) =>
+        (await db.Database.GetPendingMigrationsAsync(cancellation)).Any();
+
+    public Task<bool> IsInstalledAsync(CancellationToken cancellation = default) => users.AnyAdministratorAsync(cancellation);
+
+    public async Task<Result> InstallAsync(InstallationInput input, CancellationToken cancellation = default)
+    {
+        if (input.Validate() is { Count: > 0 } errors)
+        {
+            return Result.Failure(errors);
+        }
+
+        if (await administrator.CheckAsync(input.Email, input.Password) is { Succeeded: false } refused)
+        {
+            return refused;
+        }
+
+        await administrator.CreateRolesAsync();
+        if ((await garages.ListAsync(cancellation)).Count == 0)
+        {
+            await garages.CreateAsync(new GarageInput { Name = input.GarageName }, cancellation);
+        }
+
+        if (input.LoadCatalogue)
+        {
+            await catalogue.LoadCatalogueAsync(cancellation);
+        }
+
+        if (input.LoadDemoCustomers)
+        {
+            await catalogue.LoadDemoCustomersAsync(cancellation);
+        }
+
+        return await administrator.CreateFirstAsync(input.Email, input.Password, cancellation);
+    }
+}
