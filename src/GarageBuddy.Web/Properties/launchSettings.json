@@ -1,6 +1,20 @@
 {
   "profiles": {
-    "GarageBuddy.Web": {
+    "Garage": {
+      "commandName": "Project",
+      "launchBrowser": true,
+      "applicationUrl": "http://localhost:5000",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "Database__Provider": "PostgreSql",
+        "Database__ConnectionString": "Host=127.0.0.1;Port=15433;Database=garagebuddy;Username=postgres;Password=Only-for-development-1",
+        "Setup__AdminEmail": "admin@example.com",
+        "Setup__AdminPassword": "Only-for-development-1",
+        "Setup__LoadDemoCustomers": "true",
+        "Site__PublicUrl": "http://localhost:5000"
+      }
+    },
+    "Setup": {
       "commandName": "Project",
       "launchBrowser": true,
       "applicationUrl": "http://localhost:5000",

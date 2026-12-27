@@ -4,6 +4,7 @@ namespace GarageBuddy.Vehicles;
 
 public sealed record BrandModelListItem(Guid Id, string Name, string BrandName, DateTimeOffset CreatedAt, bool IsActive);
 
+/// <summary>The models of each brand. A model with vehicles stays with its brand.</summary>
 public sealed class BrandModelService(DbContext db, TimeProvider clock)
 {
     private DbSet<BrandModel> Models => db.Set<BrandModel>();
@@ -16,7 +17,7 @@ public sealed class BrandModelService(DbContext db, TimeProvider clock)
             models = models.Where(m => m.BrandId == brandId);
         }
 
-        if (page.Search.Clean() is { } search)
+        if (page.Search.TrimToNull() is { } search)
         {
             models = models.Where(m => m.Name.Contains(search) || m.Brand.Name.Contains(search));
         }
@@ -76,7 +77,7 @@ public sealed class BrandModelService(DbContext db, TimeProvider clock)
         }
 
         Apply(input, model);
-        return await db.SaveChangesAsync(model, input.Version, cancellation);
+        return await db.SaveIfUnchangedAsync(model, input.Version, cancellation);
     }
 
     private async Task<IReadOnlyList<Error>> CheckAsync(Guid id, BrandModelInput input, CancellationToken cancellation)

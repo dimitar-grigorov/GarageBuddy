@@ -2,10 +2,7 @@ using Microsoft.Extensions.Options;
 
 namespace GarageBuddy.Web;
 
-/// <summary>
-/// Decides what to start. A garage that is not set up yet gets a separate small application with the setup pages only,
-/// so that the setup cannot be reached at all afterwards.
-/// </summary>
+/// <summary>Starts the garage or, while it is not set up, a separate small application with the setup pages only.</summary>
 internal static class Launcher
 {
     public static async Task<int> RunAsync(string[] args)
@@ -13,7 +10,7 @@ internal static class Launcher
         while (true)
         {
             await using var app = GarageApp.Build(args);
-            switch (await StartCheck.RunAsync(app.Services, StartCheck.UsualPatience))
+            switch (await StartupPreparation.RunAsync(app.Services, StartupPreparation.UsualPatience))
             {
                 case StartState.Ready:
                     await app.RunAsync();
@@ -33,14 +30,14 @@ internal static class Launcher
         }
     }
 
-    /// <summary>Only brings the database up to date. For those who want to do it themselves before a new version starts.</summary>
+    /// <summary>Only brings the database up to date.</summary>
     public static async Task<int> MigrateAsync(string[] args)
     {
         await using var app = GarageApp.Build([.. args, $"--{DatabaseSettings.Section}:{nameof(DatabaseSettings.MigrateOnStart)}=true"]);
-        return HasDatabase(app) && await StartCheck.RunAsync(app.Services, StartCheck.UsualPatience) != StartState.Failed ? 0 : 1;
+        return HasDatabase(app) && await StartupPreparation.RunAsync(app.Services, StartupPreparation.UsualPatience) != StartState.Failed ? 0 : 1;
     }
 
-    /// <summary>For a garage without a mail server: whoever can run commands on the server gets the link that the mail would bring.</summary>
+    /// <summary>Shows the link that a mail would bring, for a garage without a mail server.</summary>
     public static async Task<int> ResetPasswordAsync(string[] args, string email)
     {
         await using var app = GarageApp.Build(args);
@@ -51,9 +48,16 @@ internal static class Launcher
 
         try
         {
-            if (await app.Services.GetRequiredService<PasswordResetMail>().CreateLinkAsync(email) is { } link)
+            var mail = app.Services.GetRequiredService<PasswordResetMail>();
+            if (await mail.CreateLinkAsync(email) is { } link)
             {
-                Console.WriteLine($"Open this within two hours and choose a new password:\n{link.Url}");
+                Console.WriteLine($"Open this within {AccessLimits.ResetLinkHours} hours and choose a new password:");
+                Console.WriteLine(mail.HasAddress ? link.Url : $"ADDRESS{link.Url}");
+                if (!mail.HasAddress)
+                {
+                    Console.WriteLine("Instead of ADDRESS write the one you open the garage with, such as http://localhost:8080. The setting Site__PublicUrl does it by itself.");
+                }
+
                 return 0;
             }
 
@@ -64,6 +68,18 @@ internal static class Launcher
             Console.WriteLine(problem);
         }
 
+        return 1;
+    }
+
+    /// <summary>For a mistyped command. Those that only Docker uses are not here.</summary>
+    public static int ShowCommands(string problem)
+    {
+        Console.Error.WriteLine($"""
+            {problem} The commands are:
+              migrate                  brings the database up to date
+              reset-password <e-mail>  shows a link for a new password
+            Without a command the site is opened.
+            """);
         return 1;
     }
 

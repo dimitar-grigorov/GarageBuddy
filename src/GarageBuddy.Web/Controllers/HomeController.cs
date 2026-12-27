@@ -2,10 +2,11 @@ using Microsoft.AspNetCore.WebUtilities;
 
 namespace GarageBuddy.Web.Controllers;
 
-public sealed record HomePage(IReadOnlyList<BrandModelCount> Brands, string? Coordinates);
+public sealed record HomePage(IReadOnlyList<BrandModelCount> Brands, GarageInput Garage);
 
 public sealed record ErrorPage(int StatusCode, string Title, string Message);
 
+/// <summary>The public page and the pages for errors.</summary>
 [AllowAnonymous]
 public sealed class HomeController : Controller
 {
@@ -14,7 +15,7 @@ public sealed class HomeController : Controller
     [HttpGet]
     public async Task<IActionResult> Index(
         [FromServices] BrandService brands, [FromServices] GarageService garages, CancellationToken cancellation) =>
-        View(new HomePage(await brands.LargestAsync(BrandsInChart, cancellation), await garages.CoordinatesAsync(cancellation)));
+        View(new HomePage(await brands.LargestAsync(BrandsInChart, cancellation), await garages.FindAsync(cancellation) ?? new GarageInput()));
 
     [HttpGet]
     public IActionResult Privacy() => View();

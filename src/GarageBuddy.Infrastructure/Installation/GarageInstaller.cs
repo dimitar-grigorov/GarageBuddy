@@ -1,9 +1,7 @@
 using System.ComponentModel.DataAnnotations;
-
 using GarageBuddy.Access;
 using GarageBuddy.Settings;
 using GarageBuddy.Vehicles;
-
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -12,10 +10,11 @@ using Microsoft.Extensions.Options;
 
 namespace GarageBuddy.Infrastructure;
 
+/// <summary>What a new garage needs to know.</summary>
 public class InstallationInput
 {
     [Required]
-    [StringLength(100, MinimumLength = 2)]
+    [StringLength(GarageInput.NameLength, MinimumLength = GarageInput.NameMinLength)]
     [Display(Name = "Garage name")]
     public string GarageName { get; set; } = string.Empty;
 
@@ -26,7 +25,7 @@ public class InstallationInput
     public string Email { get; set; } = string.Empty;
 
     [Required]
-    [StringLength(128)]
+    [StringLength(AccessLimits.MaxPasswordLength)]
     [DataType(DataType.Password)]
     public string Password { get; set; } = string.Empty;
 
@@ -37,7 +36,7 @@ public class InstallationInput
     public bool LoadDemoCustomers { get; set; }
 }
 
-/// <summary>Turns an empty database into a garage that is ready to work. The administrator comes last and marks the end.</summary>
+/// <summary>Turns an empty database into a ready garage. The administrator comes last and marks the end.</summary>
 public sealed class GarageInstaller(
     GarageDbContext db, UserService users, AdministratorSetup administrator, GarageService garages, CatalogueSeed catalogue)
 {
@@ -47,6 +46,8 @@ public sealed class GarageInstaller(
         var services = new ServiceCollection();
         services.AddSingleton(loggers).AddLogging();
         services.AddGarageBuddy(new ConfigurationBuilder().Build());
+
+        // The last registration wins, so this is used instead of the empty settings from the line above.
         services.AddSingleton(Options.Create(database));
 
         await using var provider = services.BuildServiceProvider();
@@ -74,9 +75,10 @@ public sealed class GarageInstaller(
         }
 
         await administrator.CreateRolesAsync();
-        if (await garages.FindAsync(cancellation) is null)
+        if (await garages.FindAsync(cancellation) is null
+            && await garages.CreateAsync(new GarageInput { Name = input.GarageName }, cancellation) is { Succeeded: false } notCreated)
         {
-            await garages.CreateAsync(new GarageInput { Name = input.GarageName }, cancellation);
+            return notCreated;
         }
 
         if (input.LoadCatalogue)

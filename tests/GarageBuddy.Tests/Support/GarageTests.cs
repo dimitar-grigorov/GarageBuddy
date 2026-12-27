@@ -4,11 +4,12 @@ using Microsoft.Extensions.Options;
 
 namespace GarageBuddy.Tests;
 
-/// <summary>Tests that work with the modules directly, once on each database.</summary>
+/// <summary>Tests that work with the modules directly. Every one of them runs twice, once on each database.</summary>
 [TestFixture(DatabaseProvider.PostgreSql)]
 [TestFixture(DatabaseProvider.SqlServer)]
 public abstract class GarageTests(DatabaseProvider provider)
 {
+    private readonly List<AsyncServiceScope> requests = [];
     private ServiceProvider services = null!;
 
     protected static Guid UserId { get; } = Guid.CreateVersion7();
@@ -32,13 +33,25 @@ public abstract class GarageTests(DatabaseProvider provider)
         collection.Replace(ServiceDescriptor.Scoped<ICurrentUser>(_ => new Someone()));
         services = collection.BuildServiceProvider(validateScopes: true);
 
-        await UseAsync((GarageInstaller installer) => installer.MigrateAsync());
-        await UseAsync((AdministratorSetup setup) => setup.CreateRolesAsync());
+        await Service<GarageInstaller>().MigrateAsync();
+        await Service<AdministratorSetup>().CreateRolesAsync();
+    }
+
+    [TearDown]
+    public async Task EndRequestsAsync()
+    {
+        foreach (var request in requests)
+        {
+            await request.DisposeAsync();
+        }
+
+        requests.Clear();
     }
 
     [OneTimeTearDown]
     public async Task DropDatabaseAsync()
     {
+        await EndRequestsAsync();
         if (services is not null)
         {
             await services.DisposeAsync();
@@ -50,30 +63,32 @@ public abstract class GarageTests(DatabaseProvider provider)
         }
     }
 
-    /// <summary>Every call gets its own scope, like a request, so that nothing is answered from memory.</summary>
-    protected async Task<TResult> UseAsync<TService, TResult>(Func<TService, Task<TResult>> work)
-        where TService : notnull
+    /// <summary>A new one every time, as if each call were another request, so that nothing is answered from memory.</summary>
+    protected T Service<T>()
+        where T : notnull
     {
-        await using var scope = services.CreateAsyncScope();
-        return await work(scope.ServiceProvider.GetRequiredService<TService>());
+        var request = services.CreateAsyncScope();
+        requests.Add(request);
+        return request.ServiceProvider.GetRequiredService<T>();
     }
 
-    protected Task UseAsync<TService>(Func<TService, Task> work)
-        where TService : notnull => UseAsync(async (TService service) =>
-        {
-            await work(service);
-            return true;
-        });
+    /// <summary>Nothing that was entered is lost. The version is not entered, it is counted.</summary>
+    protected static void AssertSame<T>(T? saved, T entered)
+        where T : RecordInput
+    {
+        var empty = typeof(T).GetProperties().Where(p => p.GetValue(entered) is null).Select(p => p.Name);
+        Assert.That(empty, Is.Empty, "an empty field cannot show that it was saved, so fill it in Samples");
+        Assert.That(saved, Is.EqualTo(entered).UsingPropertiesComparer<T>(c => c.Excluding(i => i.Version)));
+    }
 
-    protected Task<Guid> NewCustomerAsync(string name = "Иван Петров") =>
-        UseAsync(async (CustomerService customers) => (await customers.CreateAsync(new CustomerInput { Name = name })).Value);
+    protected async Task<Guid> NewCustomerAsync(string name = "Иван Петров") =>
+        (await Service<CustomerService>().CreateAsync(new CustomerInput { Name = name })).Value;
 
-    protected Task<Guid> NewBrandAsync(string? name = null) =>
-        UseAsync(async (BrandService brands) => (await brands.CreateAsync(new BrandInput { Name = name ?? Unique("Brand") })).Value);
+    protected async Task<Guid> NewBrandAsync(string? name = null) =>
+        (await Service<BrandService>().CreateAsync(new BrandInput { Name = name ?? Unique("Brand") })).Value;
 
-    protected Task<Guid> NewModelAsync(Guid brandId, string? name = null) =>
-        UseAsync(async (BrandModelService models) =>
-            (await models.CreateAsync(new BrandModelInput { BrandId = brandId, Name = name ?? Unique("Model") })).Value);
+    protected async Task<Guid> NewModelAsync(Guid brandId, string? name = null) =>
+        (await Service<BrandModelService>().CreateAsync(new BrandModelInput { BrandId = brandId, Name = name ?? Unique("Model") })).Value;
 
     protected static string Unique(string start) => $"{start} {Guid.NewGuid():N}"[..30];
 

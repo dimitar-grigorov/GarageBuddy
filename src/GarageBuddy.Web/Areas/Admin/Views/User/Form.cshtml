@@ -16,14 +16,15 @@
     {
       <div class="form-check">
         <input class="form-check-input" type="checkbox" name="Roles" value="@role" id="role-@role" checked="@Model.Roles.Contains(role)" />
-        <label class="form-check-label" for="role-@role">@role</label>
+        <label class="form-check-label" for="role-@role">@role <span class="text-muted">(@Roles.Describe(role))</span></label>
       </div>
     }
     <span asp-validation-for="Roles" class="form-text text-danger"></span>
+    <p class="text-muted mt-2">Without a role a person can log in, but sees only the public page. A changed role works from the next page they open.</p>
   </div>
 </div>
 @if (ViewData["IsNew"] is false)
 {
   @Html.EditorFor(m => m.IsDeactivated, "Check")
-  <div class="col-12"><p class="text-muted">Nobody can log in with a deactivated account. Where it is open now, it closes within five minutes.</p></div>
+  <div class="col-12"><p class="text-muted">Nobody can log in with a deactivated account. Where it is open now, it closes with the next click.</p></div>
 }

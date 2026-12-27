@@ -6,13 +6,14 @@ public sealed record BrandListItem(Guid Id, string Name, DateTimeOffset CreatedA
 
 public sealed record BrandModelCount(string BrandName, int ModelCount);
 
+/// <summary>The brands in the catalogue.</summary>
 public sealed class BrandService(DbContext db, TimeProvider clock)
 {
     private DbSet<Brand> Brands => db.Set<Brand>();
 
     public Task<Page<BrandListItem>> ListAsync(PageRequest page, CancellationToken cancellation = default)
     {
-        var brands = page.Search.Clean() is { } search ? Brands.Where(b => b.Name.Contains(search)) : Brands;
+        var brands = page.Search.TrimToNull() is { } search ? Brands.Where(b => b.Name.Contains(search)) : Brands;
         return brands
             .OrderBy(b => b.Name).ThenBy(b => b.Id)
             .Select(b => new BrandListItem(b.Id, b.Name, b.CreatedAt, b.DeactivatedAt == null))
@@ -64,7 +65,7 @@ public sealed class BrandService(DbContext db, TimeProvider clock)
         }
 
         Apply(input, brand);
-        return await db.SaveChangesAsync(brand, input.Version, cancellation);
+        return await db.SaveIfUnchangedAsync(brand, input.Version, cancellation);
     }
 
     private async Task<IReadOnlyList<Error>> CheckAsync(Guid id, BrandInput input, CancellationToken cancellation)

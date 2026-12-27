@@ -1,6 +1,6 @@
 namespace GarageBuddy.Web;
 
-/// <summary>Asks the running program whether it answers. For Docker, whose image has no other tool for that.</summary>
+/// <summary>Asks the running program whether it answers. The Docker image has no other tool for that.</summary>
 internal static class HealthCheck
 {
     public static async Task<int> RunAsync()

@@ -1,9 +1,13 @@
-// The Swedish format is year-month-day.
-const time = value => new Date(value).toLocaleString('sv-SE', { dateStyle: 'short', timeStyle: 'short' });
-document.querySelectorAll('time').forEach(element => { element.textContent = time(element.dateTime); });
+// After a change the list opens where it was: the same page, the same search. Until the browser is closed.
+const place = location.pathname + location.search;
+const remembered = {
+  stateSave: true,
+  stateSaveCallback: (_, state) => sessionStorage.setItem(place, JSON.stringify(state)),
+  stateLoadCallback: () => JSON.parse(sessionStorage.getItem(place)),
+};
 
 // Tables that are already in the page: only searching, sorting and paging in the browser.
-$('table[data-table]').DataTable({ order: [] });
+$('table[data-table]').DataTable({ order: [], columnDefs: [{ targets: -1, orderable: false }], ...remembered });
 
 // Long tables: the server sends one page at a time.
 function serverTable(selector, columns) {
@@ -13,6 +17,7 @@ function serverTable(selector, columns) {
   }
 
   $(table).DataTable({
+    ...remembered,
     serverSide: true,
     ordering: false,
     lengthMenu: [10, 25, 50, 100],
@@ -25,14 +30,18 @@ function serverTable(selector, columns) {
 }
 
 const text = $.fn.dataTable.render.text();
-const active = value => `<span class="badge ${value ? 'bg-success' : 'bg-danger'}">${value ? 'Active' : 'Inactive'}</span>`;
+const active = value => `<span class="badge ${value ? 'bg-success' : 'bg-danger'}">${value ? 'Active' : 'Deactivated'}</span>`;
 
 serverTable('#brandTable', links => [
   { data: 'name', render: text },
   { data: 'createdAt', render: time },
   { data: 'isActive', render: active },
-  { data: 'id', render: id => `<a class="btn btn-primary" href="${links.edit}/${id}">Edit</a>` },
-  { data: 'id', render: id => `<a class="btn btn-info" href="${links.models}?brandId=${id}">Models</a>` },
+  {
+    data: 'id',
+    render: id => `<div class="d-flex flex-column flex-md-row gap-1">
+      <a class="btn btn-info" href="${links.models}?brandId=${id}">Models</a>
+      <a class="btn btn-primary" href="${links.edit}/${id}" data-dialog="true">Edit</a></div>`,
+  },
 ]);
 
 serverTable('#brandModelTable', links => [
@@ -40,5 +49,5 @@ serverTable('#brandModelTable', links => [
   { data: 'name', render: text },
   { data: 'createdAt', render: time },
   { data: 'isActive', render: active },
-  { data: 'id', render: id => `<a class="btn btn-primary" href="${links.edit}/${id}">Edit</a>` },
+  { data: 'id', render: id => `<a class="btn btn-primary" href="${links.edit}/${id}" data-dialog="true">Edit</a>` },
 ]);

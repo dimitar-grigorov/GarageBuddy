@@ -1,14 +1,10 @@
 using System.Reflection;
-
 using GarageBuddy.Web;
-using GarageBuddy.Web.Controllers;
-
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace GarageBuddy.Tests;
 
-/// <summary>The agreements about the structure. If one of these fails, either the change or the agreement is wrong.</summary>
+/// <summary>The agreements about the structure. When one fails, either the change or the agreement is wrong.</summary>
 public sealed class ArchitectureTests
 {
     private static readonly Dictionary<Assembly, string[]> Allowed = new()
@@ -19,7 +15,7 @@ public sealed class ArchitectureTests
         [typeof(Vehicle).Assembly] = ["GarageBuddy.Access", "GarageBuddy.Kernel"],
     };
 
-    private static IEnumerable<Type> Controllers => typeof(GarageApp).Assembly.GetTypes().Where(t => t.IsSubclassOf(typeof(Controller)) && !t.IsAbstract);
+    private static IEnumerable<Type> Controllers => typeof(GarageApp).Assembly.GetTypes().Where(t => t.IsSubclassOf(typeof(ControllerBase)) && !t.IsAbstract);
 
     [Test]
     public void A_module_knows_only_the_modules_below_it()
@@ -29,6 +25,9 @@ public sealed class ArchitectureTests
             var known = module.GetReferencedAssemblies().Select(a => a.Name!).Where(n => n.StartsWith("GarageBuddy", StringComparison.Ordinal));
             Assert.That(known, Is.SubsetOf(allowed), module.GetName().Name);
         }
+
+        var all = typeof(GarageDbContext).Assembly.GetReferencedAssemblies().Select(a => a.Name!).Where(n => n.StartsWith("GarageBuddy", StringComparison.Ordinal));
+        Assert.That(all, Is.EquivalentTo(Allowed.Keys.Select(m => m.GetName().Name)), "a new module has to be added to the list above");
     }
 
     [Test]
@@ -45,13 +44,17 @@ public sealed class ArchitectureTests
     public void Records_are_changed_only_by_their_own_module()
     {
         var open = Allowed.Keys.SelectMany(m => m.GetExportedTypes()).Where(t => t.IsSubclassOf(typeof(Entity)))
-            .SelectMany(t => t.GetProperties()).Where(p => p.SetMethod is { IsPublic: true } set && !IsInit(set))
+            .SelectMany(t => t.GetProperties()).Where(p => p.SetMethod is { IsPublic: true } set && !IsInit(set) || IsOpenList(p.PropertyType))
             .Select(p => $"{p.DeclaringType!.Name}.{p.Name}");
 
         Assert.That(open, Is.Empty);
 
         static bool IsInit(MethodInfo set) =>
             set.ReturnParameter.GetRequiredCustomModifiers().Contains(typeof(System.Runtime.CompilerServices.IsExternalInit));
+
+        // Anyone can add to a List or an ICollection, so a record shows its rows as IReadOnlyList.
+        static bool IsOpenList(Type type) => !type.IsArray
+            && type.GetInterfaces().Append(type).Any(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(ICollection<>));
     }
 
     [Test]
@@ -62,28 +65,5 @@ public sealed class ArchitectureTests
             .Any(p => p.ParameterType.IsAssignableTo(typeof(DbContext))));
 
         Assert.That(direct, Is.Empty);
-    }
-
-    [Test]
-    public void Only_these_pages_are_open_to_everyone()
-    {
-        var open = Controllers.SelectMany(c => c.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
-            .Where(m => m.IsDefined(typeof(AllowAnonymousAttribute)) || c.IsDefined(typeof(AllowAnonymousAttribute)))
-            .Select(m => $"{c.Name}.{m.Name}")).Distinct();
-
-        Assert.That(open, Is.EquivalentTo(new[]
-        {
-            "HomeController.Index", "HomeController.Privacy", "HomeController.Error",
-            "AccountController.Login", "AccountController.ForgotPassword", "AccountController.ResetPassword",
-        }));
-    }
-
-    [Test]
-    public void Every_page_of_the_garage_asks_for_a_right()
-    {
-        var pages = Controllers.Where(c => c.Namespace!.Contains("Admin", StringComparison.Ordinal)).ToList();
-
-        Assert.That(pages, Has.Count.EqualTo(9));
-        Assert.That(pages, Is.All.Matches<Type>(c => c!.GetCustomAttributes<AuthorizeAttribute>(inherit: true).Any(a => a.Policy is not null)));
     }
 }

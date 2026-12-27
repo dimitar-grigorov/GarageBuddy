@@ -1,10 +1,7 @@
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Containers;
-
 using Microsoft.Data.SqlClient;
-
 using Npgsql;
-
 using Testcontainers.MsSql;
 using Testcontainers.PostgreSql;
 
@@ -13,10 +10,7 @@ using Testcontainers.PostgreSql;
 
 namespace GarageBuddy.Tests;
 
-/// <summary>
-/// The two real database servers and a mail server that delivers nothing. Their addresses come from the variables below.
-/// Without them a container is started, which needs only Docker.
-/// </summary>
+/// <summary>Both databases and a mail server that delivers nothing: from the variables below or, without them, in Docker.</summary>
 [SetUpFixture]
 public sealed class TestServers
 {
@@ -28,7 +22,7 @@ public sealed class TestServers
     private static string postgreSql = null!;
     private static string sqlServer = null!;
 
-    /// <summary>The host, the port that takes mails and the port that shows them, for example 127.0.0.1:1025:8025.</summary>
+    /// <summary>The host, the port for sending and the port for reading, for example 127.0.0.1:1025:8025.</summary>
     public static string Mail { get; private set; } = null!;
 
     [OneTimeSetUp]
@@ -40,6 +34,7 @@ public sealed class TestServers
             AddressAsync(
                 MailVariable,
                 () => new ContainerBuilder("axllent/mailpit:v1.35").WithPortBinding(1025, true).WithPortBinding(8025, true)
+                    .WithEnvironment("MP_SMTP_AUTH_ACCEPT_ANY", "true").WithEnvironment("MP_SMTP_AUTH_ALLOW_INSECURE", "true")
                     .WithWaitStrategy(Wait.ForUnixContainer().UntilContainerIsHealthy()).Build(),
                 c => $"{c.Hostname}:{c.GetMappedPublicPort(1025)}:{c.GetMappedPublicPort(8025)}"));
         (postgreSql, sqlServer, Mail) = (addresses[0], addresses[1], addresses[2]);
@@ -57,19 +52,21 @@ public sealed class TestServers
     /// <summary>A name that no other test uses. The database itself is not created yet.</summary>
     public static DatabaseSettings NewDatabase(DatabaseProvider provider)
     {
-        var name = $"garagebuddy_test_{Guid.NewGuid():N}";
+        var name = $"garagebuddy_test_{Guid.NewGuid():N}"[..DatabaseSettings.MaxNameLength];
+
+        // The client of SQL Server asks for a missing database twice, and would wait ten seconds in between.
         return new DatabaseSettings
         {
             Provider = provider,
             ConnectionString = provider == DatabaseProvider.PostgreSql
                 ? new NpgsqlConnectionStringBuilder(postgreSql) { Database = name, MaxPoolSize = 10 }.ConnectionString
-                : new SqlConnectionStringBuilder(sqlServer) { InitialCatalog = name, MaxPoolSize = 10 }.ConnectionString,
+                : new SqlConnectionStringBuilder(sqlServer) { InitialCatalog = name, MaxPoolSize = 10, ConnectRetryInterval = 1 }.ConnectionString,
         };
     }
 
     public static async Task DropAsync(DatabaseSettings database)
     {
-        await using var db = DatabaseOptions.CreateContext(database.Provider, database.ToConnectionString());
+        await using var db = GarageDatabase.CreateContext(database.Provider, database.ToConnectionString());
         await db.Database.EnsureDeletedAsync();
     }
 

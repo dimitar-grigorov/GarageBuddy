@@ -1,5 +1,4 @@
 using GarageBuddy.Web.Controllers;
-
 using Microsoft.AspNetCore.DataProtection;
 
 namespace GarageBuddy.Web;
@@ -9,7 +8,7 @@ internal static partial class SetupApp
 {
     public static WebApplication Build(string[] args, Action<WebApplicationBuilder>? change = null)
     {
-        var builder = WebParts.CreateBuilder(args, setup: true);
+        var builder = WebParts.CreateBuilder(args, setup: true, out _);
         change?.Invoke(builder);
         builder.Services.Configure<SetupSettings>(builder.Configuration.GetSection(SetupSettings.Section));
         builder.Services.Configure<DatabaseSettings>(builder.Configuration.GetSection(DatabaseSettings.Section));

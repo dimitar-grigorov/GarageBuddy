@@ -1,5 +1,4 @@
 using System.Text.RegularExpressions;
-
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 
@@ -15,7 +14,7 @@ internal static partial class ModelConventions
     {
         if (postgreSql)
         {
-            // PostgreSQL has no ready collation that ignores the letter case. Searching in such a column needs version 18.
+            // PostgreSQL has none ready that ignores letter case. Searching in such a column needs version 18.
             builder.HasCollation(PostgreSqlCollation, locale: "und-u-ks-level2", provider: "icu", deterministic: false);
         }
 
@@ -37,12 +36,12 @@ internal static partial class ModelConventions
 
         if (postgreSql)
         {
-            // Every table of ours has a schema. A type without one is a leftover of Identity that Entity Framework drops at the end.
+            // Only a leftover of Identity has no schema, and Entity Framework drops it at the end.
             UseSnakeCase([.. builder.Model.GetEntityTypes().Where(e => e.GetSchema() is not null)]);
         }
     }
 
-    // CustomerId becomes customer_id, the habit of PostgreSQL, where a name with capital letters has to be quoted in every query.
+    // CustomerId becomes customer_id, because PostgreSQL wants quotes around a name with capital letters.
     private static void UseSnakeCase(List<IMutableEntityType> entities)
     {
         foreach (var entity in entities)
@@ -70,6 +69,7 @@ internal static partial class ModelConventions
 
             foreach (var index in entity.GetIndexes())
             {
+                // Identity has named some by hand. Without that name it is made again, from the new names.
                 index.SetDatabaseName(null);
                 index.SetDatabaseName(SnakeCase(index.GetDatabaseName()!));
             }

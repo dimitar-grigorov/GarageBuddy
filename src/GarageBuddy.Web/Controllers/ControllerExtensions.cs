@@ -1,5 +1,6 @@
 namespace GarageBuddy.Web.Controllers;
 
+/// <summary>What every controller tells the person in the same way.</summary>
 internal static class ControllerExtensions
 {
     public const string SuccessKey = "Success";

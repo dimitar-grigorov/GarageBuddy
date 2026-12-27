@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace GarageBuddy.Settings;
 
+/// <summary>Reads and changes the details of the garage.</summary>
 public sealed class GarageService(DbContext db)
 {
     private IQueryable<Garage> TheGarage => db.Set<Garage>().OrderBy(g => g.CreatedAt).Take(1);
@@ -21,10 +22,6 @@ public sealed class GarageService(DbContext db)
             Version = g.Version,
         })
         .SingleOrDefaultAsync(cancellation);
-
-    /// <summary>Where the garage is, or null when that is not entered.</summary>
-    public Task<string?> CoordinatesAsync(CancellationToken cancellation = default) =>
-        TheGarage.Select(g => g.Coordinates).SingleOrDefaultAsync(cancellation);
 
     /// <summary>For the setup. Later the garage is only changed.</summary>
     public async Task<Result> CreateAsync(GarageInput input, CancellationToken cancellation = default)
@@ -59,18 +56,18 @@ public sealed class GarageService(DbContext db)
         }
 
         Apply(input, garage);
-        return await db.SaveChangesAsync(garage, input.Version, cancellation);
+        return await db.SaveIfUnchangedAsync(garage, input.Version, cancellation);
     }
 
     private static void Apply(GarageInput input, Garage garage)
     {
         garage.Name = input.Name.Trim();
-        garage.Address = input.Address.Clean();
-        garage.Email = input.Email.Clean();
-        garage.Phone = input.Phone.Clean();
-        garage.ImageUrl = input.ImageUrl.Clean();
-        garage.WorkingHours = input.WorkingHours.Clean();
-        garage.Description = input.Description.Clean();
-        garage.Coordinates = input.Coordinates.Clean();
+        garage.Address = input.Address.TrimToNull();
+        garage.Email = input.Email.TrimToNull();
+        garage.Phone = input.Phone.TrimToNull();
+        garage.ImageUrl = input.ImageUrl.TrimToNull();
+        garage.WorkingHours = input.WorkingHours.TrimToNull();
+        garage.Description = input.Description.TrimToNull();
+        garage.Coordinates = input.Coordinates.TrimToNull();
     }
 }

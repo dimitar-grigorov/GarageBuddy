@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.RateLimiting;
 
 namespace GarageBuddy.Web.Controllers;
 
+/// <summary>Logging in and out, a forgotten password and changing your own.</summary>
 public sealed class AccountController(AccountService accounts) : Controller
 {
     [HttpGet]
@@ -47,9 +48,17 @@ public sealed class AccountController(AccountService accounts) : Controller
             return Leave(returnUrl);
         }
 
-        ModelState.AddModelError(string.Empty, "The e-mail or the password is wrong. After five wrong tries, wait ten minutes.");
+        ModelState.AddModelError(
+            string.Empty, $"The e-mail or the password is wrong. After {AccessLimits.TriesFromOnePlace} wrong tries, wait {AccessLimits.WaitMinutes} minutes.");
         return View(input);
     }
+
+    /// <summary>Where a person goes after logging in: to work or, a customer, to the public page.</summary>
+    [HttpGet]
+    public async Task<IActionResult> Start([FromServices] IAuthorizationService rights) =>
+        (await rights.AuthorizeAsync(User, Policies.Work)).Succeeded
+            ? RedirectToAction("Index", "Vehicle", new { area = "Admin" })
+            : RedirectToAction(nameof(HomeController.Index), "Home");
 
     [HttpPost]
     public async Task<IActionResult> Logout()
@@ -114,5 +123,7 @@ public sealed class AccountController(AccountService accounts) : Controller
     }
 
     // Only addresses of this site, otherwise a link could lead a person from our login page to a false one.
-    private RedirectResult Leave(string? returnUrl) => Redirect(Url.IsLocalUrl(returnUrl) ? returnUrl! : Url.Action("Index", "Home")!);
+    // Not a page of the setup either: refreshed at its very end, it asks for a login and is already gone.
+    private RedirectResult Leave(string? returnUrl) =>
+        Redirect(Url.IsLocalUrl(returnUrl) && !returnUrl!.StartsWith("/Setup", StringComparison.OrdinalIgnoreCase) ? returnUrl : Url.Action(nameof(Start))!);
 }

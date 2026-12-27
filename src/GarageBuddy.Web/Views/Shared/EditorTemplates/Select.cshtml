@@ -4,7 +4,7 @@
 </div>
 <div class="col-md-8">
   <div class="form-group">
-    <select asp-for="@Model" class="form-control" asp-items="@(new SelectList((IEnumerable<Option>)ViewData["options"]!, nameof(Option.Id), nameof(Option.Text)))">
+    <select asp-for="@Model" class="form-select" asp-items="@(new SelectList((IEnumerable<Option>)ViewData["options"]!, nameof(Option.Id), nameof(Option.Text)))">
       <option value="">Choose</option>
     </select>
     <span asp-validation-for="@Model" class="form-text text-danger"></span>

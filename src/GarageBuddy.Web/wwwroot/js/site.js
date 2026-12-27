@@ -1,3 +1,7 @@
+// Times in the time zone of the browser. The Swedish format is year-month-day.
+const time = value => new Date(value).toLocaleString('sv-SE', { dateStyle: 'short', timeStyle: 'short' });
+document.querySelectorAll('time').forEach(element => { element.textContent = time(element.dateTime); });
+
 // The short message after a saved form.
 const notification = document.getElementById('notification');
 if (notification) {
@@ -11,6 +15,20 @@ if (notification) {
     timerProgressBar: true,
   });
 }
+
+// A corrected field loses its message at once and not when it is left.
+document.addEventListener('input', event => {
+  if (event.target.classList.contains('input-validation-error')) {
+    $(event.target).valid?.();
+  }
+});
+
+// Leaving a field can add or remove a message, which moves the button before the click is over. So pressing a button does not leave the field.
+document.addEventListener('mousedown', event => {
+  if (event.target.closest('[type=submit]')) {
+    event.preventDefault();
+  }
+});
 
 // A second click on a slow connection would save the same thing twice.
 document.addEventListener('submit', event => {

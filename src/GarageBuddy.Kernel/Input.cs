@@ -18,7 +18,7 @@ public abstract class DeactivatableInput : RecordInput
 
 public static class InputExtensions
 {
-    /// <summary>Checks the rules on the input itself, no matter whether a form, an API or another module sent it.</summary>
+    /// <summary>Checks the rules written on the input, whoever sent it: a form, an API or another module.</summary>
     public static IReadOnlyList<Error> Validate(this object input)
     {
         var results = new List<ValidationResult>();
@@ -27,5 +27,5 @@ public static class InputExtensions
     }
 
     /// <summary>Without surrounding spaces, and null instead of an empty text.</summary>
-    public static string? Clean(this string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+    public static string? TrimToNull(this string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 }

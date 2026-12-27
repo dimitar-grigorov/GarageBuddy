@@ -3,10 +3,11 @@
   Layout = "_List";
   ViewData["Title"] = Model.Title;
   ViewData["New"] = $"New {Model.What}";
+  ViewData["Dialog"] = true;
 }
 <table class="table table-striped table-hover" data-table>
   <thead>
-    <tr><th>Name</th><th>Created</th><th>Changed</th><th>Active</th><th>Deactivated</th><th></th></tr>
+    <tr><th>Name</th><th>Created</th><th>Changed</th><th>Status</th><th><span class="visually-hidden">Edit</span></th></tr>
   </thead>
   <tbody>
     @foreach (var type in Model.Types)
@@ -16,8 +17,7 @@
         <td><partial name="_Time" model="@type.CreatedAt" /></td>
         <td><partial name="_Time" model="@type.UpdatedAt" /></td>
         <td><partial name="_Active" model="@(type.DeactivatedAt is null)" /></td>
-        <td><partial name="_Time" model="@type.DeactivatedAt" /></td>
-        <td><a class="btn btn-primary" asp-action="Edit" asp-route-id="@type.Id">Edit</a></td>
+        <td><a class="btn btn-primary" asp-action="Edit" asp-route-id="@type.Id" data-dialog="true">Edit</a></td>
       </tr>
     }
   </tbody>

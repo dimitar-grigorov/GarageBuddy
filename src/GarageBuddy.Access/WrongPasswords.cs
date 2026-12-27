@@ -1,27 +1,19 @@
 using System.Net;
-
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Caching.Memory;
 
 namespace GarageBuddy.Access;
 
-/// <summary>
-/// Counts the wrong passwords for one account from one place. A stranger who keeps trying is stopped there,
-/// while the owner of the account can still log in from everywhere else.
-/// </summary>
+/// <summary>Stops whoever keeps trying passwords for an account from one place. Its owner can still log in from elsewhere.</summary>
 public sealed class WrongPasswords(IMemoryCache cache, IHttpContextAccessor accessor)
 {
-    private const int Allowed = 5;
-
-    private static readonly TimeSpan Rest = TimeSpan.FromMinutes(10);
-
-    public bool AreTooMany(string email) => cache.TryGetValue<Counter>(Key(email), out var counter) && counter!.Value >= Allowed;
+    public bool AreTooMany(string email) => cache.TryGetValue<Counter>(Key(email), out var counter) && counter!.Value >= AccessLimits.TriesFromOnePlace;
 
     public void Add(string email)
     {
         var counter = cache.GetOrCreate(Key(email), entry =>
         {
-            entry.AbsoluteExpirationRelativeToNow = Rest;
+            entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(AccessLimits.WaitMinutes);
             return new Counter();
         });
         Interlocked.Increment(ref counter!.Value);
@@ -40,9 +32,7 @@ public sealed class WrongPasswords(IMemoryCache cache, IHttpContextAccessor acce
 
 public static class Visitor
 {
-    /// <summary>
-    /// Where a request comes from. With IPv6 a single home has more addresses than anyone could count, so only the part that names the network is used.
-    /// </summary>
+    /// <summary>Where a request comes from. A home has countless IPv6 addresses, so only its network counts.</summary>
     public static string PlaceOf(HttpContext? context)
     {
         var address = context?.Connection.RemoteIpAddress ?? IPAddress.None;

@@ -1,7 +1,6 @@
 using GarageBuddy.Access;
 using GarageBuddy.Settings;
 using GarageBuddy.Vehicles;
-
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 

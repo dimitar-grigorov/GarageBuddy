@@ -11,18 +11,17 @@
   <link rel="stylesheet" href="~/themes/mazer/dist/assets/compiled/css/error-403.css" />
 </head>
 <body>
-  <script src="~/themes/mazer/dist/assets/static/js/initTheme.js"></script>
-  <div id="error">
+  <main id="error">
     <div class="error-page container">
       <div class="col-md-8 col-12 offset-md-2">
         <div class="text-center">
           <img class="img-error" src="@Url.Content($"~/themes/mazer/dist/assets/compiled/svg/error-{picture}.svg")" alt="" />
           <h1 class="error-title">@Model.Title</h1>
-          <p class="fs-5 text-gray-600">@Model.Message</p>
+          <p class="fs-5 text-muted">@Model.Message</p>
           <a asp-area="" asp-controller="Home" asp-action="Index" class="btn btn-lg btn-outline-primary mt-3">Home</a>
         </div>
       </div>
     </div>
-  </div>
+  </main>
 </body>
 </html>

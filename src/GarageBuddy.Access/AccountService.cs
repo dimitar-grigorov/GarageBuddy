@@ -1,20 +1,21 @@
 using System.Text;
-
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.WebUtilities;
 
 namespace GarageBuddy.Access;
 
-/// <summary>What the link in a mail needs. The address is the one of the account, which may be written differently from what was typed.</summary>
+/// <summary>What the link in a mail needs. The address is as in the account, not as someone typed it.</summary>
 public sealed record PasswordReset(string Email, string Code);
 
 /// <summary>Signing in and out and everything a person does with their own account.</summary>
 public sealed class AccountService(SignInManager<User> signIn, UserManager<User> users, WrongPasswords wrongPasswords)
 {
-    /// <summary>One answer for a wrong password, an unknown or deactivated account and too many tries, because the difference would tell a stranger which accounts exist.</summary>
+    /// <summary>The same "no" for every reason, so that a stranger cannot find out which accounts exist.</summary>
     public async Task<bool> SignInAsync(string email, string password, bool remember)
     {
         var user = await users.FindByEmailAsync(email);
+
+        // The first condition means: there is no such account, or it is deactivated.
         if (user is not { DeactivatedAt: null } || wrongPasswords.AreTooMany(email) || await users.IsLockedOutAsync(user))
         {
             // The same work as for a real check, so that the response time does not tell it either.

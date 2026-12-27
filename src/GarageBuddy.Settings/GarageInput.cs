@@ -4,7 +4,10 @@ namespace GarageBuddy.Settings;
 
 public sealed class GarageInput : RecordInput
 {
-    internal const int NameLength = 100;
+    /// <summary>Public, because the setup asks for the name before there is a garage.</summary>
+    public const int NameLength = 100;
+    public const int NameMinLength = 2;
+
     internal const int AddressLength = 200;
     internal const int EmailLength = 150;
     internal const int PhoneLength = 30;
@@ -14,8 +17,8 @@ public sealed class GarageInput : RecordInput
     internal const int CoordinatesLength = 40;
 
     [Required]
-    [StringLength(NameLength, MinimumLength = 2)]
-    [Display(Name = "Garage Name")]
+    [StringLength(NameLength, MinimumLength = NameMinLength)]
+    [Display(Name = "Garage name")]
     public string Name { get; set; } = string.Empty;
 
     [StringLength(AddressLength, MinimumLength = 2)]
@@ -23,6 +26,7 @@ public sealed class GarageInput : RecordInput
 
     [EmailAddress]
     [StringLength(EmailLength)]
+    [Display(Name = "E-mail")]
     public string? Email { get; set; }
 
     [Phone]
@@ -35,7 +39,7 @@ public sealed class GarageInput : RecordInput
     public string? ImageUrl { get; set; }
 
     [StringLength(WorkingHoursLength)]
-    [Display(Name = "Working Hours")]
+    [Display(Name = "Working hours")]
     public string? WorkingHours { get; set; }
 
     [StringLength(DescriptionLength)]

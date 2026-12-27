@@ -28,7 +28,7 @@ public sealed class ForgotPasswordInput
 public abstract class NewPasswordInput
 {
     [Required]
-    [StringLength(128)]
+    [StringLength(AccessLimits.MaxPasswordLength)]
     [DataType(DataType.Password)]
     [Display(Name = "New password")]
     public string Password { get; set; } = string.Empty;
@@ -44,6 +44,7 @@ public sealed class ResetPasswordInput : NewPasswordInput
 {
     [Required]
     [EmailAddress]
+    [Display(Name = "E-mail")]
     public string Email { get; set; } = string.Empty;
 
     [Required]

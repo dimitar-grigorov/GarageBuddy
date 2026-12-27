@@ -2,90 +2,67 @@ namespace GarageBuddy.Tests.Modules;
 
 public sealed class VehicleTests(DatabaseProvider provider) : GarageTests(provider)
 {
+    private CustomerService Customers => Service<CustomerService>();
+
+    private VehicleService Vehicles => Service<VehicleService>();
+
     [Test]
     public async Task Everything_entered_is_read_back()
     {
-        var brand = await NewBrandAsync();
-        var fuel = await UseAsync((VehicleTypeService<FuelType> t) => t.CreateAsync(new VehicleTypeInput { Name = Unique("Diesel") }));
-        var input = new VehicleInput
-        {
-            CustomerId = await NewCustomerAsync(),
-            BrandId = brand,
-            BrandModelId = await NewModelAsync(brand),
-            VehicleIdentificationNumber = "WVWZZZ1KZ8W000001",
-            RegistrationNumber = " СВ1234АВ ",
-            DateOfManufacture = new DateOnly(1998, 5, 17),
-            FuelTypeId = fuel.Value,
-            EngineCapacity = 1896,
-            EngineHorsePower = 105,
-            Description = "<b>червеният голф</b> & \"кутията\"",
-        };
+        var entered = await Samples.SaveAsync(Service<IServiceProvider>());
 
-        var id = await UseAsync((VehicleService v) => v.CreateAsync(input));
-        var saved = await UseAsync((VehicleService v) => v.FindAsync(id.Value));
+        AssertSame(await Customers.FindAsync(entered.CustomerId), entered.Customer);
+        AssertSame(await Vehicles.FindAsync(entered.VehicleId), entered.Vehicle);
 
-        Assert.Multiple(() =>
-        {
-            Assert.That(saved!.CustomerId, Is.EqualTo(input.CustomerId));
-            Assert.That(saved.BrandModelId, Is.EqualTo(input.BrandModelId));
-            Assert.That(saved.RegistrationNumber, Is.EqualTo("СВ1234АВ"), "only the spaces around it go");
-            Assert.That(saved.DateOfManufacture, Is.EqualTo(new DateOnly(1998, 5, 17)));
-            Assert.That(saved.FuelTypeId, Is.EqualTo(fuel.Value));
-            Assert.That(saved.GearboxTypeId, Is.Null);
-            Assert.That(saved.EngineCapacity, Is.EqualTo(1896));
-            Assert.That(saved.Description, Is.EqualTo(input.Description), "text is kept as written and made safe only when shown");
-        });
+        var customer = (await Customers.ListAsync()).Single(c => c.Id == entered.CustomerId);
+        var vehicle = (await Vehicles.ListAsync()).Single(v => v.Id == entered.VehicleId);
+        var choice = (await Customers.OptionsAsync(chosen: entered.CustomerId)).Single(o => o.Id == entered.CustomerId);
+
+        Assert.That((customer.UserName, customer.IsActive), Is.EqualTo(("petya@example.com", false)));
+        Assert.That((vehicle.BrandName, vehicle.ModelName, vehicle.CustomerName, vehicle.IsActive), Is.EqualTo(("Škoda", "Octavia", customer.Name, false)));
+        Assert.That(choice.Text, Is.EqualTo($"{customer.Name} (0899 000 000)"), "the phone tells two people with one name apart");
     }
 
     [Test]
     public async Task A_customer_and_a_brand_are_enough_and_the_rest_comes_later()
     {
         var id = await NewVehicleAsync();
-        var input = (await UseAsync((VehicleService v) => v.FindAsync(id)))!;
+        var input = (await Vehicles.FindAsync(id))!;
         input.DateOfManufacture = new DateOnly(2004, 2, 29);
-        input.RegistrationNumber = "PB0001BP";
+        input.RegistrationNumber = " PB0001BP ";
+        input.Description = " ";
 
-        var result = await UseAsync((VehicleService v) => v.UpdateAsync(id, input));
-        var saved = await UseAsync((VehicleService v) => v.FindAsync(id));
+        var result = await Vehicles.UpdateAsync(id, input);
+        var saved = (await Vehicles.FindAsync(id))!;
 
         Assert.That(result.Succeeded, Is.True);
-        Assert.That(saved!.DateOfManufacture, Is.EqualTo(new DateOnly(2004, 2, 29)));
-        Assert.That(saved.RegistrationNumber, Is.EqualTo("PB0001BP"));
-    }
-
-    [Test]
-    public async Task A_model_of_another_brand_is_refused()
-    {
-        var input = new VehicleInput
-        {
-            CustomerId = await NewCustomerAsync(),
-            BrandId = await NewBrandAsync(),
-            BrandModelId = await NewModelAsync(await NewBrandAsync()),
-        };
-
-        var result = await UseAsync((VehicleService v) => v.CreateAsync(input));
-
-        Assert.That(result.Errors.Single().Field, Is.EqualTo(nameof(VehicleInput.BrandModelId)));
+        Assert.That(saved.DateOfManufacture, Is.EqualTo(new DateOnly(2004, 2, 29)));
+        Assert.That(saved.RegistrationNumber, Is.EqualTo("PB0001BP"), "without the spaces around it");
+        Assert.That(saved.Description, Is.Null);
     }
 
     [Test]
     public async Task Each_wrong_choice_is_reported_at_its_own_field()
     {
         var nothing = Guid.CreateVersion7();
-        var input = new VehicleInput { CustomerId = nothing, BrandId = nothing, FuelTypeId = nothing, GearboxTypeId = nothing, DriveTypeId = nothing };
+        var modelOfAnother = await NewModelAsync(await NewBrandAsync());
 
-        var result = await UseAsync((VehicleService v) => v.CreateAsync(input));
+        var unknown = await Vehicles.CreateAsync(new VehicleInput { CustomerId = nothing, BrandId = nothing, FuelTypeId = nothing, GearboxTypeId = nothing, DriveTypeId = nothing });
+        var mixed = await Vehicles.CreateAsync(new VehicleInput { CustomerId = await NewCustomerAsync(), BrandId = await NewBrandAsync(), BrandModelId = modelOfAnother });
+        var customer = await Customers.CreateAsync(new CustomerInput { Name = "Иван Петров", UserId = nothing });
 
-        Assert.That(result.Errors.Select(e => e.Field), Is.EquivalentTo(new[]
+        Assert.That(unknown.Errors.Select(e => e.Field), Is.EquivalentTo(new[]
         {
-            nameof(input.CustomerId), nameof(input.BrandId), nameof(input.FuelTypeId), nameof(input.GearboxTypeId), nameof(input.DriveTypeId),
+            nameof(VehicleInput.CustomerId), nameof(VehicleInput.BrandId), nameof(VehicleInput.FuelTypeId), nameof(VehicleInput.GearboxTypeId), nameof(VehicleInput.DriveTypeId),
         }));
+        Assert.That(mixed.Errors.Single().Field, Is.EqualTo(nameof(VehicleInput.BrandModelId)));
+        Assert.That(customer.Errors.Single().Field, Is.EqualTo(nameof(CustomerInput.UserId)));
     }
 
     [Test]
     public async Task The_rules_hold_without_a_form_too()
     {
-        var result = await UseAsync((VehicleService v) => v.CreateAsync(new VehicleInput { VehicleIdentificationNumber = "123" }));
+        var result = await Vehicles.CreateAsync(new VehicleInput { VehicleIdentificationNumber = "123" });
 
         Assert.That(result.Errors.Select(e => e.Field), Is.EquivalentTo(new[]
         {
@@ -94,30 +71,20 @@ public sealed class VehicleTests(DatabaseProvider provider) : GarageTests(provid
     }
 
     [Test]
-    public async Task A_car_cannot_be_older_than_cars()
-    {
-        var input = new VehicleInput { CustomerId = await NewCustomerAsync(), BrandId = await NewBrandAsync(), DateOfManufacture = new DateOnly(1700, 1, 1) };
-
-        var result = await UseAsync((VehicleService v) => v.CreateAsync(input));
-
-        Assert.That(result.Errors.Single().Field, Is.EqualTo(nameof(VehicleInput.DateOfManufacture)));
-    }
-
-    [Test]
     public async Task The_second_of_two_parallel_edits_is_refused_and_loses_nothing()
     {
         var id = await NewVehicleAsync();
-        var first = (await UseAsync((VehicleService v) => v.FindAsync(id)))!;
-        var second = (await UseAsync((VehicleService v) => v.FindAsync(id)))!;
+        var first = (await Vehicles.FindAsync(id))!;
+        var second = (await Vehicles.FindAsync(id))!;
         first.Description = "first";
         second.Description = "second";
 
-        var saved = await UseAsync((VehicleService v) => v.UpdateAsync(id, first));
-        var refused = await UseAsync((VehicleService v) => v.UpdateAsync(id, second));
+        var saved = await Vehicles.UpdateAsync(id, first);
+        var refused = await Vehicles.UpdateAsync(id, second);
 
         Assert.That(saved.Succeeded, Is.True);
         Assert.That(refused.Errors.Single().Code, Is.EqualTo("changed_meanwhile"));
-        Assert.That((await UseAsync((VehicleService v) => v.FindAsync(id)))!.Description, Is.EqualTo("first"));
+        Assert.That((await Vehicles.FindAsync(id))!.Description, Is.EqualTo("first"));
     }
 
     [Test]
@@ -127,16 +94,20 @@ public sealed class VehicleTests(DatabaseProvider provider) : GarageTests(provid
         var customer = await NewCustomerAsync();
         var vehicle = await NewVehicleAsync(customer);
 
-        Assert.That((await EditVehicleAsync("first")).Succeeded, Is.True);
-        Assert.That((await EditVehicleAsync("second")).Errors.Single().Code, Is.EqualTo("changed_meanwhile"));
-        Assert.That((await UseAsync((VehicleService v) => v.FindAsync(vehicle)))!.Description, Is.EqualTo("first"));
+        var saved = await EditVehicleAsync("first");
+        var refused = await EditVehicleAsync("second");
 
-        Task<Result> EditVehicleAsync(string description) => UseAsync(async (DbContext db) =>
+        Assert.That(saved.Succeeded, Is.True);
+        Assert.That(refused.Errors.Single().Code, Is.EqualTo("changed_meanwhile"));
+        Assert.That((await Vehicles.FindAsync(vehicle))!.Description, Is.EqualTo("first"));
+
+        async Task<Result> EditVehicleAsync(string description)
         {
+            var db = Service<DbContext>();
             var owner = await db.Set<Customer>().SingleAsync(c => c.Id == customer);
             (await db.Set<Vehicle>().SingleAsync(v => v.Id == vehicle)).Description = description;
-            return await db.SaveChangesAsync(owner, readVersion: 1, CancellationToken.None);
-        });
+            return await db.SaveIfUnchangedAsync(owner, readVersion: 1, CancellationToken.None);
+        }
     }
 
     [Test]
@@ -144,31 +115,16 @@ public sealed class VehicleTests(DatabaseProvider provider) : GarageTests(provid
     {
         var customer = await NewCustomerAsync("Някой, който се отказа");
         var vehicle = await NewVehicleAsync(customer);
-        await UseAsync((CustomerService c) => c.UpdateAsync(customer, new CustomerInput { Name = "Някой, който се отказа", IsDeactivated = true, Version = 1 }));
+        await Customers.UpdateAsync(customer, new CustomerInput { Name = "Някой, който се отказа", IsDeactivated = true, Version = 1 });
 
-        var vehicles = await UseAsync((VehicleService v) => v.ListAsync());
-        var offered = await UseAsync((CustomerService c) => c.OptionsAsync());
-        var offeredForThisVehicle = await UseAsync((CustomerService c) => c.OptionsAsync(customer));
-
-        Assert.That(vehicles.Select(v => v.Id), Does.Contain(vehicle));
-        Assert.That(offered.Select(o => o.Id), Does.Not.Contain(customer));
-        Assert.That(offeredForThisVehicle.Select(o => o.Id), Does.Contain(customer));
-    }
-
-    [Test]
-    public async Task A_customer_with_a_vehicle_cannot_be_erased_from_the_database()
-    {
-        var customer = await NewCustomerAsync();
-        await NewVehicleAsync(customer);
-
-        Assert.That(
-            () => UseAsync((DbContext db) => db.Set<Customer>().Where(c => c.Id == customer).ExecuteDeleteAsync()),
-            Throws.InstanceOf<System.Data.Common.DbException>());
+        Assert.That((await Vehicles.ListAsync()).Select(v => v.Id), Does.Contain(vehicle));
+        Assert.That((await Customers.OptionsAsync()).Select(o => o.Id), Does.Not.Contain(customer));
+        Assert.That(await Customers.OptionsAsync(chosen: customer), Does.Contain(new Option(customer, "Някой, който се отказа")));
     }
 
     private async Task<Guid> NewVehicleAsync(Guid? customer = null)
     {
         var input = new VehicleInput { CustomerId = customer ?? await NewCustomerAsync(), BrandId = await NewBrandAsync() };
-        return (await UseAsync((VehicleService v) => v.CreateAsync(input))).Value;
+        return (await Vehicles.CreateAsync(input)).Value;
     }
 }

@@ -14,7 +14,7 @@ public sealed class CustomerInput : DeactivatableInput
 
     [Required]
     [StringLength(NameLength, MinimumLength = 2)]
-    [Display(Name = "Customer Name")]
+    [Display(Name = "Customer name")]
     public string Name { get; set; } = string.Empty;
 
     [StringLength(AddressLength)]
@@ -22,6 +22,7 @@ public sealed class CustomerInput : DeactivatableInput
 
     [EmailAddress]
     [StringLength(EmailLength)]
+    [Display(Name = "E-mail")]
     public string? Email { get; set; }
 
     [Phone]
@@ -29,7 +30,7 @@ public sealed class CustomerInput : DeactivatableInput
     public string? Phone { get; set; }
 
     [StringLength(CompanyLength)]
-    [Display(Name = "Company Name")]
+    [Display(Name = "Company name")]
     public string? CompanyName { get; set; }
 
     [RegularExpression(@"https://\S+", ErrorMessage = "The address of a picture has to start with https://.")]

@@ -1,22 +1,20 @@
 using System.Collections.Concurrent;
-
 using GarageBuddy.Web;
-
 using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
 
 namespace GarageBuddy.Tests;
 
-/// <summary>Tests that open pages. The program is the real one, only without a network and with a mail box in memory.</summary>
-[TestFixture(DatabaseProvider.PostgreSql)]
-[TestFixture(DatabaseProvider.SqlServer)]
+/// <summary>Tests that start the real program, only without a network and with a mail box in memory. Each class says on which databases it runs.</summary>
 public abstract class WebTests(DatabaseProvider provider)
 {
     protected const string Email = "boss@example.com";
     protected const string Password = "lipa kamion reka 7";
+    protected const string Address = "http://garage.example.com";
+
+    protected ManualClock Clock { get; } = new();
 
     protected DatabaseSettings Database { get; private set; } = null!;
 
@@ -43,19 +41,29 @@ public abstract class WebTests(DatabaseProvider provider)
         }
     }
 
-    internal WebApplication BuildGarage(Action<WebApplicationBuilder>? change = null, params string[] args) => GarageApp.Build(
-        ["--DataFolder", DataFolder, .. args],
-        builder =>
-        {
-            InMemory(builder);
-            builder.Services.AddSingleton<IMailSender>(Mails);
-            change?.Invoke(builder);
-        });
+    internal WebApplication BuildGarage(params string[] args) => GarageApp.Build(["--DataFolder", DataFolder, .. args], builder =>
+    {
+        InMemory(builder);
+        builder.Services.AddSingleton<IMailSender>(Mails);
+        builder.Services.AddSingleton<TimeProvider>(Clock);
+        builder.Services.Configure<MemoryCacheOptions>(cache => cache.Clock = Clock);
+    });
+
+    /// <summary>Checks the database and opens the pages, as the program does on every start.</summary>
+    internal async Task<WebApplication> OpenGarageAsync(params string[] args)
+    {
+        var garage = BuildGarage(args);
+        Assert.That(await StartupPreparation.RunAsync(garage.Services, patience: TimeSpan.Zero), Is.EqualTo(StartState.Ready));
+        await garage.StartAsync();
+        return garage;
+    }
 
     internal WebApplication BuildSetup(params string[] args) => SetupApp.Build(["--DataFolder", DataFolder, .. args], InMemory);
 
-    protected string[] ThisDatabase() =>
-        ["--Database:Provider", Database.Provider.ToString(), "--Database:ConnectionString", Database.ConnectionString!];
+    protected string[] ThisDatabase() => Settings(Database);
+
+    protected static string[] Settings(DatabaseSettings database) =>
+        ["--Database:Provider", database.Provider.ToString(), "--Database:ConnectionString", database.ConnectionString!];
 
     protected static string[] Administrator() =>
         ["--Setup:AdminEmail", Email, "--Setup:AdminPassword", Password, "--Setup:GarageName", "Тестов сервиз", "--Setup:LoadCatalogue", "false"];
@@ -70,7 +78,7 @@ public abstract class WebTests(DatabaseProvider provider)
     {
         private readonly ConcurrentQueue<MailMessage> sent = [];
 
-        public bool IsConfigured => true;
+        public bool IsConfigured { get; set; } = true;
 
         /// <summary>The mail server does not answer.</summary>
         public bool IsBroken { get; set; }

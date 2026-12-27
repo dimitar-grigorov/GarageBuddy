@@ -2,11 +2,12 @@ using GarageBuddy.Web.Controllers;
 
 namespace GarageBuddy.Web.Areas.Admin.Controllers;
 
+/// <summary>The pages of the garage, only for those who work in it.</summary>
 [Area("Admin")]
 [Authorize(Policies.Work)]
 public abstract class AdminController : Controller;
 
-/// <summary>One form to create and to change a record. A controller below only says which service does the work.</summary>
+/// <summary>One form to create and to change a record. A controller only says which service does the work.</summary>
 /// <param name="what">What the record is called in messages.</param>
 public abstract class RecordController<TInput>(string what) : AdminController
     where TInput : class, new()

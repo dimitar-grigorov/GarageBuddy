@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace GarageBuddy.Vehicles;
 
+/// <summary>A person or a company whose vehicles come to the garage.</summary>
 public sealed class Customer : DeactivatableEntity
 {
     internal Customer()

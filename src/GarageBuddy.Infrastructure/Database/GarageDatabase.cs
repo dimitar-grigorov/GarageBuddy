@@ -2,7 +2,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace GarageBuddy.Infrastructure;
 
-public static class DatabaseOptions
+/// <summary>Tells Entity Framework which of the two databases to use and where its migrations are.</summary>
+public static class GarageDatabase
 {
     private const string Migrations = "GarageBuddy.Migrations.";
 
@@ -14,7 +15,7 @@ public static class DatabaseOptions
             _ => throw new ArgumentOutOfRangeException(nameof(provider), provider, "Unknown database."),
         };
 
-    /// <summary>A context outside the running application: for the tool that writes migrations and for checking a connection.</summary>
+    /// <summary>Outside the running program: for writing migrations and for checking a connection.</summary>
     public static GarageDbContext CreateContext(DatabaseProvider provider, string connection)
     {
         var options = new DbContextOptionsBuilder<GarageDbContext>();

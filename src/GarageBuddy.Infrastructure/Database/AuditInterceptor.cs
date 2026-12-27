@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 
 namespace GarageBuddy.Infrastructure;
 
-/// <summary>Writes who changed a record and when, and counts its versions.</summary>
+/// <summary>Writes who changed a record and when, counts its versions, and refuses to delete what can be deactivated.</summary>
 internal sealed class AuditInterceptor(ICurrentUser user, TimeProvider clock) : SaveChangesInterceptor
 {
     public override InterceptionResult<int> SavingChanges(DbContextEventData eventData, InterceptionResult<int> result)
@@ -34,6 +34,10 @@ internal sealed class AuditInterceptor(ICurrentUser user, TimeProvider clock) : 
             {
                 entry.Property(e => e.UpdatedAt).CurrentValue = now;
                 entry.Property(e => e.UpdatedBy).CurrentValue = user.Id;
+            }
+            else if (entry is { State: EntityState.Deleted, Entity: DeactivatableEntity })
+            {
+                throw new InvalidOperationException($"A {entry.Metadata.ClrType.Name} is never deleted, only deactivated.");
             }
             else
             {

@@ -53,7 +53,7 @@ public sealed class VehicleTypeService<T>(DbContext db, TimeProvider clock)
         }
 
         Apply(input, type);
-        return await db.SaveChangesAsync(type, input.Version, cancellation);
+        return await db.SaveIfUnchangedAsync(type, input.Version, cancellation);
     }
 
     private async Task<IReadOnlyList<Error>> CheckAsync(Guid id, VehicleTypeInput input, CancellationToken cancellation)

@@ -1,4 +1,5 @@
 using System.Security.AccessControl;
+using System.Security.Cryptography;
 using System.Security.Principal;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -6,7 +7,7 @@ using System.Text.Json.Serialization;
 
 namespace GarageBuddy.Web;
 
-/// <summary>The folder with everything the program keeps outside the database: its settings and the keys that sign cookies.</summary>
+/// <summary>What the program keeps outside the database: its settings, the keys that sign cookies and the name of this garage in a browser.</summary>
 public sealed class DataFolder
 {
     private const UnixFileMode OnlyOwner = UnixFileMode.UserRead | UnixFileMode.UserWrite;
@@ -18,6 +19,9 @@ public sealed class DataFolder
         Converters = { new JsonStringEnumConverter() },
     };
 
+    // The program does not care about letter case in names, so "site" and "Site" must not become two entries.
+    private static readonly JsonNodeOptions AnyCase = new() { PropertyNameCaseInsensitive = true };
+
     private readonly string path;
 
     public DataFolder(IConfiguration configuration, IHostEnvironment environment)
@@ -25,21 +29,24 @@ public sealed class DataFolder
         path = Path.GetFullPath(configuration["DataFolder"] ?? "data", environment.ContentRootPath);
         CreatePrivate(path);
         Keys = CreatePrivate(Path.Combine(path, "keys"));
+        GarageId = ReadOrMakeId(Path.Combine(path, "garage-id"));
     }
 
     public DirectoryInfo Keys { get; }
 
+    /// <summary>Random, made on the first start and never changed. It keeps apart the cookies of two garages on one computer.</summary>
+    public string GarageId { get; }
+
+    public string FullName => path;
+
     public string SettingsFile => Path.Combine(path, "settings.json");
 
-    /// <summary>
-    /// Writes down what the setup has found out and keeps the rest of the file. The database is null when it was not asked for:
-    /// it came from outside, or it is already in the file since an earlier try.
-    /// </summary>
+    /// <summary>Keeps the rest of the file. The database is null when it came from outside or is already there.</summary>
     public async Task SaveSettingsAsync(DatabaseSettings? database, string publicUrl, CancellationToken cancellation = default)
     {
         var settings = File.Exists(SettingsFile)
-            ? JsonNode.Parse(await File.ReadAllTextAsync(SettingsFile, cancellation), documentOptions: new() { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true })!.AsObject()
-            : [];
+            ? JsonNode.Parse(await File.ReadAllTextAsync(SettingsFile, cancellation), AnyCase, new() { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true })!.AsObject()
+            : new JsonObject(AnyCase);
 
         if (database is not null)
         {
@@ -48,31 +55,55 @@ public sealed class DataFolder
 
         if (settings[SiteSettings.Section] is not JsonObject site)
         {
-            settings[SiteSettings.Section] = site = [];
+            settings[SiteSettings.Section] = site = new JsonObject(AnyCase);
         }
 
         site[nameof(SiteSettings.PublicUrl)] = publicUrl;
-        await WriteAsync(settings.ToJsonString(Json), cancellation);
+
+        var temporary = SettingsFile + ".new";
+        await using (var file = new StreamWriter(temporary, Private()))
+        {
+            await file.WriteAsync(settings.ToJsonString(Json).AsMemory(), cancellation);
+        }
+
+        File.Move(temporary, SettingsFile, overwrite: true);
     }
 
-    private async Task WriteAsync(string text, CancellationToken cancellation)
+    private static string ReadOrMakeId(string file)
     {
-        var temporary = SettingsFile + ".new";
+        if (!File.Exists(file))
+        {
+            var temporary = $"{file}.{Guid.NewGuid():N}";
+
+            // Not a secret, every browser sees it.
+            File.WriteAllText(temporary, RandomNumberGenerator.GetHexString(12, lowercase: true));
+
+            try
+            {
+                File.Move(temporary, file);
+            }
+            catch (IOException) when (File.Exists(file))
+            {
+                // A command that started at the same moment was faster, and its name stays.
+                File.Delete(temporary);
+            }
+        }
+
+        return File.ReadAllText(file).Trim();
+    }
+
+    private static FileStreamOptions Private()
+    {
         var options = new FileStreamOptions { Mode = FileMode.Create, Access = FileAccess.Write };
         if (!OperatingSystem.IsWindows())
         {
             options.UnixCreateMode = OnlyOwner;
         }
 
-        await using (var file = new StreamWriter(temporary, options))
-        {
-            await file.WriteAsync(text.AsMemory(), cancellation);
-        }
-
-        File.Move(temporary, SettingsFile, overwrite: true);
+        return options;
     }
 
-    // The password of the database is inside. An existing folder is left as it is: someone may have set its rights on purpose.
+    // The password of the database is inside. The rights of an existing folder may be set on purpose.
     private static DirectoryInfo CreatePrivate(string folder)
     {
         if (!OperatingSystem.IsWindows())

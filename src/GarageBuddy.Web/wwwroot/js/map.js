@@ -25,16 +25,33 @@ document.querySelectorAll('.map').forEach(element => {
     marker.setLatLng(position);
     const { lat, lng } = marker.getLatLng();
     input.value = `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+
+    // A script writes in silence, and the check of the form waits for this.
+    input.dispatchEvent(new Event('input', { bubbles: true }));
   }
 
   marker.on('dragend', () => choose(marker.getLatLng()));
   map.on('click', event => choose(event.latlng));
 
+  function explain() {
+    Swal.fire({
+      icon: 'info',
+      text: window.isSecureContext
+        ? 'The browser did not say where you are. Allow it to use your location, or click the place on the map.'
+        : 'A browser says where you are only to a site with https. Click the place on the map instead.',
+    });
+  }
+
   document.getElementById('whereAmI')?.addEventListener('click', () => {
-    navigator.geolocation?.getCurrentPosition(({ coords }) => {
+    if (!navigator.geolocation) {
+      explain();
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(({ coords }) => {
       const position = [coords.latitude, coords.longitude];
       map.setView(position, 16);
       choose(position);
-    });
+    }, explain);
   });
 });

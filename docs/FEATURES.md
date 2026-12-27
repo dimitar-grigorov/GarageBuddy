@@ -1,0 +1,49 @@
+# What GarageBuddy can do
+
+Everything here works today. What the server does has a test behind it; the windows over the lists, the map and the themes are checked by hand.
+A new feature adds its line in the same change.
+
+- **Vehicles**
+  - customer, brand, model, registration number, VIN, date of manufacture, fuel, gearbox, drive, engine capacity and power, notes
+  - only the customer and the brand are required, the rest can come later
+  - choosing a brand offers only its models
+- **Customers**
+  - name, company, phone, e-mail, address, picture from a link, notes
+  - an account for the customer, if wanted; it sees nothing of the pages of the garage
+- **Catalogue**
+  - 129 brands with 4166 models, ready to load during the setup; the list is American, so some European brands have to be added
+  - brands, models, fuel, gearbox and drive types can be added and changed
+  - a model that is in use cannot move to another brand
+- **The garage**
+  - name, address, phone, e-mail, working hours, description, picture from a link
+  - a public page with its name, address, phone, working hours and place, chosen on a map
+- **Every list and record**
+  - searching without regard for capital letters, and pages; most lists can be sorted
+  - small forms open in a window over the list, and the list stays where it was
+  - nothing is deleted: a record is deactivated, stays in the history and is no longer offered for choice
+  - when two people change the same record, the second one is told and nothing is overwritten
+  - who created and changed it, and when; it is kept in the database and only partly shown
+- **People and rights**
+  - administrator, manager and mechanic; the mechanic does not see the settings and the users
+  - an account can be deactivated: it closes everywhere with the next click
+  - the last administrator cannot be removed by mistake
+- **Login and passwords**
+  - a forgotten password with a link by mail, or with a command on the server when there is no mail
+  - changing the own password, which closes the other devices
+  - easy passwords are refused, and wrong ones are stopped after five tries from one place
+- **Mail**
+  - through any mail server: your own or a service such as SendGrid, Brevo or Gmail
+  - only over an encrypted connection
+  - without a server: to a test mail box or to files in a folder
+- **Installation**
+  - one command with Docker, for ordinary and ARM processors, or as a program on Windows and Linux
+  - PostgreSQL or SQL Server
+  - setup in the browser with a code from the log, or without a browser through the settings
+  - with Docker the database, its user and its password are made by themselves
+  - behind a reverse proxy with https
+  - a new version updates the database on start, or with a command
+- **Pages**
+  - on a computer and on a phone, light and dark
+  - in English
+
+What comes next is the work on each car: repairs, parts and its history. Wishes are welcome in the [issues](https://github.com/dimitar-grigorov/GarageBuddy/issues).

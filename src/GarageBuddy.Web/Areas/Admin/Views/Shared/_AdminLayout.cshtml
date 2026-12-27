@@ -4,7 +4,6 @@
   <partial name="_Head" />
 </head>
 <body>
-  <script src="~/themes/mazer/dist/assets/static/js/initTheme.js"></script>
   <div id="app">
     <partial name="_Sidebar" />
     <div id="main" class="layout-navbar navbar-fixed">
@@ -16,11 +15,11 @@
           </div>
         </nav>
       </header>
-      <div id="main-content">
+      <main id="main-content">
         <div class="page-heading">
           @RenderBody()
         </div>
-      </div>
+      </main>
       <footer>
         <div class="footer clearfix mb-0 text-muted">
           <div class="float-start"><partial name="_Footer" /></div>

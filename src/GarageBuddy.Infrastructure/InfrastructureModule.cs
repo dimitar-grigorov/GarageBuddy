@@ -1,7 +1,6 @@
 using GarageBuddy.Access;
 using GarageBuddy.Settings;
 using GarageBuddy.Vehicles;
-
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -19,7 +18,13 @@ public static class InfrastructureModule
         services.Configure<MailSettings>(configuration.GetSection(MailSettings.Section));
 
         services.TryAddSingleton(TimeProvider.System);
-        services.TryAddSingleton<IMailSender, SmtpMailSender>();
+        services.TryAddSingleton<IMailSender>(provider =>
+        {
+            var mail = provider.GetRequiredService<IOptions<MailSettings>>().Value;
+            return mail.Folder.TrimToNull() is not null && mail.Host.TrimToNull() is null
+                ? ActivatorUtilities.CreateInstance<FolderMailSender>(provider)
+                : ActivatorUtilities.CreateInstance<SmtpMailSender>(provider);
+        });
         services.AddScoped<AuditInterceptor>();
         services.AddScoped<GarageInstaller>();
 

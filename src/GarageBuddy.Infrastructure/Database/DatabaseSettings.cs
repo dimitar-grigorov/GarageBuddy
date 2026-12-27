@@ -1,9 +1,5 @@
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json.Serialization;
-
 using Microsoft.Data.SqlClient;
-
 using Npgsql;
 
 namespace GarageBuddy.Infrastructure;
@@ -14,10 +10,13 @@ public enum DatabaseProvider
     SqlServer,
 }
 
-/// <summary>Where the garage's data is. Either separate fields, so that the password can come from a secret file, or a whole connection string.</summary>
+/// <summary>Where the data is: separate fields, so that the password can be in a secret file, or a whole connection string.</summary>
 public sealed class DatabaseSettings
 {
     public const string Section = "Database";
+
+    /// <summary>PostgreSQL allows 63, and it cuts a longer name without a word.</summary>
+    public const int MaxNameLength = 48;
 
     public DatabaseProvider Provider { get; set; }
 
@@ -32,66 +31,41 @@ public sealed class DatabaseSettings
 
     public string? Password { get; set; }
 
-    /// <summary>Accept a certificate that nobody has signed. SQL Server makes such a certificate for itself by default.</summary>
+    /// <summary>Accept a self-signed certificate, such as the one SQL Server makes for itself.</summary>
     public bool TrustServerCertificate { get; set; }
 
     public string? ConnectionString { get; set; }
 
-    /// <summary>Apply new migrations when the program starts. Turn it off to do it yourself with the command "migrate".</summary>
+    /// <summary>Apply new migrations on start. When off, that is done with the command "migrate".</summary>
     public bool MigrateOnStart { get; set; } = true;
 
     [JsonIgnore]
-    public bool IsConfigured => ConnectionString.Clean() is not null || Host.Clean() is not null;
+    public bool IsConfigured => ConnectionString.TrimToNull() is not null || Host.TrimToNull() is not null;
 
-    /// <summary>
-    /// A short name of this very database, the same on every start. Two garages on one computer use it to keep their cookies apart,
-    /// also when the second one began as a copy of the first.
-    /// </summary>
-    [JsonIgnore]
-    public string Fingerprint
-    {
-        get
-        {
-            string place;
-            if (Provider == DatabaseProvider.SqlServer)
-            {
-                var connection = new SqlConnectionStringBuilder(ToConnectionString());
-                place = $"{connection.DataSource}/{connection.InitialCatalog}";
-            }
-            else
-            {
-                var connection = new NpgsqlConnectionStringBuilder(ToConnectionString());
-                place = $"{connection.Host}:{connection.Port}/{connection.Database}";
-            }
-
-            return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(place)))[..12];
-        }
-    }
-
-    public string ToConnectionString() => ConnectionString.Clean() ?? (Provider == DatabaseProvider.SqlServer ? SqlServer() : PostgreSql());
+    public string ToConnectionString() => ConnectionString.TrimToNull() ?? (Provider == DatabaseProvider.SqlServer ? SqlServer() : PostgreSql());
 
     private string PostgreSql() => new NpgsqlConnectionStringBuilder
     {
-        Host = Host.Clean(),
+        Host = Host.TrimToNull(),
         Port = Port ?? 5432,
-        Database = Name.Clean() ?? "garagebuddy",
-        Username = User.Clean(),
+        Database = Name.TrimToNull() ?? "garagebuddy",
+        Username = User.TrimToNull(),
         Password = Password,
         ApplicationName = "GarageBuddy",
     }.ConnectionString;
 
     private string SqlServer()
     {
-        var server = Host.Clean();
+        var server = Host.TrimToNull();
         var connection = new SqlConnectionStringBuilder
         {
             DataSource = Port is null ? server : $"{server},{Port}",
-            InitialCatalog = Name.Clean() ?? "GarageBuddy",
+            InitialCatalog = Name.TrimToNull() ?? "GarageBuddy",
             TrustServerCertificate = TrustServerCertificate,
             ApplicationName = "GarageBuddy",
         };
 
-        if (User.Clean() is { } user)
+        if (User.TrimToNull() is { } user)
         {
             connection.UserID = user;
             connection.Password = Password;

@@ -1,9 +1,22 @@
 using GarageBuddy.Web;
+using Microsoft.Extensions.Options;
 
-return args switch
+try
 {
-    ["healthcheck", ..] => await HealthCheck.RunAsync(),
-    ["migrate", ..] => await Launcher.MigrateAsync(args),
-    ["reset-password", var email, ..] => await Launcher.ResetPasswordAsync(args, email),
-    _ => await Launcher.RunAsync(args),
-};
+    // What the program can do from the command line. Without a command it opens the site.
+    return args switch
+    {
+        ["healthcheck", ..] => await HealthCheck.RunAsync(),
+        ["migrate", ..] => await Launcher.MigrateAsync(args),
+        ["reset-password", var email, ..] => await Launcher.ResetPasswordAsync(args, email),
+        ["reset-password"] => Launcher.ShowCommands("After reset-password comes the e-mail of the account."),
+        ["make-password"] => PasswordFile.Make(),
+        [] or [['-', ..], ..] => await Launcher.RunAsync(args),
+        _ => Launcher.ShowCommands($"There is no command {string.Join(' ', args.TakeWhile(word => !word.StartsWith('-')))}."),
+    };
+}
+catch (OptionsValidationException mistake)
+{
+    Console.Error.WriteLine(mistake.Message);
+    return 1;
+}

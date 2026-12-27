@@ -141,8 +141,8 @@ public sealed class SetupController(
 
     private DatabaseSettings? Database => given.Value.IsConfigured ? given.Value : session.Database;
 
-    // An address that is already in the settings was put there on purpose. The one in the browser now may be only the way to the server.
-    private string PublicUrl => site.Value.PublicUrl.Clean() ?? ThisAddress;
+    // The address in the settings was put there on purpose. The one in the browser may be only a way to the server.
+    private string PublicUrl => site.Value.PublicUrl.TrimToNull() ?? ThisAddress;
 
     private string ThisAddress => $"{Request.Scheme}://{Request.Host}";
 

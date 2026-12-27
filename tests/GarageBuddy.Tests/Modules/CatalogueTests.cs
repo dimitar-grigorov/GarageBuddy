@@ -2,23 +2,28 @@ namespace GarageBuddy.Tests.Modules;
 
 public sealed class CatalogueTests(DatabaseProvider provider) : GarageTests(provider)
 {
-    [TestCase("Moskvitch Test", "MOSKVITCH test")]
-    [TestCase("Москвич Тест", "москвич ТЕСТ")]
-    public async Task The_same_name_with_other_letter_case_is_the_same_brand(string name, string again)
+    private BrandService Brands => Service<BrandService>();
+
+    private BrandModelService Models => Service<BrandModelService>();
+
+    private VehicleTypeService<FuelType> FuelTypes => Service<VehicleTypeService<FuelType>>();
+
+    [Test]
+    public async Task The_same_name_with_other_letter_case_is_refused()
     {
-        await NewBrandAsync(name);
+        await NewBrandAsync("Москвич Test");
+        await FuelTypes.CreateAsync(new VehicleTypeInput { Name = "Дизел Euro" });
 
-        var result = await UseAsync((BrandService b) => b.CreateAsync(new BrandInput { Name = again }));
+        var brand = await Brands.CreateAsync(new BrandInput { Name = "МОСКВИЧ test" });
+        var type = await FuelTypes.CreateAsync(new VehicleTypeInput { Name = "ДИЗЕЛ euro" });
 
-        Assert.That(result.Errors.Single().Code, Is.EqualTo("already_exists"));
-        Assert.That(
-            () => UseAsync(async (DbContext db) =>
-            {
-                // Two people at the same moment pass the check above, so the database has to refuse it too.
-                db.Add(new Brand { Name = again });
-                await db.SaveChangesAsync();
-            }),
-            Throws.InstanceOf<DbUpdateException>());
+        Assert.That(brand.Errors.Single().Code, Is.EqualTo("already_exists"));
+        Assert.That(type.Errors.Single().Code, Is.EqualTo("already_exists"));
+
+        // Two people at the same moment pass the check above, so the database has to refuse it too.
+        var db = Service<DbContext>();
+        db.Add(new Brand { Name = "МОСКВИЧ test" });
+        Assert.That(() => db.SaveChangesAsync(), Throws.InstanceOf<DbUpdateException>());
     }
 
     [Test]
@@ -31,24 +36,27 @@ public sealed class CatalogueTests(DatabaseProvider provider) : GarageTests(prov
         Assert.That(await SearchAsync("ШКОДА 100%"), Has.Count.EqualTo(1));
         Assert.That(await SearchAsync("_кода"), Is.Empty);
 
-        async Task<IReadOnlyList<BrandListItem>> SearchAsync(string text) =>
-            (await UseAsync((BrandService b) => b.ListAsync(new PageRequest(0, 10, text)))).Items;
+        async Task<IReadOnlyList<BrandListItem>> SearchAsync(string text) => (await Brands.ListAsync(new PageRequest(0, 10, text))).Items;
     }
 
     [Test]
-    public async Task A_page_knows_how_many_there_are_and_cannot_be_endless()
+    public async Task A_long_list_comes_in_pages()
     {
-        var brand = await NewBrandAsync();
-        for (var i = 0; i < 5; i++)
+        var brand = await NewBrandAsync("Paged brand");
+        foreach (var name in new[] { "Paged 3", "Paged 1", "Paged 5", "Paged 2", "Paged 4" })
         {
-            await NewModelAsync(brand, $"Paged {i}");
+            await NewModelAsync(brand, name);
         }
 
-        var page = await UseAsync((BrandModelService m) => m.ListAsync(new PageRequest(2, 2), brand));
+        var second = await Models.ListAsync(new PageRequest(2, 2), brand);
+        var byBrand = await Models.ListAsync(new PageRequest(0, 10, "paged BRAND"));
+        var byName = await Models.ListAsync(new PageRequest(0, 10, "paged 4"));
 
-        Assert.That(page.Total, Is.EqualTo(5));
-        Assert.That(page.Items.Select(m => m.Name), Is.EqualTo(new[] { "Paged 2", "Paged 3" }));
-        Assert.That(new PageRequest(-5, int.MaxValue), Has.Property(nameof(PageRequest.Take)).EqualTo(PageRequest.MaxTake).And.Property(nameof(PageRequest.Skip)).EqualTo(0));
+        Assert.That(second.Items.Select(m => m.Name), Is.EqualTo(new[] { "Paged 3", "Paged 4" }));
+        Assert.That(second.Total, Is.EqualTo(5));
+        Assert.That(byBrand.Total, Is.EqualTo(5), "the name of the brand finds its models too");
+        Assert.That(byName.Items.Select(m => (m.Name, m.BrandName, m.IsActive)), Is.EqualTo(new[] { ("Paged 4", "Paged brand", true) }));
+        Assert.That(new PageRequest(-5, 1_000_000), Has.Property(nameof(PageRequest.Take)).EqualTo(200).And.Property(nameof(PageRequest.Skip)).EqualTo(0), "nobody can ask for everything");
     }
 
     [Test]
@@ -57,11 +65,11 @@ public sealed class CatalogueTests(DatabaseProvider provider) : GarageTests(prov
         await NewModelAsync(await NewBrandAsync(), "Combo");
         var brand = await NewBrandAsync();
 
-        var first = await UseAsync((BrandModelService m) => m.CreateAsync(new BrandModelInput { BrandId = brand, Name = "Combo" }));
-        var second = await UseAsync((BrandModelService m) => m.CreateAsync(new BrandModelInput { BrandId = brand, Name = "COMBO" }));
+        var first = await Models.CreateAsync(new BrandModelInput { BrandId = brand, Name = "Combo" });
+        var second = await Models.CreateAsync(new BrandModelInput { BrandId = brand, Name = "COMBO" });
 
         Assert.That(first.Succeeded, Is.True);
-        Assert.That(second.Succeeded, Is.False);
+        Assert.That(second.Errors.Single().Code, Is.EqualTo("already_exists"));
     }
 
     [Test]
@@ -69,25 +77,38 @@ public sealed class CatalogueTests(DatabaseProvider provider) : GarageTests(prov
     {
         var brand = await NewBrandAsync();
         var model = await NewModelAsync(brand);
-        await UseAsync(async (VehicleService v) =>
-            await v.CreateAsync(new VehicleInput { CustomerId = await NewCustomerAsync(), BrandId = brand, BrandModelId = model }));
-
-        var input = (await UseAsync((BrandModelService m) => m.FindAsync(model)))!;
+        var input = (await Models.FindAsync(model))!;
         input.BrandId = await NewBrandAsync();
-        var result = await UseAsync((BrandModelService m) => m.UpdateAsync(model, input));
+        await Service<VehicleService>().CreateAsync(new VehicleInput { CustomerId = await NewCustomerAsync(), BrandId = brand, BrandModelId = model });
 
-        Assert.That(result.Errors.Single().Code, Is.EqualTo("model_in_use"));
+        var refused = await Models.UpdateAsync(model, input);
+        input.BrandId = brand;
+        input.Name = Unique("Renamed");
+        var renamed = await Models.UpdateAsync(model, input);
+
+        Assert.That(refused.Errors.Single().Code, Is.EqualTo("model_in_use"));
+        Assert.That(renamed.Succeeded, Is.True);
+        Assert.That((await Models.FindAsync(model))!.Name, Is.EqualTo(input.Name));
     }
 
     [Test]
-    public async Task Fuel_gearbox_and_drive_types_are_separate_lists()
+    public async Task What_is_deactivated_is_offered_only_where_it_was_already_chosen()
     {
-        var name = Unique("Same");
+        var brand = await NewBrandAsync("Brand without models");
+        var oldBrand = (await Brands.CreateAsync(new BrandInput { Name = "Old brand", IsDeactivated = true })).Value;
+        var oldModel = (await Models.CreateAsync(new BrandModelInput { Name = "Old model", BrandId = brand, IsDeactivated = true })).Value;
+        var oldType = (await FuelTypes.CreateAsync(new VehicleTypeInput { Name = "Old type" })).Value;
+        await FuelTypes.UpdateAsync(oldType, new VehicleTypeInput { Name = "Old type", IsDeactivated = true, Version = 1 });
+        var chart = await Brands.LargestAsync(1000);
 
-        Assert.That((await UseAsync((VehicleTypeService<FuelType> t) => t.CreateAsync(new VehicleTypeInput { Name = name }))).Succeeded, Is.True);
-        Assert.That((await UseAsync((VehicleTypeService<GearboxType> t) => t.CreateAsync(new VehicleTypeInput { Name = name }))).Succeeded, Is.True);
-        Assert.That((await UseAsync((VehicleTypeService<Vehicles.DriveType> t) => t.CreateAsync(new VehicleTypeInput { Name = name }))).Succeeded, Is.True);
-        Assert.That((await UseAsync((VehicleTypeService<FuelType> t) => t.CreateAsync(new VehicleTypeInput { Name = name.ToUpperInvariant() }))).Succeeded, Is.False);
+        Assert.That((await Brands.OptionsAsync()).Select(o => o.Id), Does.Contain(brand).And.Not.Contain(oldBrand));
+        Assert.That((await Brands.OptionsAsync(chosen: oldBrand)).Select(o => o.Id), Does.Contain(brand).And.Contain(oldBrand));
+        Assert.That(await Models.OptionsAsync(brand), Is.Empty);
+        Assert.That((await Models.OptionsAsync(brand, chosen: oldModel)).Select(o => o.Id), Is.EqualTo(new[] { oldModel }));
+        Assert.That((await FuelTypes.OptionsAsync()).Select(o => o.Id), Does.Not.Contain(oldType));
+        Assert.That((await FuelTypes.OptionsAsync(chosen: oldType)).Select(o => o.Id), Does.Contain(oldType));
+        Assert.That(chart, Is.Ordered.Descending.By(nameof(BrandModelCount.ModelCount)));
+        Assert.That(chart, Does.Contain(new BrandModelCount("Brand without models", 0)).And.None.Property(nameof(BrandModelCount.BrandName)).EqualTo("Old brand"));
     }
 
     [Test]
@@ -97,33 +118,23 @@ public sealed class CatalogueTests(DatabaseProvider provider) : GarageTests(prov
         var id = await NewBrandAsync();
 
         var later = Clock.Move(TimeSpan.FromHours(3));
-        await SaveAsync(deactivated: true);
-        var deactivated = await ReadAsync();
+        var deactivated = await ChangeAsync(input => input.IsDeactivated = true);
         Clock.Move(TimeSpan.FromHours(3));
-        await SaveAsync(deactivated: true, name: Unique("Renamed"));
-        var renamed = await ReadAsync();
-        await SaveAsync(deactivated: false);
-        var active = await ReadAsync();
+        var renamed = await ChangeAsync(input => input.Name = Unique("Renamed"));
+        var active = await ChangeAsync(input => input.IsDeactivated = false);
 
-        Assert.Multiple(() =>
-        {
-            Assert.That(deactivated.CreatedAt, Is.EqualTo(created));
-            Assert.That(deactivated.CreatedBy, Is.EqualTo(UserId));
-            Assert.That(deactivated.UpdatedAt, Is.EqualTo(later));
-            Assert.That(deactivated.UpdatedBy, Is.EqualTo(UserId));
-            Assert.That(renamed.DeactivatedAt, Is.EqualTo(later), "a later change is not a second deactivation");
-            Assert.That(active.DeactivatedAt, Is.Null);
-            Assert.That(new[] { deactivated.Version, renamed.Version, active.Version }, Is.EqualTo(new[] { 2, 3, 4 }));
-        });
+        Assert.That((deactivated.CreatedAt, deactivated.CreatedBy), Is.EqualTo((created, UserId)));
+        Assert.That((deactivated.UpdatedAt, deactivated.UpdatedBy), Is.EqualTo((later, UserId)));
+        Assert.That(renamed.DeactivatedAt, Is.EqualTo(later), "a later change is not a second deactivation");
+        Assert.That(active.DeactivatedAt, Is.Null);
+        Assert.That(new[] { deactivated.Version, renamed.Version, active.Version }, Is.EqualTo(new[] { 2, 3, 4 }));
 
-        async Task SaveAsync(bool deactivated, string? name = null)
+        async Task<Brand> ChangeAsync(Action<BrandInput> change)
         {
-            var input = (await UseAsync((BrandService b) => b.FindAsync(id)))!;
-            input.IsDeactivated = deactivated;
-            input.Name = name ?? input.Name;
-            Assert.That((await UseAsync((BrandService b) => b.UpdateAsync(id, input))).Succeeded, Is.True);
+            var input = (await Brands.FindAsync(id))!;
+            change(input);
+            Assert.That((await Brands.UpdateAsync(id, input)).Succeeded, Is.True);
+            return await Service<DbContext>().Set<Brand>().SingleAsync(b => b.Id == id);
         }
-
-        Task<Brand> ReadAsync() => UseAsync((DbContext db) => db.Set<Brand>().AsNoTracking().SingleAsync(b => b.Id == id));
     }
 }

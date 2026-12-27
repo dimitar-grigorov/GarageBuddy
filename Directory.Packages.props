@@ -15,6 +15,8 @@
   </ItemGroup>
 
   <ItemGroup Label="Tests">
+    <PackageVersion Include="AngleSharp" Version="1.11.4" />
+    <PackageVersion Include="GitHubActionsTestLogger" Version="3.0.6" />
     <PackageVersion Include="Microsoft.AspNetCore.TestHost" Version="11.0.1" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageVersion Include="NUnit" Version="5.0.0" />

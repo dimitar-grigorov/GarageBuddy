@@ -1,11 +1,10 @@
 using System.ComponentModel.DataAnnotations;
-
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace GarageBuddy.Vehicles;
 
-/// <summary>One entry of a short list that the garage edits itself. The three lists below differ only in what they are for.</summary>
+/// <summary>One entry of a short list that the garage edits itself: fuels, gearboxes, drives.</summary>
 public abstract class VehicleType : DeactivatableEntity
 {
     public string Name { get; internal set; } = null!;

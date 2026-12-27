@@ -2,7 +2,7 @@ using GarageBuddy.Web.Controllers;
 
 namespace GarageBuddy.Web.Areas.Admin.Controllers;
 
-/// <summary>One page with the details of the garage. There is no list, because a database belongs to one garage.</summary>
+/// <summary>The details of the garage, on one page.</summary>
 [Authorize(Policies.ManageGarage)]
 public sealed class GarageController(GarageService garages) : AdminController
 {

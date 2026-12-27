@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace GarageBuddy.Vehicles;
 
+/// <summary>A vehicle of a customer. Only the customer and the brand have to be known.</summary>
 public sealed class Vehicle : DeactivatableEntity
 {
     internal Vehicle()

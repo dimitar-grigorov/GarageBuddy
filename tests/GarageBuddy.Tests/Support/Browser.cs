@@ -1,18 +1,34 @@
 using System.Net;
-using System.Text.RegularExpressions;
-
+using AngleSharp.Html.Dom;
+using AngleSharp.Html.Parser;
 using Microsoft.AspNetCore.TestHost;
 
 namespace GarageBuddy.Tests;
 
-internal sealed record Page(HttpStatusCode Status, string Html, string? Location, HttpResponseMessage Response)
+/// <summary>What the site answered.</summary>
+internal sealed class Page(HttpResponseMessage response, string html)
 {
+    public HttpStatusCode Status => response.StatusCode;
+
+    /// <summary>Where the browser is sent next, or null when it stays.</summary>
+    public string? Location => response.Headers.Location?.ToString();
+
+    public string Html => html;
+
+    public IHtmlDocument Document { get; } = new HtmlParser().ParseDocument(html);
+
+    /// <summary>What a person reads: without tags and with the real signs.</summary>
+    public string Text => Document.Body!.TextContent;
+
+    /// <summary>What the browser is told to keep, with the conditions for it.</summary>
+    public IReadOnlyList<string> Cookies => response.Headers.TryGetValues("Set-Cookie", out var cookies) ? [.. cookies] : [];
+
     public string? Header(string name) =>
-        Response.Headers.TryGetValues(name, out var values) || Response.Content.Headers.TryGetValues(name, out values) ? string.Join(", ", values) : null;
+        response.Headers.TryGetValues(name, out var values) || response.Content.Headers.TryGetValues(name, out values) ? string.Join(", ", values) : null;
 }
 
-/// <summary>Does what a browser does: keeps cookies and sends back the hidden token of a form. Every one comes from its own address.</summary>
-internal sealed partial class Browser : IDisposable
+/// <summary>Does what a browser does: keeps cookies, sends whole forms and has its own address.</summary>
+internal sealed class Browser : IDisposable
 {
     private static int number;
 
@@ -34,35 +50,49 @@ internal sealed partial class Browser : IDisposable
         client.DefaultRequestHeaders.Add("X-Forwarded-For", visitor);
     }
 
-    public Task<Page> GetAsync(string path) => SendAsync(new HttpRequestMessage(HttpMethod.Get, path));
-
-    /// <summary>Opens the page, fills in the given fields and sends the form.</summary>
-    public async Task<Page> SubmitAsync(string path, object fields, string? from = null)
+    public async Task<Page> SendAsync(HttpRequestMessage request)
     {
-        var token = Token().Match((await GetAsync(from ?? path)).Html);
-        Assert.That(token.Success, Is.True, $"There is no form on {from ?? path}.");
-
-        var values = fields.GetType().GetProperties().Select(p => KeyValuePair.Create(p.Name, p.GetValue(fields)?.ToString()))
-            .Append(new("__RequestVerificationToken", token.Groups[1].Value));
-        return await PostAsync(path, values);
+        var response = await client.SendAsync(request);
+        return new Page(response, await response.Content.ReadAsStringAsync());
     }
+
+    public Task<Page> GetAsync(string path) => SendAsync(new HttpRequestMessage(HttpMethod.Get, path));
 
     public Task<Page> PostAsync(string path, IEnumerable<KeyValuePair<string, string?>> values) =>
         SendAsync(new HttpRequestMessage(HttpMethod.Post, path) { Content = new FormUrlEncodedContent(values!) });
+
+    /// <summary>Opens the page, changes the given fields and sends the whole form, with the hidden fields and the ones left as they were.</summary>
+    /// <param name="path">Where the form goes.</param>
+    /// <param name="changes">The fields and their new values, for example new { Name = "Ivan" }.</param>
+    /// <param name="from">The page with the form, when it is another one.</param>
+    public async Task<Page> SubmitAsync(string path, object changes, string? from = null)
+    {
+        from ??= path;
+        var page = await GetAsync(from);
+
+        // A form without an address of its own goes back to its page. Any other one has to lead where the test sends it.
+        var form = page.Document.Forms.FirstOrDefault(f => (f.GetAttribute("action") ?? from).Split('?')[0] == path.Split('?')[0]);
+        Assert.That(form, Is.Not.Null, $"There is no form to {path} on {from}.");
+
+        var changed = changes.GetType().GetProperties().ToDictionary(p => p.Name, p => p.GetValue(changes)?.ToString());
+        return await PostAsync(path, Filled(form!).Where(field => !changed.ContainsKey(field.Key)).Concat(changed));
+    }
 
     public Task<Page> LogInAsync(string email, string password, string? returnUrl = null) => SubmitAsync(
         "/Account/Login" + (returnUrl is null ? string.Empty : $"?returnUrl={Uri.EscapeDataString(returnUrl)}"), new { Email = email, Password = password });
 
     public void Dispose() => client.Dispose();
 
-    private async Task<Page> SendAsync(HttpRequestMessage request)
-    {
-        var response = await client.SendAsync(request);
-        return new Page(response.StatusCode, await response.Content.ReadAsStringAsync(), response.Headers.Location?.ToString(), response);
-    }
-
-    [GeneratedRegex("name=\"__RequestVerificationToken\" type=\"hidden\" value=\"([^\"]+)\"")]
-    private static partial Regex Token();
+    private static IEnumerable<KeyValuePair<string, string?>> Filled(IHtmlFormElement form) => form.Elements
+        .Select(element => element switch
+        {
+            IHtmlInputElement { Type: "checkbox", IsChecked: false } => default,
+            IHtmlInputElement input => KeyValuePair.Create(input.Name, (string?)input.Value),
+            IHtmlSelectElement select => KeyValuePair.Create(select.Name, select.Value),
+            IHtmlTextAreaElement area => KeyValuePair.Create(area.Name, (string?)area.Value),
+            _ => default,
+        })
+        .Where(field => field.Key is not null)!;
 
     private sealed class Cookies(CookieContainer cookies, HttpMessageHandler server) : DelegatingHandler(server)
     {

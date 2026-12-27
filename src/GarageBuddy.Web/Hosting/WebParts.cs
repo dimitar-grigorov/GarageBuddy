@@ -1,47 +1,47 @@
-using System.Net;
 using System.Reflection;
 using System.Threading.RateLimiting;
 using GarageBuddy.Web.Controllers;
 using Microsoft.AspNetCore.CookiePolicy;
-using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc.Controllers;
-using Microsoft.AspNetCore.RateLimiting;
-using Microsoft.Extensions.Configuration.EnvironmentVariables;
-using Microsoft.Extensions.Configuration.KeyPerFile;
-using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Options;
 
 namespace GarageBuddy.Web;
 
-/// <summary>What the garage and its setup have in common.</summary>
-internal static partial class WebParts
+/// <summary>What the garage and its setup have in common: settings, pages, limits and rules for the browser.</summary>
+internal static class WebParts
 {
-    /// <summary>For pages that check a secret, so that it cannot be guessed by trying.</summary>
+    /// <summary>The limit for pages that check a secret, so that it cannot be guessed by trying.</summary>
     public const string SecretLimit = "secret";
 
-    private const string SecretsFolder = "/run/secrets";
-
-    public static WebApplicationBuilder CreateBuilder(string[] args, bool setup)
+    /// <param name="args">The command line of the program.</param>
+    /// <param name="setup">Only the setup pages, or everything without them.</param>
+    /// <param name="data">The folder with the settings, already read.</param>
+    public static WebApplicationBuilder CreateBuilder(string[] args, bool setup, out DataFolder data)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
         {
             Args = args,
             ApplicationName = typeof(WebParts).Assembly.GetName().Name,
 
-            // Started from another folder, for example by a service or a scheduled task, it still finds its own files.
+            // A service or a scheduled task starts the program from another folder.
             ContentRootPath = Directory.Exists("wwwroot") ? null : AppContext.BaseDirectory,
         });
 
-        var data = new DataFolder(builder.Configuration, builder.Environment);
-        AddSettingsFiles(builder.Configuration, data);
-        builder.WebHost.ConfigureKestrel(kestrel => kestrel.AddServerHeader = false);
-
+        data = new DataFolder(builder.Configuration, builder.Environment);
+        builder.Configuration.AddGarageSettings(data, args);
+        builder.Configuration.CheckSettings();
         builder.Services.AddSingleton(data);
         builder.Services.Configure<SiteSettings>(builder.Configuration.GetSection(SiteSettings.Section));
+
+        // Nobody needs to know which server answers.
+        builder.WebHost.ConfigureKestrel(kestrel => kestrel.AddServerHeader = false);
+
+        // Every form is refused without the hidden token of the page it came from.
         builder.Services
             .AddControllersWithViews(options => options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()))
             .ConfigureApplicationPartManager(parts =>
             {
+                // The garage does not even know the setup pages, and the setup knows no others.
                 parts.FeatureProviders.Remove(parts.FeatureProviders.OfType<ControllerFeatureProvider>().Single());
                 parts.FeatureProviders.Add(new Controllers(setup));
             });
@@ -60,7 +60,7 @@ internal static partial class WebParts
     public static void UseWebParts(this WebApplication app)
     {
         var site = app.Services.GetRequiredService<IOptions<SiteSettings>>().Value;
-        UseTrustedProxies(app, site);
+        app.UseTrustedProxies(site);
         app.UseSecurityHeaders(site);
         app.UseCookiePolicy(new CookiePolicyOptions
         {
@@ -72,81 +72,20 @@ internal static partial class WebParts
         app.UseRequestLocalization("en-GB");
     }
 
-    /// <summary>
-    /// The answer to an unexpected failure. A plain text on purpose: an ordinary page would ask the database who is looking at it,
-    /// and the database may be the very thing that has failed.
-    /// </summary>
+    /// <summary>For an unexpected failure. Not an ordinary page, because that asks the database, which may be what has failed.</summary>
     public static void UsePlainErrorPage(this WebApplication app) => app.UseExceptionHandler(error => error.Run(context =>
     {
         context.Response.ContentType = "text/html; charset=utf-8";
         return context.Response.WriteAsync("""
             <!DOCTYPE html>
             <html lang="en">
-            <head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Error - GarageBuddy</title></head>
+            <head><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><title>Error - GarageBuddy</title></head>
             <body style="font-family: system-ui, sans-serif; margin: 3rem auto; max-width: 30rem; padding: 0 1rem">
             <h1>Something went wrong</h1><p>It is written in the log of the program. Try again in a minute.</p><p><a href="/">Home</a></p>
             </body>
             </html>
             """);
     }));
-
-    // Weaker than the environment and the command line, stronger than the files that come with the program.
-    private static void AddSettingsFiles(ConfigurationManager configuration, DataFolder data)
-    {
-        var environment = configuration.Sources.OfType<EnvironmentVariablesConfigurationSource>().Last(s => string.IsNullOrEmpty(s.Prefix));
-        var place = configuration.Sources.IndexOf(environment);
-
-        var files = new ConfigurationBuilder().AddJsonFile(
-            new PhysicalFileProvider(Path.GetDirectoryName(data.SettingsFile)!), Path.GetFileName(data.SettingsFile), optional: true, reloadOnChange: false);
-        configuration.Sources.Insert(place, files.Sources[0]);
-
-        if (Directory.Exists(SecretsFolder))
-        {
-            configuration.Sources.Insert(place + 1, new KeyPerFileConfigurationSource { FileProvider = new PhysicalFileProvider(SecretsFolder), Optional = true });
-        }
-    }
-
-    private static void UseTrustedProxies(WebApplication app, SiteSettings site)
-    {
-        if (site.TrustedProxies is { Length: > 0 } proxies)
-        {
-            var options = new ForwardedHeadersOptions { ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto };
-            foreach (var proxy in proxies)
-            {
-                if (IPAddress.TryParse(proxy, out var address))
-                {
-                    options.KnownProxies.Add(address);
-                }
-                else if (System.Net.IPNetwork.TryParse(proxy, out var network))
-                {
-                    options.KnownIPNetworks.Add(network);
-                }
-                else
-                {
-                    throw new InvalidOperationException($"\"{proxy}\" in Site:TrustedProxies is neither an address nor a network such as 172.16.0.0/12.");
-                }
-            }
-
-            app.UseForwardedHeaders(options);
-        }
-
-        var told = false;
-        app.Use((context, next) =>
-        {
-            // The header of a trusted proxy has already been read and renamed.
-            var headers = context.Request.Headers;
-            if (!told && headers.ContainsKey(ForwardedHeadersDefaults.XForwardedForHeaderName) && !headers.ContainsKey(ForwardedHeadersDefaults.XOriginalForHeaderName))
-            {
-                told = true;
-                LogUnknownProxy(app.Logger, context.Connection.RemoteIpAddress is { IsIPv4MappedToIPv6: true } mapped ? mapped.MapToIPv4() : context.Connection.RemoteIpAddress);
-            }
-
-            return next(context);
-        });
-    }
-
-    [LoggerMessage(LogLevel.Warning, "A proxy at {Address} is in front of the program, but Site:TrustedProxies does not name it. All visitors look like one and share its limits.")]
-    private static partial void LogUnknownProxy(ILogger logger, IPAddress? address);
 
     private sealed class Controllers(bool setup) : ControllerFeatureProvider
     {

@@ -3,14 +3,14 @@
   "defaultProvider": "jsdelivr",
   "libraries": [
     {
-      "library": "jquery@3.7.0",
+      "library": "jquery@3.7.1",
       "destination": "wwwroot/lib/jquery/",
       "files": [
         "dist/jquery.min.js"
       ]
     },
     {
-      "library": "jquery-validation@1.19.5",
+      "library": "jquery-validation@1.22.1",
       "destination": "wwwroot/lib/jquery-validation/",
       "files": [
         "dist/jquery.validate.min.js"
@@ -89,7 +89,6 @@
         "dist/assets/extensions/perfect-scrollbar/perfect-scrollbar.min.js",
         "dist/assets/extensions/sweetalert2/sweetalert2.all.min.js",
         "dist/assets/static/js/components/dark.js",
-        "dist/assets/static/js/initTheme.js",
         "dist/assets/static/js/pages/horizontal-layout.js"
       ]
     }

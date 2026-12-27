@@ -2,32 +2,46 @@
 @model HomePage
 @{
   ViewData["Title"] = "Home";
+  var garage = Model.Garage;
 }
 <div class="text-center">
   <h1 class="display-4">Welcome to GarageBuddy!</h1>
   @if (Model.Brands.Count > 0)
   {
     <div class="card">
-      <div class="card-header"><h4>Registered brands and models</h4></div>
+      <div class="card-header"><h2 class="h4">Registered brands and models</h2></div>
       <div class="card-body">
         <div id="brandChart" data-names="@JsonSerializer.Serialize(Model.Brands.Select(b => b.BrandName))" data-counts="@JsonSerializer.Serialize(Model.Brands.Select(b => b.ModelCount))"></div>
       </div>
     </div>
   }
-  @if (Model.Coordinates is not null)
-  {
-    <div class="card mt-4">
-      <div class="card-header"><h4>Where to find us</h4></div>
-      <div class="card-body">
-        <div class="map map-large" data-coordinates="@Model.Coordinates"></div>
-      </div>
+  <div class="card mt-4">
+    <div class="card-header"><h2 class="h4">Where to find us</h2></div>
+    <div class="card-body">
+      <p class="h5">@garage.Name</p>
+      @if (garage.Address is not null)
+      {
+        <p class="mb-1">@garage.Address</p>
+      }
+      @if (garage.Phone is not null)
+      {
+        <p class="mb-1">Phone: <a href="tel:@garage.Phone">@garage.Phone</a></p>
+      }
+      @if (garage.WorkingHours is not null)
+      {
+        <p class="mb-1">Working hours: @garage.WorkingHours</p>
+      }
+      @if (garage.Coordinates is not null)
+      {
+        <div class="map map-large mt-3" data-coordinates="@garage.Coordinates"></div>
+      }
     </div>
-  }
+  </div>
 </div>
 @section Scripts {
   <script src="~/themes/mazer/dist/assets/extensions/apexcharts/apexcharts.min.js"></script>
   <script src="~/js/brandChart.js"></script>
-  @if (Model.Coordinates is not null)
+  @if (garage.Coordinates is not null)
   {
     <partial name="_MapScripts" />
   }

@@ -1,5 +1,4 @@
 using System.Text.Encodings.Web;
-
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
@@ -8,16 +7,21 @@ namespace GarageBuddy.Web;
 
 public sealed record ResetLink(string Email, string Url);
 
-/// <summary>Makes the link for a new password and sends it in the background, so that the page answers equally fast for an unknown address.</summary>
+/// <summary>Sends the link for a new password in the background, so an unknown address is answered equally fast.</summary>
 public sealed partial class PasswordResetMail(
     IServiceScopeFactory scopes, IMailSender mails, IMemoryCache cache, IOptions<SiteSettings> site, ILogger<PasswordResetMail> logger)
 {
     // Otherwise anyone could fill the mail box of someone whose address they know.
     private static readonly TimeSpan BetweenMails = TimeSpan.FromMinutes(5);
 
-    private readonly string? address = site.Value.PublicUrl.Clean()?.TrimEnd('/');
+    private readonly Lock oneByOne = new();
+
+    private readonly string? address = site.Value.PublicUrl.TrimToNull()?.TrimEnd('/');
 
     public bool IsPossible => address is not null && mails.IsConfigured;
+
+    /// <summary>False when nobody has said where the garage is. Then a link has no beginning.</summary>
+    public bool HasAddress => address is not null;
 
     /// <summary>Null when there is no such active account.</summary>
     public async Task<ResetLink?> CreateLinkAsync(string email)
@@ -33,19 +37,18 @@ public sealed partial class PasswordResetMail(
     {
         try
         {
-            if (await CreateLinkAsync(email) is not { } link || cache.TryGetValue(Key(link), out _))
+            if (await CreateLinkAsync(email) is not { } link || !MayBeSent(link))
             {
                 return;
             }
 
-            cache.Set(Key(link), true, BetweenMails);
             var text = $"""
                 <p>Someone, hopefully you, asked for a new password for {HtmlEncoder.Default.Encode(address!)}.</p>
                 <p><a href="{HtmlEncoder.Default.Encode(link.Url)}">Choose a new password</a></p>
-                <p>The link works for two hours. If it was not you, simply ignore this mail.</p>
+                <p>The link works for {AccessLimits.ResetLinkHours} hours. If it was not you, simply ignore this mail.</p>
                 """;
 
-            // To the address of the account and never to the typed one: two addresses that look equal to a database can be two mail boxes.
+            // Never to the typed address: two that look equal to a database can be two mail boxes.
             try
             {
                 await mails.SendAsync(new MailMessage(link.Email, "New password for GarageBuddy", text));
@@ -62,6 +65,21 @@ public sealed partial class PasswordResetMail(
             LogFailed(logger, exception);
         }
     });
+
+    // Of two quick requests only the first one sends a mail.
+    private bool MayBeSent(ResetLink link)
+    {
+        lock (oneByOne)
+        {
+            if (cache.TryGetValue(Key(link), out _))
+            {
+                return false;
+            }
+
+            cache.Set(Key(link), true, BetweenMails);
+            return true;
+        }
+    }
 
     private static (Type Owner, string Email) Key(ResetLink link) => (typeof(PasswordResetMail), link.Email);
 

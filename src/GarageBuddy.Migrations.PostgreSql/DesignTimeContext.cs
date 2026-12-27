@@ -1,5 +1,4 @@
 using GarageBuddy.Infrastructure;
-
 using Microsoft.EntityFrameworkCore.Design;
 
 namespace GarageBuddy.Migrations.PostgreSql;
@@ -8,5 +7,5 @@ namespace GarageBuddy.Migrations.PostgreSql;
 internal sealed class DesignTimeContext : IDesignTimeDbContextFactory<GarageDbContext>
 {
     public GarageDbContext CreateDbContext(string[] args) =>
-        DatabaseOptions.CreateContext(DatabaseProvider.PostgreSql, "Host=localhost");
+        GarageDatabase.CreateContext(DatabaseProvider.PostgreSql, "Host=localhost");
 }

@@ -35,7 +35,7 @@ public sealed class AdministratorSetup(RoleManager<Role> roles, UserManager<User
         return Result.Success;
     }
 
-    /// <summary>Works only while there is no administrator, so the setup cannot be used later to take over a garage.</summary>
+    /// <summary>Works only while there is no administrator, so nobody can take over a garage later.</summary>
     public async Task<Result<Guid>> CreateFirstAsync(string email, string password, CancellationToken cancellation = default) =>
         await users.AnyAdministratorAsync(cancellation)
             ? new Error("already_set_up", "This garage already has an administrator.")

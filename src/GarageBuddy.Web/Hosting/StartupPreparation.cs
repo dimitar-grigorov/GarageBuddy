@@ -1,5 +1,4 @@
 using System.Diagnostics;
-
 using Microsoft.Extensions.Options;
 
 namespace GarageBuddy.Web;
@@ -11,13 +10,11 @@ internal enum StartState
     Failed,
 }
 
-/// <summary>Finds out whether the garage can open: is there a database, is it up to date, is there an administrator.</summary>
-internal static partial class StartCheck
+/// <summary>Everything before the garage opens: waits for the database, brings it up to date, and looks whether there is an administrator.</summary>
+internal static partial class StartupPreparation
 {
     public static readonly TimeSpan UsualPatience = TimeSpan.FromSeconds(60);
 
-    /// <param name="services">The services of the garage.</param>
-    /// <param name="patience">How long to wait for a database that does not answer.</param>
     public static async Task<StartState> RunAsync(IServiceProvider services, TimeSpan patience)
     {
         var logger = services.GetRequiredService<ILoggerFactory>().CreateLogger("GarageBuddy.Start");
@@ -27,7 +24,7 @@ internal static partial class StartCheck
             return StartState.NeedsSetup;
         }
 
-        // Whatever is wrong with the database, it never leads to the setup: a stranger could then set up the garage again.
+        // Never on to the setup, where a stranger could take over the garage.
         var database = await WaitForDatabaseAsync(settings, patience, logger);
         if ((database.Succeeded ? DatabaseCheck.WhyNot(database.Value) : database.Errors[0].Message) is { } reason)
         {
@@ -46,7 +43,8 @@ internal static partial class StartCheck
         }
     }
 
-    private static async Task<StartState> PrepareAsync(IServiceProvider services, DatabaseSettings settings, DatabaseState state, ILogger logger)
+    private static async Task<StartState> PrepareAsync(
+        IServiceProvider services, DatabaseSettings settings, DatabaseState state, ILogger logger)
     {
         await using var scope = services.CreateAsyncScope();
         var installer = scope.ServiceProvider.GetRequiredService<GarageInstaller>();

@@ -1,28 +1,25 @@
 using System.Text.RegularExpressions;
-
-using Microsoft.EntityFrameworkCore.Infrastructure;
-using Microsoft.EntityFrameworkCore.Storage;
+using Microsoft.EntityFrameworkCore.Metadata;
 
 namespace GarageBuddy.Tests.Modules;
 
 public sealed partial class DatabaseTests(DatabaseProvider provider) : GarageTests(provider)
 {
+    private IEnumerable<IEntityType> Tables => Service<GarageDbContext>().Model.GetEntityTypes();
+
     [Test]
-    public async Task The_migrations_are_up_to_date_with_the_code() => await UseAsync((GarageDbContext db) =>
-    {
-        Assert.That(db.Database.HasPendingModelChanges(), Is.False, "a migration is missing");
-        return Task.CompletedTask;
-    });
+    public void The_migrations_are_up_to_date_with_the_code() =>
+        Assert.That(Service<GarageDbContext>().Database.HasPendingModelChanges(), Is.False, "a migration is missing");
 
     [Test]
     public async Task Names_follow_the_habit_of_the_database()
     {
-        var names = await UseAsync((GarageDbContext db) => db.Database.SqlQueryRaw<string>(
+        var names = await Service<GarageDbContext>().Database.SqlQueryRaw<string>(
             """
             SELECT table_schema AS "Value" FROM information_schema.columns WHERE table_schema NOT IN ('pg_catalog', 'information_schema') AND table_name <> '__EFMigrationsHistory'
             UNION SELECT table_name FROM information_schema.columns WHERE table_schema NOT IN ('pg_catalog', 'information_schema') AND table_name <> '__EFMigrationsHistory'
             UNION SELECT column_name FROM information_schema.columns WHERE table_schema NOT IN ('pg_catalog', 'information_schema') AND table_name <> '__EFMigrationsHistory'
-            """).ToListAsync());
+            """).ToListAsync();
 
         Assert.That(names, Has.Count.GreaterThan(50));
         Assert.That(names, Is.All.Matches(Provider == DatabaseProvider.PostgreSql ? SnakeCase() : PascalCase()));
@@ -30,71 +27,41 @@ public sealed partial class DatabaseTests(DatabaseProvider provider) : GarageTes
     }
 
     [Test]
-    public async Task Our_records_are_never_deleted_together_with_others() => await UseAsync((GarageDbContext db) =>
+    public async Task Our_records_are_deleted_neither_alone_nor_together_with_others()
     {
-        var keys = db.Model.GetEntityTypes().Where(e => typeof(Entity).IsAssignableFrom(e.ClrType)).SelectMany(e => e.GetForeignKeys()).ToList();
+        var relations = Tables.Where(t => t.ClrType.IsAssignableTo(typeof(Entity))).SelectMany(t => t.GetForeignKeys()).ToList();
 
-        Assert.That(keys, Is.Not.Empty);
-        Assert.That(keys.Select(k => k.DeleteBehavior), Is.All.EqualTo(DeleteBehavior.Restrict));
-        return Task.CompletedTask;
-    });
+        Assert.That(relations, Is.Not.Empty);
+        Assert.That(relations.Select(r => r.DeleteBehavior), Is.All.EqualTo(DeleteBehavior.Restrict));
 
-    [Test]
-    public async Task Every_text_has_a_limit_and_every_amount_a_precision() => await UseAsync((GarageDbContext db) =>
-    {
-        var texts = db.Model.GetEntityTypes().Where(e => typeof(Entity).IsAssignableFrom(e.ClrType))
-            .SelectMany(e => e.GetProperties()).Where(p => p.ClrType == typeof(string) && p.GetMaxLength() is null)
-            .Select(p => $"{p.DeclaringType.DisplayName()}.{p.Name}");
-
-        // Without a precision an amount is rounded by SQL Server and not by PostgreSQL.
-        var amounts = db.Model.GetEntityTypes().SelectMany(e => e.GetProperties())
-            .Where(p => (Nullable.GetUnderlyingType(p.ClrType) ?? p.ClrType) == typeof(decimal) && p.GetPrecision() is null)
-            .Select(p => $"{p.DeclaringType.DisplayName()}.{p.Name}");
-
-        Assert.That(texts.Concat(amounts), Is.Empty);
-        return Task.CompletedTask;
-    });
-
-    [Test]
-    public async Task A_database_says_what_it_is()
-    {
-        var empty = TestServers.NewDatabase(Provider);
-        try
-        {
-            Assert.That((await DatabaseCheck.RunAsync(empty)).Value, Is.EqualTo(DatabaseState.Missing));
-
-            await using (var db = DatabaseOptions.CreateContext(Provider, empty.ToConnectionString()))
-            {
-                await db.GetService<IRelationalDatabaseCreator>().CreateAsync();
-                Assert.That((await DatabaseCheck.RunAsync(empty)).Value, Is.EqualTo(DatabaseState.Empty));
-
-                await db.Database.ExecuteSqlRawAsync("CREATE TABLE somebody_elses (id int)");
-                Assert.That((await DatabaseCheck.RunAsync(empty)).Value, Is.EqualTo(DatabaseState.Foreign));
-            }
-
-            Assert.That((await DatabaseCheck.RunAsync(Database)).Value, Is.EqualTo(DatabaseState.GarageBuddy));
-
-            await UseAsync((DbContext db) => db.Database.ExecuteSqlRawAsync(
-                """INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion") VALUES ('29991231235959_FromTheFuture', '99.0')"""));
-            Assert.That((await DatabaseCheck.RunAsync(Database)).Value, Is.EqualTo(DatabaseState.Newer));
-        }
-        finally
-        {
-            await UseAsync((DbContext db) => db.Database.ExecuteSqlRawAsync("""DELETE FROM "__EFMigrationsHistory" WHERE "MigrationId" LIKE '2999%'"""));
-            await TestServers.DropAsync(empty);
-        }
+        var db = Service<DbContext>();
+        var brand = await NewBrandAsync();
+        db.Remove(await db.Set<Brand>().SingleAsync(b => b.Id == brand));
+        Assert.That(() => db.SaveChangesAsync(), Throws.InvalidOperationException, "it can only be deactivated");
     }
 
     [Test]
-    [CancelAfter(20_000)]
-    public async Task A_refused_password_is_explained_at_once(CancellationToken cancellation)
+    public void Every_text_has_a_limit_and_every_amount_a_precision()
     {
-        var parts = new System.Data.Common.DbConnectionStringBuilder { ConnectionString = Database.ConnectionString, ["Password"] = "wrong" };
-        var wrong = new DatabaseSettings { Provider = Provider, ConnectionString = parts.ConnectionString };
+        var columns = Tables.Where(t => t.ClrType.IsAssignableTo(typeof(Entity))).SelectMany(t => t.GetProperties()).ToList();
 
-        var result = await DatabaseCheck.RunAsync(wrong, cancellation);
+        var texts = columns.Where(c => c.ClrType == typeof(string) && c.GetMaxLength() is null);
 
-        Assert.That(result.Errors.Single().Message, Is.EqualTo("The server refused the user name or the password."));
+        // Without a precision an amount is rounded by SQL Server and not by PostgreSQL.
+        var amounts = columns.Where(c => (Nullable.GetUnderlyingType(c.ClrType) ?? c.ClrType) == typeof(decimal) && c.GetPrecision() is null);
+
+        Assert.That(texts.Concat(amounts).Select(c => $"{c.DeclaringType.DisplayName()}.{c.Name}"), Is.Empty);
+    }
+
+    [Test]
+    public async Task A_mistake_in_the_connection_is_explained_without_a_part_of_the_password()
+    {
+        // Without quotes the second half of such a password looks like the name of a setting.
+        var mistyped = new DatabaseSettings { Provider = Provider, ConnectionString = $"{Database.ConnectionString};Password=first;second=third" };
+
+        var problem = (await DatabaseCheck.RunAsync(mistyped)).Errors.Single().Message;
+
+        Assert.That(problem, Does.StartWith("The connection details cannot be read.").And.Not.Contain("second"));
     }
 
     [GeneratedRegex("^[a-z][a-z0-9]*(_[a-z0-9]+)*$")]

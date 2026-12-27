@@ -5,6 +5,7 @@ namespace GarageBuddy.Vehicles;
 public sealed record CustomerListItem(
     Guid Id, string Name, string? Address, string? Email, string? Phone, string? CompanyName, string? ImageUrl, string? Description, string? UserName, bool IsActive);
 
+/// <summary>The customers of the garage.</summary>
 public sealed class CustomerService(DbContext db, TimeProvider clock)
 {
     private DbSet<Customer> Customers => db.Set<Customer>();
@@ -75,7 +76,7 @@ public sealed class CustomerService(DbContext db, TimeProvider clock)
         }
 
         Apply(input, customer);
-        return await db.SaveChangesAsync(customer, input.Version, cancellation);
+        return await db.SaveIfUnchangedAsync(customer, input.Version, cancellation);
     }
 
     private async Task<IReadOnlyList<Error>> CheckAsync(CustomerInput input, CancellationToken cancellation)
@@ -89,12 +90,12 @@ public sealed class CustomerService(DbContext db, TimeProvider clock)
     private void Apply(CustomerInput input, Customer customer)
     {
         customer.Name = input.Name.Trim();
-        customer.Address = input.Address.Clean();
-        customer.Email = input.Email.Clean();
-        customer.Phone = input.Phone.Clean();
-        customer.CompanyName = input.CompanyName.Clean();
-        customer.ImageUrl = input.ImageUrl.Clean();
-        customer.Description = input.Description.Clean();
+        customer.Address = input.Address.TrimToNull();
+        customer.Email = input.Email.TrimToNull();
+        customer.Phone = input.Phone.TrimToNull();
+        customer.CompanyName = input.CompanyName.TrimToNull();
+        customer.ImageUrl = input.ImageUrl.TrimToNull();
+        customer.Description = input.Description.TrimToNull();
         customer.UserId = input.UserId;
         customer.SetActive(!input.IsDeactivated, clock);
     }

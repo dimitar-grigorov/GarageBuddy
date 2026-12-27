@@ -1,5 +1,4 @@
 using System.ComponentModel.DataAnnotations;
-
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -24,7 +23,7 @@ public sealed class BrandModelInput : DeactivatableInput
 
     [Required]
     [StringLength(NameLength)]
-    [Display(Name = "Model Name")]
+    [Display(Name = "Model name")]
     public string Name { get; set; } = string.Empty;
 
     [Required]

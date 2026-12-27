@@ -12,6 +12,7 @@ public sealed record Error(string Code, string Message, string? Field = null)
         new("changed_meanwhile", "Someone else changed this record in the meantime. Open it again and repeat your change.");
 }
 
+/// <summary>How a piece of work ended: done, or refused with reasons for the person who asked.</summary>
 public class Result
 {
     protected Result(IReadOnlyList<Error> errors) => Errors = errors;

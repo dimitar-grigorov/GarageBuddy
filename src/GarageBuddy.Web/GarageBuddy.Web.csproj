@@ -1,11 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
-    <UserSecretsId>aspnet-GarageBuddy-BBB373B5-EF3F-4DBB-B8AA-7152CEC275BF</UserSecretsId>
     <!-- The usual way to free memory on a server takes about 40 MB more here and is not faster. -->
     <ServerGarbageCollection>false</ServerGarbageCollection>
     <!-- The settings of the garage on which the program is developed are not a part of the program. -->
     <DefaultItemExcludes>$(DefaultItemExcludes);data/**</DefaultItemExcludes>
+    <!-- "dotnet watch" starts the program again without asking, when a change cannot be put in the running one. -->
+    <HotReloadAutoRestart>true</HotReloadAutoRestart>
   </PropertyGroup>
 
   <ItemGroup>

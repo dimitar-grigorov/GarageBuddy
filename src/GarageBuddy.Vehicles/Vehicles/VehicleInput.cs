@@ -24,29 +24,29 @@ public sealed class VehicleInput : DeactivatableInput, IValidatableObject
     public string? VehicleIdentificationNumber { get; set; }
 
     [StringLength(RegistrationNumberLength, MinimumLength = 3)]
-    [Display(Name = "Registration Number")]
+    [Display(Name = "Registration number")]
     public string? RegistrationNumber { get; set; }
 
     [DataType(DataType.Date)]
     [DisplayFormat(DataFormatString = "{0:yyyy-MM-dd}", ApplyFormatInEditMode = true)]
-    [Display(Name = "Date of Manufacture")]
+    [Display(Name = "Date of manufacture")]
     public DateOnly? DateOfManufacture { get; set; }
 
-    [Display(Name = "Fuel Type")]
+    [Display(Name = "Fuel type")]
     public Guid? FuelTypeId { get; set; }
 
-    [Display(Name = "Gearbox Type")]
+    [Display(Name = "Gearbox type")]
     public Guid? GearboxTypeId { get; set; }
 
-    [Display(Name = "Drive Type")]
+    [Display(Name = "Drive type")]
     public Guid? DriveTypeId { get; set; }
 
     [Range(1, 100_000)]
-    [Display(Name = "Engine Capacity")]
+    [Display(Name = "Engine capacity (cm³)")]
     public int? EngineCapacity { get; set; }
 
     [Range(1, 10_000)]
-    [Display(Name = "Engine Horse Power")]
+    [Display(Name = "Engine power (hp)")]
     public int? EngineHorsePower { get; set; }
 
     [StringLength(DescriptionLength)]

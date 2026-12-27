@@ -9,7 +9,7 @@ internal static class GarageApp
 {
     public static WebApplication Build(string[] args, Action<WebApplicationBuilder>? change = null)
     {
-        var builder = WebParts.CreateBuilder(args, setup: false);
+        var builder = WebParts.CreateBuilder(args, setup: false, out var data);
         change?.Invoke(builder);
 
         var services = builder.Services;
@@ -19,10 +19,9 @@ internal static class GarageApp
         services.Configure<SetupSettings>(builder.Configuration.GetSection(SetupSettings.Section));
         services.AddSingleton<PasswordResetMail>();
 
-        // Browsers do not tell apart two garages on one computer with different ports, so each has its own name for cookies and their signature.
-        var database = builder.Configuration.GetSection(DatabaseSettings.Section).Get<DatabaseSettings>();
-        var name = $"GarageBuddy-{(database is { IsConfigured: true } ? database.Fingerprint : "new")}";
-        AddKeys(services, new DataFolder(builder.Configuration, builder.Environment), name);
+        // For a browser two garages on one computer are one site, so each names and signs its cookies differently.
+        var name = $"GarageBuddy-{data.GarageId}";
+        AddKeys(services, data.Keys, name);
 
         // Every page is closed unless it says otherwise.
         services.AddAuthorizationBuilder().SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
@@ -53,18 +52,19 @@ internal static class GarageApp
         app.UseAuthentication();
         app.UseAuthorization();
 
-        app.MapStaticAssets().AllowAnonymous();
-        app.MapGet("/health/live", () => "ok").AllowAnonymous();
+        // These do not wait for the login, which reads the database.
+        app.MapStaticAssets().ShortCircuit();
+        app.MapGet("/health/live", () => "ok").ShortCircuit();
         app.MapGet("/health/ready", async (GarageDbContext db, CancellationToken cancellation) =>
-            await db.Database.CanConnectAsync(cancellation) ? Results.Ok("ok") : Results.StatusCode(StatusCodes.Status503ServiceUnavailable)).AllowAnonymous();
+            await db.Database.CanConnectAsync(cancellation) ? Results.Ok("ok") : Results.Text("The database does not answer.", statusCode: StatusCodes.Status503ServiceUnavailable)).ShortCircuit();
         app.MapControllerRoute("area", "{area:exists}/{controller=Vehicle}/{action=Index}/{id?}").WithStaticAssets();
         app.MapControllerRoute("default", "{controller=Home}/{action=Index}/{id?}").WithStaticAssets();
         return app;
     }
 
-    private static void AddKeys(IServiceCollection services, DataFolder data, string name)
+    private static void AddKeys(IServiceCollection services, DirectoryInfo folder, string name)
     {
-        var keys = services.AddDataProtection().SetApplicationName(name).PersistKeysToFileSystem(data.Keys);
+        var keys = services.AddDataProtection().SetApplicationName(name).PersistKeysToFileSystem(folder);
         if (OperatingSystem.IsWindows())
         {
             keys.ProtectKeysWithDpapi();

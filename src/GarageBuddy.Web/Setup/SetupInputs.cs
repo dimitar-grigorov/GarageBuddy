@@ -16,7 +16,7 @@ public sealed class SetupDatabaseInput
     public int? Port { get; set; }
 
     [Required]
-    [StringLength(60)]
+    [StringLength(DatabaseSettings.MaxNameLength)]
     [RegularExpression("[A-Za-z_][A-Za-z0-9_]*", ErrorMessage = "Only letters, digits and underscores.")]
     [Display(Name = "Database name")]
     public string Name { get; set; } = "garagebuddy";
@@ -27,7 +27,7 @@ public sealed class SetupDatabaseInput
     [DataType(DataType.Password)]
     public string? Password { get; set; }
 
-    [Display(Name = "Only for SQL Server: trust its certificate even if nobody has signed it")]
+    [Display(Name = "Only for SQL Server: trust its self-signed certificate")]
     public bool TrustServerCertificate { get; set; }
 
     public DatabaseSettings ToSettings() => new()
@@ -51,12 +51,11 @@ public sealed class SetupGarageInput : InstallationInput
     public string PasswordAgain { get; set; } = string.Empty;
 
     [Required]
-    // Not the ready-made rule for addresses: in the browser it refuses http://localhost.
-    [RegularExpression(@"https?://[^\s/?#]+/?", ErrorMessage = "An address such as http://localhost:8080 or https://garage.example.com.")]
+    [RegularExpression(SiteSettings.UrlRule, ErrorMessage = SiteSettings.UrlExample)]
     [Display(Name = "Address of this site")]
     public string PublicUrl { get; set; } = string.Empty;
 }
 
 /// <param name="Url">Where the garage is from now on.</param>
-/// <param name="IsHere">False when that is not the address in the browser now, for example because a proxy with https stands in front.</param>
+/// <param name="IsHere">False when the browser is at another address now, for example past a proxy with https.</param>
 public sealed record SetupDone(string Url, bool IsHere);

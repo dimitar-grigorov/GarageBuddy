@@ -10,7 +10,7 @@
     <div class="col-md-4"><div class="form-group"><label asp-for="Provider"></label></div></div>
     <div class="col-md-8">
       <div class="form-group">
-        <select asp-for="Provider" class="form-control">
+        <select asp-for="Provider" class="form-select">
           <option value="@DatabaseProvider.PostgreSql">PostgreSQL 18 or newer</option>
           <option value="@DatabaseProvider.SqlServer">Microsoft SQL Server</option>
         </select>

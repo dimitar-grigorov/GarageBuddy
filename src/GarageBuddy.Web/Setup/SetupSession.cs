@@ -1,13 +1,10 @@
 using System.Security.Cryptography;
 using System.Text;
-
 using Microsoft.Extensions.Options;
 
 namespace GarageBuddy.Web;
 
-/// <summary>
-/// What the setup knows so far. It lives only in memory, so no password is written anywhere before the end.
-/// </summary>
+/// <summary>What the setup knows so far. Only in memory, so no password is written before the end.</summary>
 public sealed class SetupSession(IOptions<SetupSettings> settings)
 {
     public const int CodeLength = 12;
@@ -19,9 +16,9 @@ public sealed class SetupSession(IOptions<SetupSettings> settings)
 
     public string Code { get; } = Plain(settings.Value.Code) is { Length: >= CodeLength } given ? given : RandomNumberGenerator.GetString(Alphabet, CodeLength);
 
-    public bool GivenCodeIsWeak { get; } = settings.Value.Code.Clean() is not null && Plain(settings.Value.Code).Length < CodeLength;
+    public bool GivenCodeIsWeak { get; } = settings.Value.Code.TrimToNull() is not null && Plain(settings.Value.Code).Length < CodeLength;
 
-    /// <summary>The database entered in the browser. Null while it is not entered or when it was given from outside.</summary>
+    /// <summary>The database entered in the browser. Null before that, or when it was given from outside.</summary>
     public DatabaseSettings? Database { get; set; }
 
     /// <summary>Where the ready garage will be. Known only when the setup is completed.</summary>

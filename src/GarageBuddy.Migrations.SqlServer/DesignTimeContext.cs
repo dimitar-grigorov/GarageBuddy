@@ -1,5 +1,4 @@
 using GarageBuddy.Infrastructure;
-
 using Microsoft.EntityFrameworkCore.Design;
 
 namespace GarageBuddy.Migrations.SqlServer;
@@ -8,5 +7,5 @@ namespace GarageBuddy.Migrations.SqlServer;
 internal sealed class DesignTimeContext : IDesignTimeDbContextFactory<GarageDbContext>
 {
     public GarageDbContext CreateDbContext(string[] args) =>
-        DatabaseOptions.CreateContext(DatabaseProvider.SqlServer, "Server=localhost");
+        GarageDatabase.CreateContext(DatabaseProvider.SqlServer, "Server=localhost");
 }

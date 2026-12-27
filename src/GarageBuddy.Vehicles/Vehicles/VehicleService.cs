@@ -13,6 +13,7 @@ public sealed record VehicleListItem(
     string? Description,
     bool IsActive);
 
+/// <summary>The vehicles of the customers.</summary>
 public sealed class VehicleService(DbContext db, TimeProvider clock)
 {
     private DbSet<Vehicle> Vehicles => db.Set<Vehicle>();
@@ -79,7 +80,7 @@ public sealed class VehicleService(DbContext db, TimeProvider clock)
         }
 
         Apply(input, vehicle);
-        return await db.SaveChangesAsync(vehicle, input.Version, cancellation);
+        return await db.SaveIfUnchangedAsync(vehicle, input.Version, cancellation);
     }
 
     private async Task<IReadOnlyList<Error>> CheckAsync(VehicleInput input, CancellationToken cancellation)
@@ -126,15 +127,15 @@ public sealed class VehicleService(DbContext db, TimeProvider clock)
         vehicle.CustomerId = input.CustomerId!.Value;
         vehicle.BrandId = input.BrandId!.Value;
         vehicle.BrandModelId = input.BrandModelId;
-        vehicle.VehicleIdentificationNumber = input.VehicleIdentificationNumber.Clean();
-        vehicle.RegistrationNumber = input.RegistrationNumber.Clean();
+        vehicle.VehicleIdentificationNumber = input.VehicleIdentificationNumber.TrimToNull();
+        vehicle.RegistrationNumber = input.RegistrationNumber.TrimToNull();
         vehicle.DateOfManufacture = input.DateOfManufacture;
         vehicle.FuelTypeId = input.FuelTypeId;
         vehicle.GearboxTypeId = input.GearboxTypeId;
         vehicle.DriveTypeId = input.DriveTypeId;
         vehicle.EngineCapacity = input.EngineCapacity;
         vehicle.EngineHorsePower = input.EngineHorsePower;
-        vehicle.Description = input.Description.Clean();
+        vehicle.Description = input.Description.TrimToNull();
         vehicle.SetActive(!input.IsDeactivated, clock);
     }
 }

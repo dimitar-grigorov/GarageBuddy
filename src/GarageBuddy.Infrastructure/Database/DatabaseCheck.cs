@@ -1,8 +1,8 @@
 using System.Net.Sockets;
-
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
-
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Storage;
 using Npgsql;
 
 namespace GarageBuddy.Infrastructure;
@@ -30,10 +30,10 @@ public static class DatabaseCheck
     {
         try
         {
-            await using var db = DatabaseOptions.CreateContext(settings.Provider, OnlyOnce(settings));
+            await using var db = GarageDatabase.CreateContext(settings.Provider, OnlyOnce(settings));
             try
             {
-                // Not the ready-made question whether the database exists: it repeats a wrong password for a whole minute.
+                // The ready-made check for a missing database repeats a wrong password for a whole minute.
                 await db.Database.OpenConnectionAsync(cancellation);
             }
             catch (Exception exception) when (IsMissing(exception))
@@ -53,10 +53,7 @@ public static class DatabaseCheck
                 return applied.TrueForAll(ours.Contains) ? DatabaseState.GarageBuddy : DatabaseState.Newer;
             }
 
-            var tables = await db.Database.SqlQueryRaw<int>(settings.Provider == DatabaseProvider.PostgreSql
-                ? """SELECT count(*)::int AS "Value" FROM pg_tables WHERE schemaname NOT IN ('pg_catalog', 'information_schema')"""
-                : "SELECT count(*) AS [Value] FROM sys.tables WHERE is_ms_shipped = 0").SingleAsync(cancellation);
-            return tables == 0 ? DatabaseState.Empty : DatabaseState.Foreign;
+            return await db.GetService<IRelationalDatabaseCreator>().HasTablesAsync(cancellation) ? DatabaseState.Foreign : DatabaseState.Empty;
         }
         catch (Exception exception) when (Describe(exception) is { } problem)
         {
@@ -81,23 +78,35 @@ public static class DatabaseCheck
         PostgresException { SqlState: PostgresErrorCodes.CannotConnectNow } => "The server is still starting. Try again in a few seconds.",
         PostgresException problem => $"The server answered: {problem.MessageText}",
         SqlException { Number: 18456 } => "The server refused the user name or the password.",
+
+        // 262: it may not create one. 4060: it may not open this one. 1801: it is there, but this user does not see it.
         SqlException { Number: 262 or 1801 or 4060 } => "This user is not allowed to open or create the database.",
+
+        // The codes of Windows for an unknown issuer and for a certificate made for another name.
         SqlException { Number: -2146893019 or -2146893022 } =>
-            "The server uses a certificate that nobody has signed. Mark that you trust it only if the server is yours.",
+            "The certificate of the server is self-signed or made for another name. Mark that you trust it only if the server is yours.",
         SqlException { Number: > 0, Class: < 20 } problem => $"The server answered: {problem.Message}",
-        SqlException or NpgsqlException or SocketException or TimeoutException =>
-            "The server does not answer. Check the address and the port, and whether it accepts connections from this machine.",
-        ArgumentException => "The connection details are not complete.",
+
+        // The exception inside this one says only "Success" on Linux.
+        SqlException problem => NoConnection(problem.Message),
+        NpgsqlException or SocketException or TimeoutException => NoConnection(exception.GetBaseException().Message),
+
+        // Without the reason, because the "unknown name" in it can be a part of a password with ; inside.
+        ArgumentException or FormatException or OverflowException =>
+            "The connection details cannot be read. Something is missing or mistyped, or a password with ; in it is not in quotes.",
         InvalidOperationException { InnerException: { } inner } => Describe(inner),
         _ => null,
     };
+
+    private static string NoConnection(string reason) =>
+        $"There is no connection to the server. Check the address, the port and whether it accepts connections from this machine. The reason: {reason}";
 
     private static bool IsMissing(Exception exception) =>
         exception is PostgresException { SqlState: PostgresErrorCodes.InvalidCatalogName } or SqlException { Number: 4060 }
         || (exception is InvalidOperationException { InnerException: { } inner } && IsMissing(inner));
 
     // The answer of this very moment: no repeating by the client and no remembered failure from the connection pool.
-    private static string OnlyOnce(DatabaseSettings settings) => settings.Provider == DatabaseProvider.SqlServer
+    internal static string OnlyOnce(DatabaseSettings settings) => settings.Provider == DatabaseProvider.SqlServer
         ? new SqlConnectionStringBuilder(settings.ToConnectionString()) { Pooling = false, ConnectRetryCount = 0 }.ConnectionString
         : new NpgsqlConnectionStringBuilder(settings.ToConnectionString()) { Pooling = false }.ConnectionString;
 }

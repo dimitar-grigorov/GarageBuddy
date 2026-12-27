@@ -1,5 +1,4 @@
 using System.Security.Claims;
-
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
@@ -24,18 +23,22 @@ public static class AccessModule
             .AddPolicy(Policies.ManageGarage, p => p.RequireRole(Roles.Administrator, Roles.Manager))
             .AddPolicy(Policies.Work, p => p.RequireRole(Roles.Administrator, Roles.Manager, Roles.Mechanic));
 
+        // As OWASP advises, about twice the default of Identity.
         services.Configure<PasswordHasherOptions>(options => options.IterationCount = 210_000);
-        services.Configure<SecurityStampValidatorOptions>(options => options.ValidationInterval = TimeSpan.FromMinutes(5));
-        services.Configure<DataProtectionTokenProviderOptions>(options => options.TokenLifespan = TimeSpan.FromHours(2));
+
+        // Every request reads the account again, so a new role, a taken one or a deactivation works from the next click.
+        // With zero it would not, for a login from a time when the clock was ahead.
+        services.Configure<SecurityStampValidatorOptions>(options => options.ValidationInterval = TimeSpan.MinValue);
+        services.Configure<DataProtectionTokenProviderOptions>(options => options.TokenLifespan = TimeSpan.FromHours(AccessLimits.ResetLinkHours));
 
         var identity = services.AddIdentity<User, Role>(options =>
             {
                 options.User.RequireUniqueEmail = true;
 
-                // The user name is the e-mail, and the usual list of letters refuses addresses such as o'brien@example.com.
+                // The user name is the e-mail, and the usual letters do not allow o'brien@example.com.
                 options.User.AllowedUserNameCharacters = string.Empty;
 
-                options.Password.RequiredLength = PasswordRules.MinLength;
+                options.Password.RequiredLength = AccessLimits.MinPasswordLength;
                 options.Password.RequiredUniqueChars = 5;
                 options.Password.RequireDigit = false;
                 options.Password.RequireLowercase = false;
@@ -43,9 +46,10 @@ public static class AccessModule
                 options.Password.RequireNonAlphanumeric = false;
 
                 // Against tries from many places at once. Few tries from one place are the matter of WrongPasswords.
-                options.Lockout.MaxFailedAccessAttempts = 50;
-                options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(10);
+                options.Lockout.MaxFailedAccessAttempts = AccessLimits.TriesFromAnywhere;
+                options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(AccessLimits.WaitMinutes);
             })
+            .AddErrorDescriber<IdentityErrors>()
             .AddPasswordValidator<PasswordRules>()
             .AddDefaultTokenProviders();
 
@@ -55,6 +59,13 @@ public static class AccessModule
             options.Cookie.SameSite = SameSiteMode.Lax;
             options.ExpireTimeSpan = TimeSpan.FromDays(14);
             options.SlidingExpiration = true;
+
+            // The cookie is not written again with every page: one that arrives after a logout would log the person in again.
+            options.Events.OnValidatePrincipal = async context =>
+            {
+                await SecurityStampValidator.ValidatePrincipalAsync(context);
+                context.ShouldRenew = false;
+            };
         });
 
         return identity;

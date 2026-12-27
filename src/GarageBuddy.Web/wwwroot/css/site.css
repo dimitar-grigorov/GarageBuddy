@@ -33,10 +33,103 @@
 
 :root {
   --bs-body-font-family: Nunito, system-ui, sans-serif;
+  --field-border: #7f8fa6;
+  --text-danger: #b02a37;
+  --text-muted: #5c6b94;
+}
+
+/* The theme writes with the same blue, red and grey on light and on dark. Here each background has a shade that can be read on it. */
+html[data-bs-theme=dark] {
+  --bs-code-color: #e685b5;
+  --bs-link-color: #8e9ed8;
+  --field-border: #66668a;
+  --text-danger: #ea868f;
+  --text-muted: #7c8db5;
+  /* Without this the browser draws its own parts, such as the calendar, a filled in password or a dialog, for a light page. */
+  color-scheme: dark;
+}
+
+.text-danger {
+  color: var(--text-danger) !important;
+}
+
+.text-muted {
+  color: var(--text-muted) !important;
+}
+
+.brand,
+#sidebar .submenu-item.active > a {
+  color: var(--bs-link-color);
+}
+
+html[data-bs-theme] .btn-outline-primary {
+  --bs-btn-border-color: var(--bs-link-color);
+  --bs-btn-color: var(--bs-link-color);
+}
+
+html[data-bs-theme=dark] .dropdown-menu {
+  --bs-dropdown-link-color: var(--bs-body-color);
+}
+
+html[data-bs-theme=dark] .form-select {
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23c2c2d9' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M2 5l6 6 6-6'/%3e%3c/svg%3e");
+}
+
+/* The map stays light, and its links with it. */
+.leaflet-container {
+  --bs-link-color: #0078a8;
+}
+
+/* On a phone the theme makes the menu of the public page light even when the page is dark. */
+@media (max-width: 1199px) {
+  html[data-bs-theme=dark] .layout-horizontal .main-navbar {
+    background-color: #22223c;
+  }
+
+  html[data-bs-theme] .layout-horizontal .main-navbar ul .menu-link {
+    color: var(--bs-body-color) !important;
+  }
+}
+
+.form-control,
+.form-select,
+.form-check-input,
+html[data-bs-theme=dark] :is(.form-control, .form-select, .form-check-input) {
+  border-color: var(--field-border);
+}
+
+.input-validation-error {
+  --field-border: var(--text-danger);
+}
+
+.form-control::placeholder {
+  color: var(--text-muted);
+}
+
+/* The ring of the theme is too pale to be found when moving with the keyboard. */
+:focus-visible {
+  outline: 2px solid var(--bs-link-color) !important;
+  outline-offset: 2px;
+}
+
+/* Inside the field, where a table that moves cannot cut it. */
+:is(.form-control, .form-select):focus-visible {
+  outline-offset: -2px;
+}
+
+/* On a wide screen the menu of the public page is on the same blue as the ring. */
+@media (min-width: 1200px) {
+  .main-navbar {
+    --bs-link-color: #dee2e6;
+  }
+}
+
+/* A closed group of the menu must not be entered with the keyboard. */
+#sidebar .submenu:not(.active, .submenu-open) {
+  visibility: hidden;
 }
 
 .brand {
-  color: var(--bs-primary);
   font-size: 1.4rem;
   font-weight: 800;
   white-space: nowrap;
@@ -47,10 +140,12 @@
 }
 
 #sidebar .brand {
-  font-size: 1.1rem;
+  font-size: 1rem;
 }
 
+/* White, because a drawing in black without a background would not be seen on dark. */
 .thumbnail {
+  background: #fff;
   max-height: 50px;
   max-width: 50px;
 }
@@ -70,11 +165,81 @@
   max-width: 100%;
 }
 
-/* On a phone the button at the end of the row stays in sight while the rest moves under it. */
+.form-dialog {
+  background: none;
+  border: 0;
+  /* Otherwise the browser writes in black in it, on every background. */
+  color: inherit;
+  max-width: 40rem;
+  padding: 0;
+  width: calc(100% - 1rem);
+}
+
+.form-dialog::backdrop {
+  background: rgb(0 0 0 / 50%);
+}
+
+.form-dialog .card {
+  margin: 0;
+}
+
+/* The button at the end of the row stays in sight while the rest moves under it. */
+html .table-responsive .table tr > :last-child {
+  background-color: var(--bs-card-bg);
+  position: sticky;
+  right: 0;
+}
+
+/* A long note must not push the other rows out of sight. The whole text shows under the mouse and in the form. */
+.note {
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  display: -webkit-box;
+  max-width: 25rem;
+  min-width: 10rem;
+  overflow: hidden;
+}
+
+/* In the middle of a wide table the message about an empty list is out of a small screen. */
+.table-responsive .table td.dataTables_empty {
+  text-align: start;
+}
+
 @media (max-width: 767px) {
-  .table-responsive tr > :last-child {
-    background-color: var(--bs-card-bg);
-    position: sticky;
-    right: 0;
+  html[data-bs-theme] #main #main-content {
+    padding: 1rem;
+  }
+
+  .table-responsive .dataTables_wrapper .dataTables_filter input {
+    width: 65%;
+  }
+}
+
+/* A finger needs more room than a mouse. */
+@media (pointer: coarse) {
+  html[data-bs-theme] :is(.btn, .page-link, .dropdown-item) {
+    padding-block: 0.625rem;
+  }
+
+  html[data-bs-theme] :is(.form-control, .form-select) {
+    min-height: 2.75rem;
+  }
+
+  /* Below 16 pixels an iPhone enlarges the page when the field is touched. */
+  html[data-bs-theme] :is(.form-control-sm, .form-select-sm) {
+    font-size: 1rem;
+  }
+
+  .form-check-label {
+    margin-block: -0.625rem;
+    padding-block: 0.625rem;
+  }
+
+  .form-check + .form-check {
+    margin-top: 1.25rem;
+  }
+
+  .burger-btn {
+    padding: 0.625rem;
   }
 }

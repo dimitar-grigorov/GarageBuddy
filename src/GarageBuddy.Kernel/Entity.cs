@@ -12,6 +12,7 @@ public interface IAudited
     Guid? UpdatedBy { get; }
 }
 
+/// <summary>What every record has.</summary>
 public abstract class Entity : IAudited
 {
     // Created by the application, not by the database, so that a phone without a connection can do it too.
@@ -29,7 +30,7 @@ public abstract class Entity : IAudited
     public int Version { get; private set; }
 }
 
-/// <summary>A record that can be deactivated. It stays in the history and is only no longer offered for choice.</summary>
+/// <summary>A record that can be deactivated: it stays in the history and is no longer offered for choice.</summary>
 public abstract class DeactivatableEntity : Entity
 {
     public DateTimeOffset? DeactivatedAt { get; private set; }
