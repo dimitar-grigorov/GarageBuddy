@@ -15,8 +15,9 @@ TestResults/
 .DS_Store
 Thumbs.db
 
-# A garage that runs from this folder: its settings and keys
+# A garage that runs from this folder: its settings, keys and backups
 /.env
+/backups/
 /src/GarageBuddy.Web/data/
 *.dump
 *.log

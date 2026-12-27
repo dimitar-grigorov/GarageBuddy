@@ -83,3 +83,6 @@ jobs:
 
       - name: Build the image, install it and use it like a person would
         run: tests/smoke.sh
+
+      - name: Try everything that can go wrong with a backup
+        run: tests/backup.sh

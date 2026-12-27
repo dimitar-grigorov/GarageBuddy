@@ -25,7 +25,7 @@ flowchart BT
 | `Access` | class library | Users, roles, login, passwords. The only module that works with ASP.NET Core Identity |
 | `Settings` | class library | The garage itself |
 | `Vehicles` | class library | Customers, vehicles, brands, models |
-| `Infrastructure` | class library | The database context, the rules for all tables, sending mail, the first installation |
+| `Infrastructure` | class library | The database context, the rules for all tables, sending mail, the first installation, the backups |
 | `Migrations.*` | class library | The history of the database, separately for each kind of server |
 | `Web` | ASP.NET Core MVC application | Pages, the setup, the start of the program |
 | `GarageBuddy.Tests` | NUnit test project | The tests of everything above |
@@ -111,6 +111,21 @@ A database that does not answer, belongs to another program or was changed by a 
 
 Only someone who can read the log of the server can go through the setup, because the code is there.
 
+## Backup
+
+- One image, three jobs. The services `app`, `backup` and `password` in `compose.yaml` are the same program with different commands, see `Program.cs`.
+- `GarageBackup` runs `pg_dump` and `pg_restore`, which are in the image. Their version has to be that of the server, so a new version of PostgreSQL is changed
+  in `compose.yaml` and in the `Dockerfile` together.
+- A file gets its name only after it was restored in a second database. `SecondDatabase` does this and also the change of places during a restore.
+  Its lock is in PostgreSQL, so a backup and a restore never meet, wherever they were started.
+- The site does not see the backups. `DailyBackup` writes in `data/backup-status.json` how it goes, and `BackupWatch` reads it for the pages.
+- Before an upgrade of the database `StartupPreparation` makes a backup in `data`. Without it nothing is changed. The command `migrate` and the environment `Development` do not ask for one.
+- The cookie keys and `settings.json` are not in a backup: with the keys, whoever finds one could log in as anybody.
+- A folder with backups belongs to one installation. `BackupFolder` keeps the identifier from `data/garage-id` there, in the file `belongs-to`, and refuses another one.
+  A restore takes the folder over, so after a move the old computer no longer writes in it.
+- Before a restore the garage is kept in a file. When that is impossible, its database stays under the name `<database>_before_restore`, which the program never removes.
+- The backup service runs as `root`, because the folder with the backups can be of anybody. The folder `data` belongs to the site, so the service follows no link there.
+
 ## Security
 
 - Every page asks for a login unless it is marked as open. A test lists the open ones.
@@ -159,7 +174,8 @@ databases, and `GARAGEBUDDY_TEST_MAIL` to the host and the two ports of a Mailpi
 `tests/compose.servers.yaml` shows how to start all three.
 
 One more check goes through the whole installation the way a person does: `tests/smoke.sh` builds the image, sets up a garage through
-the pages and changes a forgotten password with the link from the mail. It needs Docker and Bash, and runs beside a real installation without touching it.
+the pages, changes a forgotten password with the link from the mail and brings a garage back from its backup. `tests/backup.sh` tries what can go wrong with a
+backup: a full disk, a damaged file, a database that is down, an empty machine. Both need Docker and Bash, and run beside a real installation without touching it.
 
 ## Checks and releases
 

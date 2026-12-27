@@ -60,6 +60,9 @@ public sealed class GarageInstaller(
     public async Task<bool> HasPendingMigrationsAsync(CancellationToken cancellation = default) =>
         (await db.Database.GetPendingMigrationsAsync(cancellation)).Any();
 
+    public async Task<string> LastMigrationAsync(CancellationToken cancellation = default) =>
+        (await db.Database.GetAppliedMigrationsAsync(cancellation)).Last();
+
     public Task<bool> IsInstalledAsync(CancellationToken cancellation = default) => users.AnyAdministratorAsync(cancellation);
 
     public async Task<Result> InstallAsync(InstallationInput input, CancellationToken cancellation = default)

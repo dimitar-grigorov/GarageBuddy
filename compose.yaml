@@ -1,7 +1,7 @@
 # GarageBuddy with its own PostgreSQL. After "docker compose up -d" the setup code is in "docker compose logs app".
 name: garagebuddy
 
-# One program does two jobs: the site and the password of the database.
+# One program does three jobs: the site, the backup and the password of the database.
 x-program: &program
   # The ready image. "docker compose up -d --build" makes it from this folder instead.
   image: ghcr.io/dimitar-grigorov/garagebuddy:${GARAGEBUDDY_VERSION:-latest}
@@ -41,6 +41,29 @@ services:
       - data:/data
       - secrets:/run/secrets:ro
 
+  # Once a day, also when the computer was off at night. How to restore is in docs/INSTALLATION.md.
+  backup:
+    <<: *program
+    command: ["backup", "every-day"]
+    # So that it can write in any folder you choose. Nothing from outside reaches this service.
+    user: root
+    cap_add:
+      - DAC_OVERRIDE
+    depends_on:
+      database:
+        condition: service_healthy
+    volumes:
+      - data:/data
+      - secrets:/run/secrets:ro
+      - ${GARAGEBUDDY_BACKUPS:-./backups}:/backups
+    # "Unhealthy" in "docker compose ps" means that the last try has failed.
+    healthcheck:
+      test: ["CMD", "dotnet", "GarageBuddy.Web.dll", "backup", "check"]
+      interval: 5m
+      retries: 1
+      start_period: 3m
+      start_interval: 3s
+
   # Makes up the password of the database before its first start, and ends. Nobody has to know it.
   password:
     <<: *program
@@ -50,6 +73,8 @@ services:
     healthcheck:
       disable: true
     volumes:
+      # Not needed here, but this service is made first. Two that fill a new volume at the same moment stop each other.
+      - data:/data
       - secrets:/run/secrets
 
   database:
@@ -78,7 +103,7 @@ configs:
   create-database:
     content: |
       \set password `cat /run/secrets/Database__Password`
-      CREATE ROLE garagebuddy LOGIN PASSWORD :'password';
+      CREATE ROLE garagebuddy LOGIN CREATEDB PASSWORD :'password';
       CREATE DATABASE garagebuddy OWNER garagebuddy;
       ALTER ROLE postgres PASSWORD NULL;
 

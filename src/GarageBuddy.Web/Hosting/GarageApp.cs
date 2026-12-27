@@ -18,6 +18,7 @@ internal static class GarageApp
         services.AddGarageBuddy(builder.Configuration);
         services.Configure<SetupSettings>(builder.Configuration.GetSection(SetupSettings.Section));
         services.AddSingleton<PasswordResetMail>();
+        services.AddSingleton<BackupWatch>();
 
         // For a browser two garages on one computer are one site, so each names and signs its cookies differently.
         var name = $"GarageBuddy-{data.GarageId}";
@@ -36,6 +37,9 @@ internal static class GarageApp
 
         var app = builder.Build();
         app.UseWebParts();
+
+        // It counts the time from the start of the program, not from the first opened page.
+        app.Services.GetRequiredService<BackupWatch>();
 
         if (app.Environment.IsDevelopment())
         {

@@ -42,6 +42,12 @@ A new feature adds its line in the same change.
   - with Docker the database, its user and its password are made by themselves
   - behind a reverse proxy with https
   - a new version updates the database on start, or with a command
+- **Backup** (PostgreSQL, by itself with Docker)
+  - every day, kept for a month, and the first of each month for a year; one more by hand at any time
+  - each one is tried out by restoring it
+  - a warning on the pages when there has been none for two days
+  - restoring with one command while the site works, also on a new machine; the garage from before it is kept
+  - one more before a new version changes the database, and no change without it
 - **Pages**
   - on a computer and on a phone, light and dark
   - in English

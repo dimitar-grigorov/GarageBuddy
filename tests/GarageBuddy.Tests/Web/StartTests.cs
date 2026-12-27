@@ -112,6 +112,22 @@ public sealed class StartTests(DatabaseProvider provider) : WebTests(provider)
     }
 
     [Test]
+    public async Task An_upgrade_of_the_database_waits_for_a_backup()
+    {
+        await using var db = await OlderDatabaseAsync();
+
+        var state = await StartAsync(ThisDatabase());
+
+        // The right pg_dump may be missing where the tests run. Then nothing may change.
+        var hasBackup = Directory.EnumerateFiles(DataFolder, "before-upgrade-*.dump").Any();
+        Assert.That(state, Is.EqualTo(hasBackup ? StartState.NeedsSetup : StartState.Failed));
+        Assert.That((await db.Database.GetPendingMigrationsAsync()).Any(), Is.Not.EqualTo(hasBackup));
+
+        Assert.That(await Launcher.MigrateAsync(["--DataFolder", DataFolder, .. ThisDatabase()]), Is.Zero, "whoever asks for it has a backup of their own");
+        Assert.That(await db.Database.GetPendingMigrationsAsync(), Is.Empty);
+    }
+
+    [Test]
     public async Task Who_writes_the_program_is_not_stopped_by_every_new_migration()
     {
         await using var db = await OlderDatabaseAsync();

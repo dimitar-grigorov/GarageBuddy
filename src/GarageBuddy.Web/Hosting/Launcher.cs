@@ -30,11 +30,11 @@ internal static class Launcher
         }
     }
 
-    /// <summary>Only brings the database up to date.</summary>
+    /// <summary>Only brings the database up to date. Whoever calls it has a backup of their own.</summary>
     public static async Task<int> MigrateAsync(string[] args)
     {
         await using var app = GarageApp.Build([.. args, $"--{DatabaseSettings.Section}:{nameof(DatabaseSettings.MigrateOnStart)}=true"]);
-        return HasDatabase(app) && await StartupPreparation.RunAsync(app.Services, StartupPreparation.UsualPatience) != StartState.Failed ? 0 : 1;
+        return HasDatabase(app) && await StartupPreparation.RunAsync(app.Services, StartupPreparation.UsualPatience, hasOwnBackup: true) != StartState.Failed ? 0 : 1;
     }
 
     /// <summary>Shows the link that a mail would bring, for a garage without a mail server.</summary>
@@ -76,6 +76,10 @@ internal static class Launcher
     {
         Console.Error.WriteLine($"""
             {problem} The commands are:
+              backup                   makes a backup now
+              backup every-day         makes one every day, until it is stopped
+              restore                  shows the backups
+              restore <name>           brings the garage back from one of them
               migrate                  brings the database up to date
               reset-password <e-mail>  shows a link for a new password
             Without a command the site is opened.

@@ -12,6 +12,7 @@ It is at an early stage. The foundation was rebuilt at the end of 2026, and the 
 - **A catalogue** of common car brands and models, which you can change.
 - **Accounts** for administrators, managers and mechanics, with different rights.
 - **Setup in the browser**, protected by a code from the log of the program.
+- **A backup every day**, when it runs with Docker.
 
 The [list of features](docs/FEATURES.md) has everything.
 
@@ -30,7 +31,7 @@ The first start takes a few minutes, because it builds the program. The last com
 
 Open <http://localhost:8080>, enter the code, then a name for the garage and your own e-mail and password. If you only want to look around, let the setup add a few made-up customers.
 
-The [installation guide](docs/INSTALLATION.md) explains how to run it without Docker, how to open it to the internet, and how to send mail and install a new version.
+The [installation guide](docs/INSTALLATION.md) explains how to run it without Docker, how to open it to the internet, and how to send mail, restore a backup and install a new version.
 
 ## Development
 

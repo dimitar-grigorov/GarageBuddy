@@ -57,6 +57,7 @@ public sealed class HostingTests() : WebTests(DatabaseProvider.PostgreSql)
 
     [TestCase("--Site:TrustedProxies:0", "my-proxy", "Site__TrustedProxies__0 cannot be \"my-proxy\".")]
     [TestCase("--Site:PublicUrl", "garage.example.com", "Site__PublicUrl cannot be \"garage.example.com\".")]
+    [TestCase("--Backup:Reminder", "no", "Backup__Reminder cannot be \"no\".")]
     [TestCase("--Mail:Port", "smtp", "Mail__Port cannot be \"smtp\".")]
     [TestCase("--Mail:Host", "mail.example.com", "Mail__From cannot be empty.")]
     public void A_wrong_setting_is_named_on_start_the_way_it_is_written(string setting, string mistake, string message) =>

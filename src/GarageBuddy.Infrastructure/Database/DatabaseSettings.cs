@@ -15,7 +15,7 @@ public sealed class DatabaseSettings
 {
     public const string Section = "Database";
 
-    /// <summary>PostgreSQL allows 63, and it cuts a longer name without a word.</summary>
+    /// <summary>PostgreSQL allows 63, and a restore adds its own endings to the name.</summary>
     public const int MaxNameLength = 48;
 
     public DatabaseProvider Provider { get; set; }

@@ -10,6 +10,7 @@ internal static class SettingsCheck
         CheckValues<SiteSettings>(configuration, SiteSettings.Section);
         CheckValues<DatabaseSettings>(configuration, DatabaseSettings.Section);
         CheckValues<MailSettings>(configuration, MailSettings.Section);
+        CheckValues<BackupSettings>(configuration, BackupSettings.Section);
         CheckValues<SetupSettings>(configuration, SetupSettings.Section);
         configuration.GetSection(SiteSettings.Section).Get<SiteSettings>()?.Check();
 

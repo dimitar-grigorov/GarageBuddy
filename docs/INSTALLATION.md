@@ -50,7 +50,7 @@ dotnet GarageBuddy.Web.dll --urls http://localhost:8080
 The setup code is in the window of the program. The setup asks for the address of the database server, a user and a password.
 If the database does not exist, it is created, provided that the user is allowed to do so.
 
-The settings and the keys that sign the login cookies go to the folder `data`. Keep it when you install a new version.
+The settings and the keys that sign the login cookies go to the folder `data`, and the backups to `backups`. Keep both when you install a new version.
 The password of the database is inside, so on Windows only the account that started the program first, the system and the administrators can open it.
 If another account starts it later, give that account rights on `data`.
 
@@ -74,6 +74,8 @@ as a file in `/run/secrets` with the same name, or in `data/settings.json`. The 
 | `Mail__Host`, `Mail__Port`, `Mail__User`, `Mail__Password`, `Mail__From`, `Mail__FromName` | Mail server for the link after a forgotten password. The connection has to be encrypted, with a certificate that can be checked |
 | `Mail__Folder` | Instead of a mail server: every mail is written in this folder as a file |
 | `DataFolder` | Another place for the folder `data`. Only as an environment variable or on the command line |
+| `Backup__Reminder` | `false` if you make backups in another way. Otherwise the pages warn when there are none |
+| `Backup__Folder` | Where the backups are without Docker, otherwise the folder `backups` beside the program. With Docker it is `GARAGEBUDDY_BACKUPS`, see below |
 | `Setup__Code` | A setup code of your own instead of a random one, at least 12 letters and digits |
 | `Setup__AdminEmail`, `Setup__AdminPassword`, `Setup__GarageName` | Setup without a browser: the garage is ready after the first start |
 | `Setup__LoadCatalogue`, `Setup__LoadDemoCustomers` | For such a setup: `false` leaves out the list of brands and models, `true` adds a few made-up customers |
@@ -81,13 +83,13 @@ as a file in `/run/secrets` with the same name, or in `data/settings.json`. The 
 ### Another database server with Docker
 
 `compose.yaml` says where the database is and wins over `.env`, so `Database__Host` there does nothing. For a PostgreSQL server of your own write the whole
-connection in `.env`, in one line:
+connection in `.env`, in one line. The server has to be of version 18, like the tools for the backups in the image:
 
 ```
 Database__ConnectionString=Host=db.example.com;Database=garagebuddy;Username=garagebuddy;Password=its-password;SSL Mode=VerifyFull
 ```
 
-The database from `compose.yaml` stays beside it, empty.
+The daily backups go on if this user may create databases. The database from `compose.yaml` stays beside it, empty.
 
 ### Mail
 
@@ -136,35 +138,101 @@ Site__TrustedProxies__0=172.16.0.0/12
 
 ## A new version
 
-Make a backup first. The way back to the old version is through it: an old program refuses a database that a newer one has changed.
-
 ```bash
 git pull
-docker compose up -d --build
+docker compose pull database
+docker compose build --pull
+docker compose up -d --wait
 ```
 
-The database is updated on start. If you prefer to do it yourself, set `Database__MigrateOnStart` to `false` and run
-`docker compose run --rm app migrate`, or `dotnet GarageBuddy.Web.dll migrate` without Docker.
+The database is updated on start. Before that the program makes a backup of it. If the backup fails, nothing is changed and `docker compose logs app` says why.
+The images of the old version stay on the disk without a name. `docker image prune` removes them.
 
-## Backup and restore
-
-```bash
-docker compose exec database pg_dump -U postgres -Fc -f /tmp/garage.dump garagebuddy
-docker compose cp database:/tmp/garage.dump ..
-docker compose exec database rm /tmp/garage.dump
-```
-
-The copy is in the folder above `GarageBuddy`. Everything about your customers is in it, so keep it on another machine and not in a public place.
-
-To restore, on the same or on a new machine where the garage has been started once:
+To go back, for example after an upgrade that has failed, put the previous version in place and restore the backup from before the upgrade.
+Instead of `v0.1.0` write the version that you had:
 
 ```bash
 docker compose stop app
-docker compose cp ../garage.dump database:/tmp/garage.dump
-docker compose exec database pg_restore -U postgres --clean --if-exists -d garagebuddy /tmp/garage.dump
-docker compose exec database rm /tmp/garage.dump
-docker compose up -d
+git checkout v0.1.0
+docker compose build
+docker compose run --rm backup restore
+docker compose run --rm backup restore before-upgrade-20261227182029_DeactivatedAccounts.dump
+docker compose up -d --wait
 ```
+
+The first `restore` only shows the backups. Take the one from the day of the upgrade whose name begins with `before-upgrade`. If there are several from that day,
+take the oldest: the others were made when a part of the upgrade was already done. Without the restore the old program refuses the database, because a newer one has changed it.
+
+If you prefer to update the database yourself, set `Database__MigrateOnStart` to `false` and run `docker compose run --rm app migrate`,
+or `dotnet GarageBuddy.Web.dll migrate` without Docker. This command makes no backup, so have one of your own.
+
+## Backup and restore
+
+With Docker a backup of the database is made every day in the folder `backups` next to `compose.yaml`. A computer that is off at night makes it when it starts.
+Each one is tried out at once by restoring it in a second database, which is then removed. The last thirty days are kept, and the first day of each month for a year.
+
+One more by hand is made with this command. The program never removes it, and neither those that it makes before a restore or before an upgrade:
+
+```bash
+docker compose run --rm backup backup
+```
+
+- **Another disk.** Copies on the same disk are lost together with it. Write `GARAGEBUDDY_BACKUPS=/mnt/nas/garage` in `.env`, with a folder on another disk or in the network.
+  Each garage needs a folder of its own. Everything about your customers is inside, so never use a public place.
+  A network disk has to be connected before Docker starts. Otherwise the backups go to the local disk and all looks well.
+  The page "Garage" shows how many there are and from when: suddenly only a few means that this has happened.
+- **When it fails.** The page "Garage" says what is wrong at once, and after two days without a good backup every page tells those who manage the garage.
+  `docker compose ps` shows `backup` as unhealthy, but it looks only every five minutes. `docker compose logs backup` says why.
+- **What is not inside.** The file `.env` and the keys for the login cookies. Keep a copy of `.env` in a safe place. Without the keys people only log in again.
+- **Copying the files on Linux.** Only `root` can read them. With `sudo chown $USER backups && chmod 700 backups` the next ones can be read by you too.
+
+### Restore
+
+The first command shows the backups, the second brings the garage back:
+
+```bash
+docker compose run --rm backup restore
+docker compose run --rm backup restore garage-2026-12-27.dump
+```
+
+The site may go on working, but what is written in it during the restore is lost. The backup is first restored in a second database and takes the place of the real one only when it is ready, so a damaged file changes nothing.
+Before every restore the garage as it is at that moment is kept in one more backup by hand, and the command says its name. To go back to the state before the restore,
+restore that one. This works also after several restores in a row, because each has its own.
+
+If it cannot be kept in a file, for example because the disk is full, the command says why and leaves it in the database `garagebuddy_before_restore`.
+The program never removes this database, and while it is there, does not make another such restore. To bring that garage back:
+
+```bash
+docker compose stop app backup
+docker compose exec database psql -U postgres -c "ALTER DATABASE garagebuddy RENAME TO garagebuddy_wrong"
+docker compose exec database psql -U postgres -c "ALTER DATABASE garagebuddy_before_restore RENAME TO garagebuddy"
+docker compose up -d --wait
+```
+
+When nobody needs it, `docker compose exec database dropdb -U postgres garagebuddy_before_restore` removes it.
+
+### Moving to another machine
+
+First run `docker compose down` on the old machine, so that two garages do not go on side by side.
+Copy the whole folder, with `.env` and `backups`. On Linux do it with `sudo cp -a`, for example to a USB disk, and on the new machine with `sudo cp -a` again:
+the backups belong to `root`, and an ordinary copy leaves them out. Then restore first and start afterwards:
+
+```bash
+docker compose build
+docker compose run --rm backup restore garage-2026-12-27.dump
+docker compose up -d --wait
+```
+
+If the garage was started before the restore, it shows the setup. `docker compose restart app` after the restore ends that.
+The address of the site is not in the backup. If the garage sends mails, write it in `.env` as `Site__PublicUrl`.
+
+### Without Docker
+
+With PostgreSQL the same commands exist: `dotnet GarageBuddy.Web.dll backup`, `restore` and `backup every-day`, which has to run all the time next to the site.
+They need `pg_dump` and `pg_restore` of the same version as the server in the `PATH`, and a database user who may create databases.
+
+With SQL Server use the tools of the server and set `Backup__Reminder` to `false`. When a new version has to change the database, it stops and says so.
+Make a backup and run the command `migrate`.
 
 ## When something does not work
 

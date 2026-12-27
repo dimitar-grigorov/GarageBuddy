@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the image, installs it as the guide says and uses it like a person: setup, login, a forgotten password.
+# Builds the image, installs it as the guide says and uses it like a person: setup, login, a forgotten password, a backup and a restore.
 # It runs under its own name and is removed at the end, so a garage on the same machine is not touched.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -21,7 +21,7 @@ finish() {
   fi
   compose down --volumes > /dev/null 2>&1
   docker image rm "ghcr.io/dimitar-grigorov/garagebuddy:$GARAGEBUDDY_VERSION" > /dev/null 2>&1
-  # Both services build the image, and one of them stays without a name.
+  # Each of the three services builds the image, and two of them stay without a name.
   docker image prune --force --filter label=com.docker.compose.project=garagebuddy-smoke > /dev/null 2>&1
   rm -rf "$work"
   exit $status
@@ -85,6 +85,15 @@ wait_for sh -c "curl --silent '$mails/messages' | grep -q '$email'"
 link=$(curl --silent --fail "$mails/message/latest" | sed -n 's/.*href=\\"\([^"]*\)\\".*/\1/p' | sed 's/\\u0026/\&/g; s/&amp;/\&/g')
 : > "$work/cookies"
 ends_with "$(form=/Account/ResetPassword submit "${link#"$site"}" "Email=$email" "Code=${link##*code=}" "Password=zelena kotva 19 mart" "PasswordAgain=zelena kotva 19 mart")" /Account/Login
+log_in "zelena kotva 19 mart"
+
+step "A backup brings back what was changed after it, while the site works"
+file=$(compose run --rm -T backup backup | sed -n 's|.*/\(garage-.*\.dump\)$|\1|p')
+sql() { compose exec -T database psql -U postgres -d garagebuddy -Atc "$1"; }
+sql "UPDATE settings.garages SET name = 'Changed'" > /dev/null
+compose run --rm -T backup restore "$file"
+[ "$(sql 'SELECT name FROM settings.garages')" = "Сервиз Проба" ]
+wait_for curl --silent --fail "$site/health/ready"
 log_in "zelena kotva 19 mart"
 
 echo "Everything works."

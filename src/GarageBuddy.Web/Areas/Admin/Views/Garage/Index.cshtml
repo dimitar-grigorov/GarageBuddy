@@ -1,4 +1,5 @@
 @model GarageInput
+@inject BackupWatch Backups
 @{
   Layout = "_Form";
   ViewData["Title"] = "Garage";
@@ -16,6 +17,24 @@
   <button type="button" id="whereAmI" class="btn btn-outline-primary mb-2">I am in the garage now</button>
   <div class="map" data-input="Coordinates"></div>
 </div>
+@if (Backups.Status is { } backups)
+{
+  <p class="text-muted">
+    @if (backups.Last is null)
+    {
+      <text>There is no backup yet.</text>
+    }
+    else
+    {
+      <text>Last backup:</text> <partial name="_Time" model="backups.Last" /><br />
+      <text>Kept: @backups.Count, the oldest from</text> <partial name="_Time" model="backups.Oldest" />
+    }
+    @if (backups.Problem is not null)
+    {
+      <br /><span class="text-danger">Something is wrong with the backups. @backups.Problem</span>
+    }
+  </p>
+}
 @section Scripts {
   <partial name="_MapScripts" />
 }

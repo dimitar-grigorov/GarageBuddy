@@ -15,7 +15,10 @@ internal static partial class StartupPreparation
 {
     public static readonly TimeSpan UsualPatience = TimeSpan.FromSeconds(60);
 
-    public static async Task<StartState> RunAsync(IServiceProvider services, TimeSpan patience)
+    /// <param name="services">The services of the garage.</param>
+    /// <param name="patience">How long to wait for a database that does not answer.</param>
+    /// <param name="hasOwnBackup">A person has asked for the upgrade of the database and has a backup.</param>
+    public static async Task<StartState> RunAsync(IServiceProvider services, TimeSpan patience, bool hasOwnBackup = false)
     {
         var logger = services.GetRequiredService<ILoggerFactory>().CreateLogger("GarageBuddy.Start");
         var settings = services.GetRequiredService<IOptions<DatabaseSettings>>().Value;
@@ -34,7 +37,7 @@ internal static partial class StartupPreparation
 
         try
         {
-            return await PrepareAsync(services, settings, database.Value, logger);
+            return await PrepareAsync(services, settings, database.Value, hasOwnBackup, logger);
         }
         catch (Exception exception) when (DatabaseCheck.Describe(exception) is { } problem)
         {
@@ -44,7 +47,7 @@ internal static partial class StartupPreparation
     }
 
     private static async Task<StartState> PrepareAsync(
-        IServiceProvider services, DatabaseSettings settings, DatabaseState state, ILogger logger)
+        IServiceProvider services, DatabaseSettings settings, DatabaseState state, bool hasOwnBackup, ILogger logger)
     {
         await using var scope = services.CreateAsyncScope();
         var installer = scope.ServiceProvider.GetRequiredService<GarageInstaller>();
@@ -54,6 +57,19 @@ internal static partial class StartupPreparation
             {
                 LogMigrationsPending(logger);
                 return StartState.Failed;
+            }
+
+            // The way back to the previous version is only through a backup. Who writes the program does without it.
+            if (state == DatabaseState.GarageBuddy && !hasOwnBackup && !services.GetRequiredService<IHostEnvironment>().IsDevelopment())
+            {
+                // Named after the state it holds, so repeated failed starts do not write over the good one.
+                var file = Path.Combine(services.GetRequiredService<DataFolder>().FullName, $"before-upgrade-{await installer.LastMigrationAsync()}.dump");
+                var backup = await services.GetRequiredService<GarageBackup>().MakeAsync(file);
+                if (!backup.Succeeded)
+                {
+                    LogNoBackup(logger, backup.Errors[0].Message);
+                    return StartState.Failed;
+                }
             }
 
             LogMigrating(logger);
@@ -107,6 +123,9 @@ internal static partial class StartupPreparation
 
     [LoggerMessage(LogLevel.Critical, "This version needs changes in the database. Make a backup and run the command \"migrate\".")]
     private static partial void LogMigrationsPending(ILogger logger);
+
+    [LoggerMessage(LogLevel.Critical, "This version needs changes in the database, and the backup before them has failed, so nothing was changed. {Reason} If you have a backup of your own, run the command \"migrate\".")]
+    private static partial void LogNoBackup(ILogger logger, string reason);
 
     [LoggerMessage(LogLevel.Information, "Bringing the database up to date.")]
     private static partial void LogMigrating(ILogger logger);

@@ -16,6 +16,7 @@ public static class InfrastructureModule
     {
         services.Configure<DatabaseSettings>(configuration.GetSection(DatabaseSettings.Section));
         services.Configure<MailSettings>(configuration.GetSection(MailSettings.Section));
+        services.Configure<BackupSettings>(configuration.GetSection(BackupSettings.Section));
 
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<IMailSender>(provider =>
@@ -27,6 +28,7 @@ public static class InfrastructureModule
         });
         services.AddScoped<AuditInterceptor>();
         services.AddScoped<GarageInstaller>();
+        services.AddSingleton<GarageBackup>();
 
         // The only place that decides which database a request works with.
         services.AddDbContext<GarageDbContext>((provider, options) =>

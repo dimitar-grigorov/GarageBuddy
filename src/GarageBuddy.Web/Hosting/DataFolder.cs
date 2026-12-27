@@ -34,10 +34,13 @@ public sealed class DataFolder
 
     public DirectoryInfo Keys { get; }
 
-    /// <summary>Random, made on the first start and never changed. It keeps apart the cookies of two garages on one computer.</summary>
+    /// <summary>Random, made on the first start and never changed. It keeps apart the cookies and the backups of two installations.</summary>
     public string GarageId { get; }
 
     public string FullName => path;
+
+    /// <summary>Written by the backup service, read by the site.</summary>
+    public string BackupStatus => Path.Combine(path, "backup-status.json");
 
     public string SettingsFile => Path.Combine(path, "settings.json");
 
@@ -75,7 +78,7 @@ public sealed class DataFolder
         {
             var temporary = $"{file}.{Guid.NewGuid():N}";
 
-            // Not a secret, every browser sees it.
+            // Not a secret, every browser sees it. The backup service may be the first to make it, and the site under another user reads it.
             File.WriteAllText(temporary, RandomNumberGenerator.GetHexString(12, lowercase: true));
 
             try
