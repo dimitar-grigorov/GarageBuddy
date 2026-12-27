@@ -1,0 +1,85 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'LICENSE'
+  pull_request:
+    paths-ignore:
+      - '**.md'
+      - 'LICENSE'
+  # Every Monday too: a new version of a server or a newly found weakness in a library breaks it without any change here.
+  schedule:
+    - cron: '23 5 * * 1'
+  workflow_dispatch:
+  # The release runs the same checks.
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-test
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
+jobs:
+  code:
+    name: Code
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - name: Build
+        run: dotnet build GarageBuddy.slnx
+
+      - name: Check the format
+        run: dotnet format GarageBuddy.slnx --no-restore --verify-no-changes --severity warn
+
+      # PostgreSQL, SQL Server and a mail server start in containers by themselves.
+      - name: Run the tests
+        run: >
+          dotnet test GarageBuddy.slnx --no-build --results-directory results
+          --logger GitHubActions --logger trx --collect "Code Coverage;Format=cobertura"
+
+      - name: Show how much of the code the tests reach
+        if: ${{ !cancelled() && hashFiles('results/**/*.cobertura.xml') != '' }}
+        run: |
+          dotnet tool restore
+          dotnet reportgenerator "-reports:results/**/*.cobertura.xml" -targetdir:results/coverage "-reporttypes:MarkdownSummaryGithub;Html" \
+            "-assemblyfilters:+GarageBuddy.*;-GarageBuddy.Tests;-GarageBuddy.Migrations.*"
+          cat results/coverage/SummaryGithub.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-results
+          path: results
+          retention-days: 14
+
+  image:
+    name: Image
+    strategy:
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build the image, install it and use it like a person would
+        run: tests/smoke.sh

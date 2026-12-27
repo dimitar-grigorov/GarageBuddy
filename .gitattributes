@@ -1,4 +1,7 @@
+# The same line endings everywhere. With those of Windows the scripts would not run in Docker.
 * text=auto eol=lf
 
-*.sh text eol=lf
-Dockerfile text eol=lf
+# GitHub folds these in a change and does not count them as our code.
+**/Migrations/*.cs linguist-generated
+src/GarageBuddy.Web/wwwroot/lib/** linguist-vendored
+src/GarageBuddy.Web/wwwroot/themes/** linguist-vendored

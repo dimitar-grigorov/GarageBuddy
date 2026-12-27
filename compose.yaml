@@ -1,67 +1,86 @@
-# GarageBuddy with its own PostgreSQL. Start it with "docker compose up -d" and read the setup code with "docker compose logs app".
+# GarageBuddy with its own PostgreSQL. After "docker compose up -d" the setup code is in "docker compose logs app".
 name: garagebuddy
+
+# One program does two jobs: the site and the password of the database.
+x-program: &program
+  # The ready image. "docker compose up -d --build" makes it from this folder instead.
+  image: ghcr.io/dimitar-grigorov/garagebuddy:${GARAGEBUDDY_VERSION:-latest}
+  build:
+    context: .
+    dockerfile: src/GarageBuddy.Web/Dockerfile
+  restart: unless-stopped
+  # Your own settings, see docs/INSTALLATION.md.
+  env_file:
+    - path: .env
+      required: false
+  environment:
+    Database__Provider: PostgreSql
+    Database__Host: database
+    Database__Name: garagebuddy
+    Database__User: garagebuddy
+  read_only: true
+  tmpfs:
+    - /tmp
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+  logging: &logging
+    # Unlike the usual one, it does not grow without end.
+    driver: local
 
 services:
   app:
-    build: .
-    image: garagebuddy
-    restart: unless-stopped
+    <<: *program
     depends_on:
       database:
         condition: service_healthy
     ports:
       - ${GARAGEBUDDY_PORT:-8080}:8080
-    # Your own settings, see docs/INSTALLATION.md.
-    env_file:
-      - path: .env
-        required: false
-    environment:
-      Database__Provider: PostgreSql
-      Database__Host: database
-      Database__Name: garagebuddy
-      Database__User: garagebuddy
     volumes:
       - data:/data
       - secrets:/run/secrets:ro
-    read_only: true
-    tmpfs:
-      - /tmp
-    cap_drop:
-      - ALL
-    security_opt:
-      - no-new-privileges:true
+
+  # Makes up the password of the database before its first start, and ends. Nobody has to know it.
+  password:
+    <<: *program
+    command: make-password
+    user: root
+    restart: "no"
+    healthcheck:
+      disable: true
+    volumes:
+      - secrets:/run/secrets
 
   database:
     image: postgres:18
     restart: unless-stopped
-    # Nobody has to think of a password: on the first start one is made up and kept in a volume that only these two services see.
-    entrypoint:
-      - bash
-      - -c
-      - |
-        random() { head -c 32 /dev/urandom | base64 | tr -d '/+=\n'; }
-        [ -s /run/secrets/Database__Password ] || random > /run/secrets/Database__Password
-        POSTGRES_PASSWORD=$$(random) exec docker-entrypoint.sh postgres
+    logging: *logging
+    depends_on:
+      password:
+        condition: service_completed_successfully
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/secrets/Database__Password
     volumes:
       - database:/var/lib/postgresql
-      - secrets:/run/secrets
+      - secrets:/run/secrets:ro
     configs:
       - source: create-database
-        target: /docker-entrypoint-initdb.d/create-database.sh
+        target: /docker-entrypoint-initdb.d/create-database.sql
     healthcheck:
       test: pg_isready -h 127.0.0.1 -U garagebuddy -d garagebuddy
       interval: 10s
       start_period: 60s
       start_interval: 1s
 
+# The program is an ordinary user with a database of its own. The administrator of the server cannot connect from outside.
 configs:
-  # The program works as an ordinary user that owns only its own database.
   create-database:
     content: |
-      psql --set ON_ERROR_STOP=1 --set password="$$(cat /run/secrets/Database__Password)" <<'SQL'
+      \set password `cat /run/secrets/Database__Password`
       CREATE ROLE garagebuddy LOGIN PASSWORD :'password';
       CREATE DATABASE garagebuddy OWNER garagebuddy;
-      SQL
+      ALTER ROLE postgres PASSWORD NULL;
 
 volumes:
   data:

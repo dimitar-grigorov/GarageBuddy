@@ -1,0 +1,27 @@
+name: Something does not work
+description: A mistake in the program or in the installation
+labels: [bug]
+body:
+  - type: textarea
+    attributes:
+      label: What happened
+      description: What did you do, what did you expect and what did you see?
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Version
+      description: It is at the bottom of every page after you log in.
+  - type: dropdown
+    attributes:
+      label: Installation
+      options:
+        - Docker
+        - Without Docker
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Log
+      description: From "docker compose logs app". Remove names, passwords and the setup code.
+      render: text

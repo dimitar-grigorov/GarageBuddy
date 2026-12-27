@@ -1,0 +1,42 @@
+# The servers that the tests need, for tests/run.ps1. They hold nothing worth keeping and are open only to the machine itself.
+name: garagebuddy-tests
+
+services:
+  postgresql:
+    image: postgres:18
+    command: -c max_connections=300 -c fsync=off
+    ports:
+      - 127.0.0.1:15432:5432
+    environment:
+      POSTGRES_PASSWORD: Only-for-tests-1
+    tmpfs:
+      - /var/lib/postgresql
+    healthcheck:
+      test: pg_isready -h 127.0.0.1 -U postgres
+      interval: 10s
+      start_period: 60s
+      start_interval: 1s
+
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    ports:
+      - 127.0.0.1:11433:1433
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: Only-for-tests-1
+    healthcheck:
+      test: /opt/mssql-tools18/bin/sqlcmd -C -U sa -P Only-for-tests-1 -Q "SELECT 1"
+      interval: 10s
+      start_period: 60s
+      start_interval: 1s
+
+  mail:
+    image: axllent/mailpit:v1.35
+    ports:
+      - 127.0.0.1:11025:1025
+      - 127.0.0.1:18025:8025
+    environment:
+      MP_DISABLE_VERSION_CHECK: true
+      # Any name and password are accepted, and the mail says which name it was.
+      MP_SMTP_AUTH_ACCEPT_ANY: true
+      MP_SMTP_AUTH_ALLOW_INSECURE: true

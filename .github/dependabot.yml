@@ -1,0 +1,40 @@
+version: 2
+updates:
+  # One request a month for each kind. What fixes a weakness comes at once, whatever the interval.
+  - package-ecosystem: "nuget"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    groups:
+      packages:
+        patterns:
+          - "*"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    groups:
+      actions:
+        patterns:
+          - "*"
+
+  - package-ecosystem: "docker"
+    directory: "/src/GarageBuddy.Web"
+    schedule:
+      interval: "monthly"
+
+  - package-ecosystem: "docker-compose"
+    directories:
+      - "/"
+      - "/tests"
+    schedule:
+      interval: "monthly"
+    ignore:
+      # The data of an older major version has to be moved by hand, otherwise the database does not start.
+      - dependency-name: "postgres"
+        update-types: ["version-update:semver-major"]
+    groups:
+      images:
+        patterns:
+          - "*"

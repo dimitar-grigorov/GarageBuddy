@@ -19,17 +19,35 @@ flowchart BT
     Web --> PostgreSql & SqlServer
 ```
 
-| Project | What is in it |
-| --- | --- |
-| `Kernel` | The few things everybody needs: the base of a record, `Result`, a page of a list, sending mail, who the current user is |
-| `Access` | Users, roles, login, passwords. The only place that knows ASP.NET Core Identity |
-| `Settings` | The garage itself |
-| `Vehicles` | Customers, vehicles, brands, models |
-| `Infrastructure` | The database context, the rules for all tables, the mail server, the first installation |
-| `Migrations.*` | The history of the database, separately for each kind of server |
-| `Web` | Pages, the setup, the start of the program |
+| Project | Type | What is in it |
+| --- | --- | --- |
+| `Kernel` | class library | The few things everybody needs: the base of a record, `Result`, a page of a list, sending mail, who the current user is |
+| `Access` | class library | Users, roles, login, passwords. The only module that works with ASP.NET Core Identity |
+| `Settings` | class library | The garage itself |
+| `Vehicles` | class library | Customers, vehicles, brands, models |
+| `Infrastructure` | class library | The database context, the rules for all tables, sending mail, the first installation |
+| `Migrations.*` | class library | The history of the database, separately for each kind of server |
+| `Web` | ASP.NET Core MVC application | Pages, the setup, the start of the program |
+| `GarageBuddy.Tests` | NUnit test project | The tests of everything above |
+
+Only `Web` can be started, all the rest becomes `.dll` files next to it. It answers with finished pages (HTML). There is no API yet; when a
+mobile application needs one, it is a few more controllers in `Web` over the same services.
 
 `tests/GarageBuddy.Tests/ArchitectureTests.cs` fails when one of these agreements is broken.
+
+## Files in the root folder
+
+They are here because the tools look for them in this place or in the folders above a project.
+
+| File | Who reads it | What it is for |
+| --- | --- | --- |
+| `GarageBuddy.slnx` | Visual Studio, `dotnet` | The list of projects, like a project group. The new, shorter format of `.sln` |
+| `Directory.Build.props` | every project | Settings common to all projects, such as the version of .NET, written once instead of nine times |
+| `Directory.Packages.props` | every project | The versions of all libraries. A project says only which one it needs |
+| `global.json` | `dotnet` | Which SDK builds the program |
+| `.editorconfig` | the editor, the compiler | How the code is formatted |
+| `.gitattributes`, `.gitignore` | git | Line ends that work on Linux too, and what is not kept |
+| `compose.yaml` | Docker | The whole installation |
 
 ## How a change travels
 
@@ -43,11 +61,14 @@ Services work directly with `DbContext`. It already is a repository and a unit o
 
 ## A new business area
 
-1. A project `src/GarageBuddy.<Area>` that knows `Kernel` and the areas it is built upon.
+1. A project `src/GarageBuddy.<Area>` that knows `Kernel` and the areas it is built upon. Add it to `GarageBuddy.slnx`, to the references in
+   `GarageBuddy.Infrastructure.csproj`, and its namespace to `GarageBuddy.Web.csproj`, `_ViewImports.cshtml` and `GarageBuddy.Tests.csproj`.
 2. A `<Area>Module.cs` with the name of the schema and one method that registers the services. Copy it from `VehiclesModule.cs`.
-3. One line in `InfrastructureModule.cs` and one in `GarageDbContext.cs`.
+3. One line, and its `using`, in `InfrastructureModule.cs` and in `GarageDbContext.cs`.
 4. A migration for both databases, see below.
-5. The agreements in `ArchitectureTests.cs`.
+5. What the area may know, in `ArchitectureTests.cs`.
+6. Pages: a controller, a list and a form. `RecordController` and `_Form.cshtml` are for simple records with one form. A page with more on it, such as
+   photos or lines, gets a controller of its own.
 
 A new area is worth it when it can be explained in one sentence without the word "and". Otherwise it is a folder in an existing one.
 
@@ -56,12 +77,12 @@ A new area is worth it when it can be explained in one sentence without the word
 - **Two kinds of servers, one model.** PostgreSQL gets `vehicles.vehicles.customer_id`, SQL Server gets `Vehicles.Vehicles.CustomerId`.
   The code writes neither of them: `ModelConventions.cs` does it for every table.
 - **Each area has its schema.** Relations between areas are ordinary foreign keys.
-- **Identifiers** are UUID version 7, made by the program. They are ordered by time, so indexes stay compact, and a phone without a connection can make them too.
+- **Identifiers** are UUID version 7, made by the program. They are ordered by time, so indexes stay compact, and one day a phone without a connection can make them too.
 - **Time** is UTC (`DateTimeOffset`), shown in the time zone of the browser. A day without an hour is `DateOnly`.
 - **Text** ignores the letter case when it is compared, on both servers, and always has a maximum length.
 - **Money**, when it comes: `decimal(18,2)` for amounts, `decimal(18,4)` for unit prices, `decimal(12,3)` for quantities. Never a floating point number.
-- **Nothing is deleted.** A record that is not needed is deactivated: it stays in the history and is no longer offered for choice.
-  Queries say `.Active()` themselves, there is no hidden filter.
+- **What can be deactivated is not deleted.** It stays in the history and is no longer offered for choice. A save that would delete it is refused.
+  Queries say `.Active()` themselves, there is no hidden filter. Lines inside a record are really removed, with `db.Remove`.
 - **Two people at once.** Every record has a `Version`. A save with an old one is refused instead of overwriting the change of the other.
 - **Traces.** Who and when are filled in on save by `AuditInterceptor`.
 
@@ -73,7 +94,12 @@ dotnet ef migrations add <Name> -p src/GarageBuddy.Migrations.PostgreSql -o Migr
 dotnet ef migrations add <Name> -p src/GarageBuddy.Migrations.SqlServer -o Migrations
 ```
 
-A test fails if one of them is forgotten. A migration must not break the previous version of the program: first add the new column, remove the old one in a later version.
+A test fails if one of them is forgotten. The last one is taken back with `dotnet ef migrations remove --offline -p <project>`.
+
+Every migration brings a thousand generated lines, so from time to time they are put together. Do it right before a release, when the last release already
+has them all: delete the folder `Migrations` in both projects and add one named after that release. Two things have to come
+with it. The program replaces the old names in the table `__EFMigrationsHistory` with the new one, otherwise `DatabaseCheck` takes such a database for a
+newer one and refuses it. And the release says that a database older than the previous version goes through that version first.
 
 ## Start and first setup
 
@@ -90,16 +116,17 @@ Only someone who can read the log of the server can go through the setup, becaus
 - Every page asks for a login unless it is marked as open. A test lists the open ones.
 - The browser runs scripts only from our own files. An entered text can never become a program.
 - Passwords: at least twelve characters, not a known or repeated word, no demands for special signs.
-- Five wrong tries stop only the place they come from, for ten minutes, so nobody can lock the owner out. Fifty from anywhere lock the account.
+- Five wrong tries stop only the place they come from, for ten minutes, so a stranger does not lock the owner out with a few guesses. Fifty tries from
+  anywhere lock the account itself, also for ten minutes.
 - The answer to a failed login is always the same. It does not tell whether there is such an account.
-- A login belongs to one garage. The cookie is signed with the keys in the folder `data`, and the address of the database is a part of its name and signature.
-  A new garage starts with an empty `data`, not with a copy of another one.
+- A login belongs to one garage. The cookie is signed with the keys in the folder `data` and named after the random `garage-id` there.
+  A new garage starts with an empty `data`: a copy of another one would share its logins.
 - Links in mails are made from the configured address and never from the request.
 
 ## Several garages on one server
 
 Each garage has its own database, so data can never mix, and one program serves one garage. Several garages are several programs with different settings.
-Which database a request works with is decided in a single place, in `InfrastructureModule.cs`.
+The login, the mail settings, the setup and the update of the database count on that.
 
 ## Tests
 
@@ -110,6 +137,43 @@ Mails go to [Mailpit](https://mailpit.axllent.org), a real mail server that keep
 dotnet test
 ```
 
-They need only Docker and start the servers by themselves. To use servers that already run, set `GARAGEBUDDY_TEST_POSTGRESQL` and
-`GARAGEBUDDY_TEST_SQLSERVER` to connection strings of a user who may create databases, and `GARAGEBUDDY_TEST_MAIL` to the host and the two
-ports of Mailpit, for example `127.0.0.1:1025:8025`. Every group of tests makes its own database and removes it.
+They need only Docker and start the servers by themselves. Every group of tests makes its own database and removes it.
+
+| A test about | goes to | and runs on |
+| --- | --- | --- |
+| the rules and the queries of an area | `Modules/<Area>Tests.cs`, copied from `VehicleTests.cs` | both databases |
+| a page and its form | nowhere: `PageTests` finds every page by itself. Only a new kind of record is added to `Samples.cs` | both databases |
+| what a person does on several pages | a class in `Web/` after `SiteTests`, which opens a garage and logs people in | both databases |
+| who may open a page | the list of each role in `SecurityTests.cs` | PostgreSQL, because the rights do not depend on it |
+
+Without Docker on your computer, but with it on another machine that you reach over SSH, this starts the servers there, runs the tests here and
+removes the servers at the end:
+
+```powershell
+tests/run.ps1 me@192.168.1.10
+tests/run.ps1 me@192.168.1.10 -Filter MailTests
+```
+
+To use servers that already run, set `GARAGEBUDDY_TEST_POSTGRESQL` and `GARAGEBUDDY_TEST_SQLSERVER` to connection strings of a user who may create
+databases, and `GARAGEBUDDY_TEST_MAIL` to the host and the two ports of a Mailpit that accepts any login, for example `127.0.0.1:1025:8025`.
+`tests/compose.servers.yaml` shows how to start all three.
+
+One more check goes through the whole installation the way a person does: `tests/smoke.sh` builds the image, sets up a garage through
+the pages and changes a forgotten password with the link from the mail. It needs Docker and Bash, and runs beside a real installation without touching it.
+
+## Checks and releases
+
+GitHub runs the same for every change and once a week, because a new version of a server or a newly found weakness breaks things without a change here:
+
+- `test.yml`: the code with its format and tests, and the installation from the image on both kinds of processors. The page of each run shows how much of the code the tests reach.
+- `codeql.yml`: a search for security mistakes in the code.
+- `dependabot.yml`: once a month, pull requests with the new versions of what we use.
+
+A release is a tag. `release.yml` runs the tests, publishes the image for ordinary and ARM processors with a signed record of how it was built, and
+prepares the release on GitHub. It waits there for a few words about what is new and for the button "Publish".
+Only after the button the image becomes `latest`, which an installation takes by itself:
+
+```bash
+git tag v0.1.0
+git push origin v0.1.0
+```

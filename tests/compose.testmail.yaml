@@ -1,5 +1,5 @@
 # A mail box for trying the program: it takes every mail and delivers none. Read them on http://localhost:8025.
-# docker compose -f compose.yaml -f compose.testmail.yaml up -d
+# docker compose -f compose.yaml -f tests/compose.testmail.yaml up -d
 
 services:
   app:

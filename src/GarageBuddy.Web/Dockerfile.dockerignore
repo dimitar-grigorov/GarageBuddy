@@ -7,3 +7,4 @@
 **/bin
 **/obj
 src/GarageBuddy.Web/data
+src/GarageBuddy.Web/Dockerfile*

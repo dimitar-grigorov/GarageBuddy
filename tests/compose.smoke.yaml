@@ -1,0 +1,13 @@
+# For tests/smoke.sh: no settings from .env and other ports than a real garage uses.
+services:
+  app:
+    env_file: !reset []
+    ports: !override
+      - 127.0.0.1:18080:8080
+
+  mail:
+    ports: !override
+      - 127.0.0.1:18081:8025
+
+  password:
+    env_file: !reset []

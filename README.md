@@ -1,62 +1,49 @@
+# GarageBuddy
 
-# Garage Buddy - Open Source Garage Management System
+[![Test](https://github.com/dimitar-grigorov/GarageBuddy/actions/workflows/test.yml/badge.svg)](https://github.com/dimitar-grigorov/GarageBuddy/actions/workflows/test.yml)
 
-[![All Contributors](https://img.shields.io/github/contributors/dimitar-grigorov/GarageBuddy)](https://github.com/dimitar-grigorov/GarageBuddy/graphs/contributors)
-![GitHub last commit](https://img.shields.io/github/last-commit/dimitar-grigorov/GarageBuddy.svg)
-![GitHub code size in bytes](https://img.shields.io/github/languages/code-size/dimitar-grigorov/GarageBuddy)
-[![License](https://img.shields.io/github/license/dimitar-grigorov/GarageBuddy.svg)](LICENSE)
+GarageBuddy is a free, open source program for car repair workshops. It keeps your customers and their cars in one place, and you open it in a browser, on a computer or on a phone. It runs on your own computer or server, with a database of your own.
 
-**Garage Buddy** is an open source garage management system for car repair workshops: the customers, their cars and what is known about them, in one place and open from any browser, also on a phone.
-
-The project is being revived. The foundation was rebuilt at the end of 2026 and the work on repairs, parts and history of each car comes next.
+It is at an early stage. The foundation was rebuilt at the end of 2026, and the program does not keep repairs and parts yet.
 
 ## What works now
 
-- **Customers and vehicles**, with a catalogue of brands, models, fuel, gearbox and drive types.
-- **Users with roles**: administrator, manager and mechanic.
-- **First setup in the browser**: the program creates its database and asks for nothing that it can find out by itself.
-- **Your own data**: it runs on your computer or server, with PostgreSQL or SQL Server.
+- **Customers and their cars**: contacts, registration number, VIN, engine, gearbox and notes.
+- **A catalogue** of common car brands and models, which you can change.
+- **Accounts** for administrators, managers and mechanics, with different rights.
+- **Setup in the browser**, protected by a code from the log of the program.
 
-## Install and run
+The [list of features](docs/FEATURES.md) has everything.
 
-With [Docker](https://www.docker.com/get-started):
+## Try it
+
+You need [Docker](https://www.docker.com/get-started) 25 or newer with Compose 2.24 or newer.
 
 ```bash
 git clone https://github.com/dimitar-grigorov/GarageBuddy
 cd GarageBuddy
-docker compose up -d
+docker compose up -d --build --wait
 docker compose logs app
 ```
 
-Open <http://localhost:8080> and enter the setup code from the last command.
+The first start takes a few minutes, because it builds the program. The last command shows the setup code.
 
-The [installation guide](docs/INSTALLATION.md) explains how to run it without Docker, on the internet, with an existing database server, and how to make backups.
+Open <http://localhost:8080>, enter the code, then a name for the garage and your own e-mail and password. If you only want to look around, let the setup add a few made-up customers.
+
+The [installation guide](docs/INSTALLATION.md) explains how to run it without Docker, how to open it to the internet, and how to send mail and install a new version.
 
 ## Development
 
-You need the [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0), and Docker for the tests.
+GarageBuddy is written in C# with ASP.NET Core 11 and Entity Framework Core 11. You need the [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0) and Docker, on your computer or on another one. [Contributing](.github/CONTRIBUTING.md) shows how to start the program so that every change is seen in the browser at once.
 
-```bash
-dotnet run --project src/GarageBuddy.Web
-dotnet test
-```
+[How GarageBuddy is built](docs/ARCHITECTURE.md) describes how the code is divided and why. Bugs and ideas are welcome in the [issues](https://github.com/dimitar-grigorov/GarageBuddy/issues), and so are pull requests.
 
-The first command starts the site on <http://localhost:5000>, with the setup like in a new installation. How the code is divided and why is in [How GarageBuddy is built](docs/ARCHITECTURE.md).
+## Credits
 
-## Technologies used
-- ASP.NET Core 11 MVC with ASP.NET Core Identity
-- Entity Framework Core 11
-- PostgreSQL or SQL Server
-
-## Third-Party
- - Based on [ASP.NET Core MVC template](https://github.com/NikolayIT/ASP.NET-Core-Template) by [Nikolay Kostov](https://github.com/NikolayIT)
- - Theme [Mazer Dashboard](https://github.com/zuramai/mazer) by [Zuramai](https://github.com/zuramai)
- - Custom [npm package](https://www.npmjs.com/package/@grigorov-it/mazer) build on top of the Mazer theme.
- 
-## Contributing
-
-Garage Buddy is an open source project, and we welcome contributions from the community. If you find any bugs, have feature suggestions, or want to help improve the system, please feel free to submit issues and pull requests.
+- The first version grew from the [ASP.NET Core template](https://github.com/NikolayIT/ASP.NET-Core-Template) by [Nikolay Kostov](https://github.com/NikolayIT).
+- The pages use the [Mazer](https://github.com/zuramai/mazer) theme by [Zuramai](https://github.com/zuramai), in [our own build](https://www.npmjs.com/package/@grigorov-it/mazer).
+- The list of common passwords is a part of [SecLists](https://github.com/danielmiessler/SecLists) by Daniel Miessler (MIT).
 
 ## License
 
-Garage Buddy is released under the [MIT License](https://github.com/dimitar-grigorov/GarageBuddy/blob/main/LICENSE).
+[MIT](LICENSE)
