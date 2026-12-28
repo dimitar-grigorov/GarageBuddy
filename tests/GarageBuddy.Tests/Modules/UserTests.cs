@@ -31,7 +31,7 @@ public sealed class UserTests(DatabaseProvider provider) : GarageTests(provider)
         Assert.That(deactivated.Errors.Single().Code, Is.EqualTo("last_administrator"));
         Assert.That(alone.Errors.Single().Code, Is.EqualTo("last_administrator"), "a deactivated administrator does not count");
         Assert.That(allowed.Succeeded, Is.True);
-        Assert.That((await Users.FindAsync(boss))!.Roles, Is.EqualTo(new[] { Roles.Mechanic }));
+        Assert.That((await Users.FindAsync(boss))!.Roles, Is.EqualTo([Roles.Mechanic]));
 
         // Two who deactivate each other at the same moment: one of them has to stay.
         await ChangeAsync(boss, input => input.Roles = [Roles.Administrator]);
@@ -39,7 +39,7 @@ public sealed class UserTests(DatabaseProvider provider) : GarageTests(provider)
         {
             var results = await Task.WhenAll(new[] { boss, other }.Select(id => ChangeAsync(id, input => input.IsDeactivated = true)));
 
-            Assert.That(results.Where(r => !r.Succeeded).Select(r => r.Errors.Single().Code), Is.EqualTo(new[] { "last_administrator" }));
+            Assert.That(results.Where(r => !r.Succeeded).Select(r => r.Errors.Single().Code), Is.EqualTo(["last_administrator"]));
             await Task.WhenAll(new[] { boss, other }.Select(id => ChangeAsync(id, input => input.IsDeactivated = false)));
         }
     }
@@ -54,7 +54,7 @@ public sealed class UserTests(DatabaseProvider provider) : GarageTests(provider)
     {
         var result = await Users.CreateAsync(new UserInput { Email = "ivan@example.com", Password = password });
 
-        Assert.That(result.Errors.Select(e => e.Field).Distinct(), Is.EqualTo(new[] { nameof(UserInput.Password) }), why);
+        Assert.That(result.Errors.Select(e => e.Field).Distinct(), Is.EqualTo([nameof(UserInput.Password)]), why);
     }
 
     [Test]
@@ -102,7 +102,7 @@ public sealed class UserTests(DatabaseProvider provider) : GarageTests(provider)
 
         Assert.That(taken.Succeeded, Is.True);
         Assert.That(stale.Errors.Single().Code, Is.EqualTo("changed_meanwhile"));
-        Assert.That((await Users.FindAsync(id))!.Roles, Is.EqualTo(new[] { Roles.Mechanic }));
+        Assert.That((await Users.FindAsync(id))!.Roles, Is.EqualTo([Roles.Mechanic]));
     }
 
     [Test]
@@ -136,7 +136,7 @@ public sealed class UserTests(DatabaseProvider provider) : GarageTests(provider)
         Assert.That(after.Version, Is.Not.EqualTo(before.Version), "open sessions end only when this changes");
         var row = (await Users.ListAsync()).Single(u => u.Id == id);
         Assert.That(row.IsActive, Is.False);
-        Assert.That(row.Roles, Is.EqualTo(new[] { Roles.User }));
+        Assert.That(row.Roles, Is.EqualTo([Roles.User]));
         Assert.That(await Accounts.SignInAsync(Email, Password, remember: false), Is.False);
         Assert.That(await Accounts.CreatePasswordResetAsync(Email), Is.Null);
         Assert.That((await Accounts.ResetPasswordAsync(Email, link.Code, Another)).Errors.Single().Code, Is.EqualTo("invalid_reset_link"));

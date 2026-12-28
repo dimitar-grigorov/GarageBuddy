@@ -52,10 +52,10 @@ public sealed class CatalogueTests(DatabaseProvider provider) : GarageTests(prov
         var byBrand = await Models.ListAsync(new PageRequest(0, 10, "paged BRAND"));
         var byName = await Models.ListAsync(new PageRequest(0, 10, "paged 4"));
 
-        Assert.That(second.Items.Select(m => m.Name), Is.EqualTo(new[] { "Paged 3", "Paged 4" }));
+        Assert.That(second.Items.Select(m => m.Name), Is.EqualTo(["Paged 3", "Paged 4"]));
         Assert.That(second.Total, Is.EqualTo(5));
         Assert.That(byBrand.Total, Is.EqualTo(5), "the name of the brand finds its models too");
-        Assert.That(byName.Items.Select(m => (m.Name, m.BrandName, m.IsActive)), Is.EqualTo(new[] { ("Paged 4", "Paged brand", true) }));
+        Assert.That(byName.Items.Select(m => (m.Name, m.BrandName, m.IsActive)), Is.EqualTo([("Paged 4", "Paged brand", true)]));
         Assert.That(new PageRequest(-5, 1_000_000), Has.Property(nameof(PageRequest.Take)).EqualTo(200).And.Property(nameof(PageRequest.Skip)).EqualTo(0), "nobody can ask for everything");
     }
 
@@ -104,7 +104,7 @@ public sealed class CatalogueTests(DatabaseProvider provider) : GarageTests(prov
         Assert.That((await Brands.OptionsAsync()).Select(o => o.Id), Does.Contain(brand).And.Not.Contain(oldBrand));
         Assert.That((await Brands.OptionsAsync(chosen: oldBrand)).Select(o => o.Id), Does.Contain(brand).And.Contain(oldBrand));
         Assert.That(await Models.OptionsAsync(brand), Is.Empty);
-        Assert.That((await Models.OptionsAsync(brand, chosen: oldModel)).Select(o => o.Id), Is.EqualTo(new[] { oldModel }));
+        Assert.That((await Models.OptionsAsync(brand, chosen: oldModel)).Select(o => o.Id), Is.EqualTo([oldModel]));
         Assert.That((await FuelTypes.OptionsAsync()).Select(o => o.Id), Does.Not.Contain(oldType));
         Assert.That((await FuelTypes.OptionsAsync(chosen: oldType)).Select(o => o.Id), Does.Contain(oldType));
         Assert.That(chart, Is.Ordered.Descending.By(nameof(BrandModelCount.ModelCount)));
@@ -127,7 +127,7 @@ public sealed class CatalogueTests(DatabaseProvider provider) : GarageTests(prov
         Assert.That((deactivated.UpdatedAt, deactivated.UpdatedBy), Is.EqualTo((later, UserId)));
         Assert.That(renamed.DeactivatedAt, Is.EqualTo(later), "a later change is not a second deactivation");
         Assert.That(active.DeactivatedAt, Is.Null);
-        Assert.That(new[] { deactivated.Version, renamed.Version, active.Version }, Is.EqualTo(new[] { 2, 3, 4 }));
+        Assert.That(new[] { deactivated.Version, renamed.Version, active.Version }, Is.EqualTo([2, 3, 4]));
 
         async Task<Brand> ChangeAsync(Action<BrandInput> change)
         {

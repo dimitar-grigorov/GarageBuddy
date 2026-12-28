@@ -30,16 +30,19 @@ public sealed class SetupDatabaseInput
     [Display(Name = "Only for SQL Server: trust its self-signed certificate")]
     public bool TrustServerCertificate { get; set; }
 
-    public DatabaseSettings ToSettings() => new()
+    public DatabaseSettings ToSettings()
     {
-        Provider = Provider,
-        Host = Host,
-        Port = Port,
-        Name = Name,
-        User = User,
-        Password = Password,
-        TrustServerCertificate = TrustServerCertificate,
-    };
+        return new()
+        {
+            Provider = Provider,
+            Host = Host,
+            Port = Port,
+            Name = Name,
+            User = User,
+            Password = Password,
+            TrustServerCertificate = TrustServerCertificate,
+        };
+    }
 }
 
 public sealed class SetupGarageInput : InstallationInput

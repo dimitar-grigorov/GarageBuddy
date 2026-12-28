@@ -73,23 +73,29 @@ internal static class WebParts
     }
 
     /// <summary>For an unexpected failure. Not an ordinary page, because that asks the database, which may be what has failed.</summary>
-    public static void UsePlainErrorPage(this WebApplication app) => app.UseExceptionHandler(error => error.Run(context =>
+    public static void UsePlainErrorPage(this WebApplication app)
     {
-        context.Response.ContentType = "text/html; charset=utf-8";
-        return context.Response.WriteAsync("""
-            <!DOCTYPE html>
-            <html lang="en">
-            <head><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><title>Error - GarageBuddy</title></head>
-            <body style="font-family: system-ui, sans-serif; margin: 3rem auto; max-width: 30rem; padding: 0 1rem">
-            <h1>Something went wrong</h1><p>It is written in the log of the program. Try again in a minute.</p><p><a href="/">Home</a></p>
-            </body>
-            </html>
-            """);
-    }));
+        app.UseExceptionHandler(error => error.Run(context =>
+        {
+            context.Response.ContentType = "text/html; charset=utf-8";
+            return context.Response.WriteAsync("""
+                <!DOCTYPE html>
+                <html lang="en">
+                <head><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><title>Error - GarageBuddy</title></head>
+                <body style="font-family: system-ui, sans-serif; margin: 3rem auto; max-width: 30rem; padding: 0 1rem">
+                <h1>Something went wrong</h1><p>It is written in the log of the program. Try again in a minute.</p><p><a href="/">Home</a></p>
+                </body>
+                </html>
+                """);
+        }));
+    }
 
     private sealed class Controllers(bool setup) : ControllerFeatureProvider
     {
-        protected override bool IsController(TypeInfo type) =>
-            base.IsController(type) && (type.AsType() == typeof(SetupController)) == setup;
+        protected override bool IsController(TypeInfo type)
+        {
+            var isSetup = type.AsType() == typeof(SetupController);
+            return base.IsController(type) && isSetup == setup;
+        }
     }
 }

@@ -22,27 +22,25 @@ public sealed class DataFolder
     // The program does not care about letter case in names, so "site" and "Site" must not become two entries.
     private static readonly JsonNodeOptions AnyCase = new() { PropertyNameCaseInsensitive = true };
 
-    private readonly string path;
-
     public DataFolder(IConfiguration configuration, IHostEnvironment environment)
     {
-        path = Path.GetFullPath(configuration["DataFolder"] ?? "data", environment.ContentRootPath);
-        CreatePrivate(path);
-        Keys = CreatePrivate(Path.Combine(path, "keys"));
-        GarageId = ReadOrMakeId(Path.Combine(path, "garage-id"));
+        FullName = Path.GetFullPath(configuration["DataFolder"] ?? "data", environment.ContentRootPath);
+        CreatePrivate(FullName);
+        Keys = CreatePrivate(Path.Combine(FullName, "keys"));
+        GarageId = ReadOrMakeId(Path.Combine(FullName, "garage-id"));
     }
+
+    public string FullName { get; }
 
     public DirectoryInfo Keys { get; }
 
     /// <summary>Random, made on the first start and never changed. It keeps apart the cookies and the backups of two installations.</summary>
     public string GarageId { get; }
 
-    public string FullName => path;
-
     /// <summary>Written by the backup service, read by the site.</summary>
-    public string BackupStatus => Path.Combine(path, "backup-status.json");
+    public string BackupStatus => Path.Combine(FullName, "backup-status.json");
 
-    public string SettingsFile => Path.Combine(path, "settings.json");
+    public string SettingsFile => Path.Combine(FullName, "settings.json");
 
     /// <summary>Keeps the rest of the file. The database is null when it came from outside or is already there.</summary>
     public async Task SaveSettingsAsync(DatabaseSettings? database, string publicUrl, CancellationToken cancellation = default)

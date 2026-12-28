@@ -51,10 +51,10 @@ public sealed class VehicleTests(DatabaseProvider provider) : GarageTests(provid
         var mixed = await Vehicles.CreateAsync(new VehicleInput { CustomerId = await NewCustomerAsync(), BrandId = await NewBrandAsync(), BrandModelId = modelOfAnother });
         var customer = await Customers.CreateAsync(new CustomerInput { Name = "Иван Петров", UserId = nothing });
 
-        Assert.That(unknown.Errors.Select(e => e.Field), Is.EquivalentTo(new[]
-        {
+        Assert.That(unknown.Errors.Select(e => e.Field), Is.EquivalentTo(
+        [
             nameof(VehicleInput.CustomerId), nameof(VehicleInput.BrandId), nameof(VehicleInput.FuelTypeId), nameof(VehicleInput.GearboxTypeId), nameof(VehicleInput.DriveTypeId),
-        }));
+        ]));
         Assert.That(mixed.Errors.Single().Field, Is.EqualTo(nameof(VehicleInput.BrandModelId)));
         Assert.That(customer.Errors.Single().Field, Is.EqualTo(nameof(CustomerInput.UserId)));
     }
@@ -64,10 +64,10 @@ public sealed class VehicleTests(DatabaseProvider provider) : GarageTests(provid
     {
         var result = await Vehicles.CreateAsync(new VehicleInput { VehicleIdentificationNumber = "123" });
 
-        Assert.That(result.Errors.Select(e => e.Field), Is.EquivalentTo(new[]
-        {
+        Assert.That(result.Errors.Select(e => e.Field), Is.EquivalentTo(
+        [
             nameof(VehicleInput.CustomerId), nameof(VehicleInput.BrandId), nameof(VehicleInput.VehicleIdentificationNumber),
-        }));
+        ]));
     }
 
     [Test]

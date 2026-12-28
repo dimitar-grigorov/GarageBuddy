@@ -18,20 +18,24 @@ public abstract class RecordController<TInput>(string what) : AdminController
     public Task<IActionResult> Create(CancellationToken cancellation) => ShowAsync(new TInput(), id: null, cancellation);
 
     [HttpPost]
-    public async Task<IActionResult> Create(TInput input, CancellationToken cancellation) =>
-        ModelState.IsValid && Accept(await AddAsync(input, cancellation))
+    public async Task<IActionResult> Create(TInput input, CancellationToken cancellation)
+    {
+        return ModelState.IsValid && Accept(await AddAsync(input, cancellation))
             ? Saved("created")
             : await ShowAsync(input, id: null, cancellation);
+    }
 
     [HttpGet]
     public async Task<IActionResult> Edit(Guid id, CancellationToken cancellation) =>
         await FindAsync(id, cancellation) is { } input ? await ShowAsync(input, id, cancellation) : NotFound();
 
     [HttpPost]
-    public async Task<IActionResult> Edit(Guid id, TInput input, CancellationToken cancellation) =>
-        ModelState.IsValid && Accept(await UpdateAsync(id, input, cancellation))
+    public async Task<IActionResult> Edit(Guid id, TInput input, CancellationToken cancellation)
+    {
+        return ModelState.IsValid && Accept(await UpdateAsync(id, input, cancellation))
             ? Saved("changed")
             : await ShowAsync(input, id, cancellation);
+    }
 
     protected string What => what;
 

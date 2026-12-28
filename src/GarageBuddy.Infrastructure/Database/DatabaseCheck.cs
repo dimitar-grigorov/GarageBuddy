@@ -101,12 +101,17 @@ public static class DatabaseCheck
     private static string NoConnection(string reason) =>
         $"There is no connection to the server. Check the address, the port and whether it accepts connections from this machine. The reason: {reason}";
 
-    private static bool IsMissing(Exception exception) =>
-        exception is PostgresException { SqlState: PostgresErrorCodes.InvalidCatalogName } or SqlException { Number: 4060 }
-        || (exception is InvalidOperationException { InnerException: { } inner } && IsMissing(inner));
+    private static bool IsMissing(Exception exception)
+    {
+        return exception is PostgresException { SqlState: PostgresErrorCodes.InvalidCatalogName } or SqlException { Number: 4060 }
+            || (exception is InvalidOperationException { InnerException: { } inner } && IsMissing(inner));
+    }
 
     // The answer of this very moment: no repeating by the client and no remembered failure from the connection pool.
-    internal static string OnlyOnce(DatabaseSettings settings) => settings.Provider == DatabaseProvider.SqlServer
-        ? new SqlConnectionStringBuilder(settings.ToConnectionString()) { Pooling = false, ConnectRetryCount = 0 }.ConnectionString
-        : new NpgsqlConnectionStringBuilder(settings.ToConnectionString()) { Pooling = false }.ConnectionString;
+    internal static string OnlyOnce(DatabaseSettings settings)
+    {
+        return settings.Provider == DatabaseProvider.SqlServer
+            ? new SqlConnectionStringBuilder(settings.ToConnectionString()) { Pooling = false, ConnectRetryCount = 0 }.ConnectionString
+            : new NpgsqlConnectionStringBuilder(settings.ToConnectionString()) { Pooling = false }.ConnectionString;
+    }
 }

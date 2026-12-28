@@ -78,21 +78,27 @@ internal sealed class Browser : IDisposable
         return await PostAsync(path, Filled(form!).Where(field => !changed.ContainsKey(field.Key)).Concat(changed));
     }
 
-    public Task<Page> LogInAsync(string email, string password, string? returnUrl = null) => SubmitAsync(
-        "/Account/Login" + (returnUrl is null ? string.Empty : $"?returnUrl={Uri.EscapeDataString(returnUrl)}"), new { Email = email, Password = password });
+    public Task<Page> LogInAsync(string email, string password, string? returnUrl = null)
+    {
+        return SubmitAsync(
+            "/Account/Login" + (returnUrl is null ? string.Empty : $"?returnUrl={Uri.EscapeDataString(returnUrl)}"), new { Email = email, Password = password });
+    }
 
     public void Dispose() => client.Dispose();
 
-    private static IEnumerable<KeyValuePair<string, string?>> Filled(IHtmlFormElement form) => form.Elements
-        .Select(element => element switch
-        {
-            IHtmlInputElement { Type: "checkbox", IsChecked: false } => default,
-            IHtmlInputElement input => KeyValuePair.Create(input.Name, (string?)input.Value),
-            IHtmlSelectElement select => KeyValuePair.Create(select.Name, select.Value),
-            IHtmlTextAreaElement area => KeyValuePair.Create(area.Name, (string?)area.Value),
-            _ => default,
-        })
-        .Where(field => field.Key is not null)!;
+    private static IEnumerable<KeyValuePair<string, string?>> Filled(IHtmlFormElement form)
+    {
+        return form.Elements
+            .Select(element => element switch
+            {
+                IHtmlInputElement { Type: "checkbox", IsChecked: false } => default,
+                IHtmlInputElement input => KeyValuePair.Create(input.Name, (string?)input.Value),
+                IHtmlSelectElement select => KeyValuePair.Create(select.Name, select.Value),
+                IHtmlTextAreaElement area => KeyValuePair.Create(area.Name, (string?)area.Value),
+                _ => default,
+            })
+            .Where(field => field.Key is not null)!;
+    }
 
     private sealed class Cookies(CookieContainer cookies, HttpMessageHandler server) : DelegatingHandler(server)
     {

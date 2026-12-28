@@ -33,6 +33,8 @@ flowchart BT
 Only `Web` can be started, all the rest becomes `.dll` files next to it. It answers with finished pages (HTML). There is no API yet; when a
 mobile application needs one, it is a few more controllers in `Web` over the same services.
 
+A project has one namespace, and the folders in it only group the files. Only `Web`, because of MVC, and the tests have a few more.
+
 `tests/GarageBuddy.Tests/ArchitectureTests.cs` fails when one of these agreements is broken.
 
 ## Files in the root folder

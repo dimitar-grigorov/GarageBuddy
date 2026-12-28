@@ -44,15 +44,18 @@ public sealed class DatabaseSettings
 
     public string ToConnectionString() => ConnectionString.TrimToNull() ?? (Provider == DatabaseProvider.SqlServer ? SqlServer() : PostgreSql());
 
-    private string PostgreSql() => new NpgsqlConnectionStringBuilder
+    private string PostgreSql()
     {
-        Host = Host.TrimToNull(),
-        Port = Port ?? 5432,
-        Database = Name.TrimToNull() ?? "garagebuddy",
-        Username = User.TrimToNull(),
-        Password = Password,
-        ApplicationName = "GarageBuddy",
-    }.ConnectionString;
+        return new NpgsqlConnectionStringBuilder
+        {
+            Host = Host.TrimToNull(),
+            Port = Port ?? 5432,
+            Database = Name.TrimToNull() ?? "garagebuddy",
+            Username = User.TrimToNull(),
+            Password = Password,
+            ApplicationName = "GarageBuddy",
+        }.ConnectionString;
+    }
 
     private string SqlServer()
     {

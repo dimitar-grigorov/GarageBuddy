@@ -13,8 +13,10 @@ public sealed class InputTests
     [TestCase("1700-01-01", false)]
     [TestCase("1886-01-29", true)]
     [TestCase("2101-01-01", false)]
-    public void A_car_cannot_be_older_than_the_first_one(string made, bool valid) =>
+    public void A_car_cannot_be_older_than_the_first_one(string made, bool valid)
+    {
         Assert.That(
             new VehicleInput { CustomerId = Guid.NewGuid(), BrandId = Guid.NewGuid(), DateOfManufacture = DateOnly.Parse(made, System.Globalization.CultureInfo.InvariantCulture) }.Validate(),
             valid ? Is.Empty : Is.Not.Empty);
+    }
 }

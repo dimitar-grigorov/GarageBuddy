@@ -53,9 +53,11 @@ public sealed class UserService(UserManager<User> users, DbContext db, TimeProvi
     }
 
     /// <summary>For a drop-down list. Only accounts of customers, because everyone who works here sees it.</summary>
-    public Task<List<Option>> CustomerOptionsAsync(Guid? chosen = null, CancellationToken cancellation = default) =>
-        Active(Roles.User).Union(db.Set<User>().Where(u => u.Id == chosen))
+    public Task<List<Option>> CustomerOptionsAsync(Guid? chosen = null, CancellationToken cancellation = default)
+    {
+        return Active(Roles.User).Union(db.Set<User>().Where(u => u.Id == chosen))
             .OrderBy(u => u.Email).Select(u => new Option(u.Id, u.Email!)).ToListAsync(cancellation);
+    }
 
     public async Task<UserInput?> FindAsync(Guid id)
     {
@@ -191,10 +193,12 @@ public sealed class UserService(UserManager<User> users, DbContext db, TimeProvi
         return administrators.Count == 1 && administrators[0] == id;
     }
 
-    private static IReadOnlyList<Error> Check(UserInput input) =>
-        input.Roles.Except(Roles.All).FirstOrDefault() is { } unknown
+    private static IReadOnlyList<Error> Check(UserInput input)
+    {
+        return input.Roles.Except(Roles.All).FirstOrDefault() is { } unknown
             ? [Error.NotFound($"role {unknown}", nameof(input.Roles))]
             : input.Validate();
+    }
 
     private IQueryable<User> Active(string role) => db.Set<User>().Where(u => u.DeactivatedAt == null && With(role).Contains(u.Id));
 

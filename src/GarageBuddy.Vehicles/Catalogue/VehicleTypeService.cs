@@ -10,21 +10,30 @@ public sealed class VehicleTypeService<T>(DbContext db, TimeProvider clock)
 {
     private DbSet<T> Types => db.Set<T>();
 
-    public Task<List<VehicleTypeListItem>> ListAsync(CancellationToken cancellation = default) => Types
-        .OrderBy(t => t.Name)
-        .Select(t => new VehicleTypeListItem(t.Id, t.Name, t.CreatedAt, t.UpdatedAt, t.DeactivatedAt))
-        .ToListAsync(cancellation);
+    public Task<List<VehicleTypeListItem>> ListAsync(CancellationToken cancellation = default)
+    {
+        return Types
+            .OrderBy(t => t.Name)
+            .Select(t => new VehicleTypeListItem(t.Id, t.Name, t.CreatedAt, t.UpdatedAt, t.DeactivatedAt))
+            .ToListAsync(cancellation);
+    }
 
-    public Task<List<Option>> OptionsAsync(Guid? chosen = null, CancellationToken cancellation = default) => Types
-        .Where(t => t.DeactivatedAt == null || t.Id == chosen)
-        .OrderBy(t => t.Name)
-        .Select(t => new Option(t.Id, t.Name))
-        .ToListAsync(cancellation);
+    public Task<List<Option>> OptionsAsync(Guid? chosen = null, CancellationToken cancellation = default)
+    {
+        return Types
+            .Where(t => t.DeactivatedAt == null || t.Id == chosen)
+            .OrderBy(t => t.Name)
+            .Select(t => new Option(t.Id, t.Name))
+            .ToListAsync(cancellation);
+    }
 
-    public Task<VehicleTypeInput?> FindAsync(Guid id, CancellationToken cancellation = default) => Types
-        .Where(t => t.Id == id)
-        .Select(t => new VehicleTypeInput { Name = t.Name, IsDeactivated = t.DeactivatedAt != null, Version = t.Version })
-        .SingleOrDefaultAsync(cancellation);
+    public Task<VehicleTypeInput?> FindAsync(Guid id, CancellationToken cancellation = default)
+    {
+        return Types
+            .Where(t => t.Id == id)
+            .Select(t => new VehicleTypeInput { Name = t.Name, IsDeactivated = t.DeactivatedAt != null, Version = t.Version })
+            .SingleOrDefaultAsync(cancellation);
+    }
 
     public async Task<Result<Guid>> CreateAsync(VehicleTypeInput input, CancellationToken cancellation = default)
     {

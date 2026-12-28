@@ -36,9 +36,12 @@ public sealed class AccountService(SignInManager<User> signIn, UserManager<User>
     public Task SignOutAsync() => signIn.SignOutAsync();
 
     /// <summary>Null when there is no such active account.</summary>
-    public async Task<PasswordReset?> CreatePasswordResetAsync(string email) => await users.FindByEmailAsync(email) is { Email: { } stored, DeactivatedAt: null } user
-        ? new PasswordReset(stored, Encode(await users.GeneratePasswordResetTokenAsync(user)))
-        : null;
+    public async Task<PasswordReset?> CreatePasswordResetAsync(string email)
+    {
+        return await users.FindByEmailAsync(email) is { Email: { } stored, DeactivatedAt: null } user
+            ? new PasswordReset(stored, Encode(await users.GeneratePasswordResetTokenAsync(user)))
+            : null;
+    }
 
     public async Task<Result> ResetPasswordAsync(string email, string code, string newPassword)
     {

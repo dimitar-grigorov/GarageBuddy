@@ -21,8 +21,15 @@ public sealed class SetupController(
     }
 
     [HttpGet]
-    public IActionResult Index() => !session.IsOpenFor(HttpContext) ? View("Code")
-        : RedirectToAction(Database is null ? nameof(ChooseDatabase) : nameof(CreateGarage));
+    public IActionResult Index()
+    {
+        if (!session.IsOpenFor(HttpContext))
+        {
+            return View("Code");
+        }
+
+        return RedirectToAction(Database is null ? nameof(ChooseDatabase) : nameof(CreateGarage));
+    }
 
     [HttpPost]
     [EnableRateLimiting(WebParts.SecretLimit)]
@@ -82,9 +89,12 @@ public sealed class SetupController(
     }
 
     [HttpGet]
-    public IActionResult CreateGarage() => Database is null
-        ? RedirectToAction(nameof(ChooseDatabase))
-        : View(new SetupGarageInput { PublicUrl = PublicUrl });
+    public IActionResult CreateGarage()
+    {
+        return Database is null
+            ? RedirectToAction(nameof(ChooseDatabase))
+            : View(new SetupGarageInput { PublicUrl = PublicUrl });
+    }
 
     [HttpPost]
     public async Task<IActionResult> CreateGarage(SetupGarageInput input)

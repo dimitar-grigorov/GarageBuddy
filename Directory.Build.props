@@ -6,6 +6,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AnalysisLevel>11.0-recommended</AnalysisLevel>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <!-- The editor applies these style rules anyway. This way the build says the same. -->
+    <AnalysisModeStyle>Recommended</AnalysisModeStyle>
     <!-- Without this the compiler does not notice a using that nothing needs. A missing comment (CS1591) is fine. -->
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <PublishDocumentationFiles>false</PublishDocumentationFiles>

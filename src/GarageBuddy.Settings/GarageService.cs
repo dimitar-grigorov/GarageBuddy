@@ -8,20 +8,23 @@ public sealed class GarageService(DbContext db)
     private IQueryable<Garage> TheGarage => db.Set<Garage>().OrderBy(g => g.CreatedAt).Take(1);
 
     /// <summary>Null only while the garage is being set up.</summary>
-    public Task<GarageInput?> FindAsync(CancellationToken cancellation = default) => TheGarage
-        .Select(g => new GarageInput
-        {
-            Name = g.Name,
-            Address = g.Address,
-            Email = g.Email,
-            Phone = g.Phone,
-            ImageUrl = g.ImageUrl,
-            WorkingHours = g.WorkingHours,
-            Description = g.Description,
-            Coordinates = g.Coordinates,
-            Version = g.Version,
-        })
-        .SingleOrDefaultAsync(cancellation);
+    public Task<GarageInput?> FindAsync(CancellationToken cancellation = default)
+    {
+        return TheGarage
+            .Select(g => new GarageInput
+            {
+                Name = g.Name,
+                Address = g.Address,
+                Email = g.Email,
+                Phone = g.Phone,
+                ImageUrl = g.ImageUrl,
+                WorkingHours = g.WorkingHours,
+                Description = g.Description,
+                Coordinates = g.Coordinates,
+                Version = g.Version,
+            })
+            .SingleOrDefaultAsync(cancellation);
+    }
 
     /// <summary>For the setup. Later the garage is only changed.</summary>
     public async Task<Result> CreateAsync(GarageInput input, CancellationToken cancellation = default)

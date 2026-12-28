@@ -55,10 +55,12 @@ public sealed class AccountController(AccountService accounts) : Controller
 
     /// <summary>Where a person goes after logging in: to work or, a customer, to the public page.</summary>
     [HttpGet]
-    public async Task<IActionResult> Start([FromServices] IAuthorizationService rights) =>
-        (await rights.AuthorizeAsync(User, Policies.Work)).Succeeded
+    public async Task<IActionResult> Start([FromServices] IAuthorizationService rights)
+    {
+        return (await rights.AuthorizeAsync(User, Policies.Work)).Succeeded
             ? RedirectToAction("Index", "Vehicle", new { area = "Admin" })
             : RedirectToAction(nameof(HomeController.Index), "Home");
+    }
 
     [HttpPost]
     public async Task<IActionResult> Logout()

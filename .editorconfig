@@ -20,9 +20,21 @@ dotnet_style_qualification_for_property = false:suggestion
 csharp_style_namespace_declarations = file_scoped:suggestion
 csharp_prefer_braces = true:suggestion
 csharp_style_var_when_type_is_apparent = true:suggestion
+csharp_style_var_for_built_in_types = true:suggestion
+csharp_style_var_elsewhere = true:suggestion
+csharp_style_expression_bodied_methods = when_on_single_line:suggestion
+csharp_style_expression_bodied_constructors = when_on_single_line:suggestion
+csharp_style_expression_bodied_operators = when_on_single_line:suggestion
+csharp_style_expression_bodied_local_functions = when_on_single_line:suggestion
+dotnet_style_namespace_match_folder = false
+dotnet_style_prefer_conditional_expression_over_return = false
 
 # A using that nothing needs.
 dotnet_diagnostic.IDE0005.severity = warning
+
+# Shorter, but not always clearer, so they only advise.
+dotnet_diagnostic.IDE0028.severity = suggestion
+dotnet_diagnostic.IDE0032.severity = suggestion
 
 # Names that clash only with Visual Basic, and factory methods on generic types.
 dotnet_diagnostic.CA1716.severity = none

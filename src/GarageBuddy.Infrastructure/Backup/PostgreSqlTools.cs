@@ -12,11 +12,14 @@ internal static class PostgreSqlTools
         RunAsync("pg_dump", database, ["--format=custom", "--lock-wait-timeout=60s", $"--file={file}"], cancellation);
 
     /// <summary>Everything or nothing. Whoever restores becomes the owner, because the old one may not exist here.</summary>
-    public static Task<Result> RestoreAsync(string database, string file, CancellationToken cancellation) => RunAsync(
-        "pg_restore",
-        database,
-        ["--single-transaction", "--no-owner", "--no-acl", $"--dbname={new NpgsqlConnectionStringBuilder(database).Database}", file],
-        cancellation);
+    public static Task<Result> RestoreAsync(string database, string file, CancellationToken cancellation)
+    {
+        return RunAsync(
+            "pg_restore",
+            database,
+            ["--single-transaction", "--no-owner", "--no-acl", $"--dbname={new NpgsqlConnectionStringBuilder(database).Database}", file],
+            cancellation);
+    }
 
     /// <summary>The connection as the tools understand it. In the environment, because everybody on the computer can read a command line.</summary>
     internal static Dictionary<string, string> Connection(string database)
@@ -76,7 +79,10 @@ internal static class PostgreSqlTools
     }
 
     // The first two lines say what and why. After them comes the whole command that has failed. What the server says begins with ERROR.
-    private static string InWords(string said) => said.Contains("No space left on device", StringComparison.Ordinal)
-        ? said.Contains("ERROR:", StringComparison.Ordinal) ? "The disk of the database is full." : "The disk with the backups is full."
-        : string.Join(' ', said.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Take(2));
+    private static string InWords(string said)
+    {
+        return said.Contains("No space left on device", StringComparison.Ordinal)
+            ? said.Contains("ERROR:", StringComparison.Ordinal) ? "The disk of the database is full." : "The disk with the backups is full."
+            : string.Join(' ', said.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Take(2));
+    }
 }

@@ -18,12 +18,20 @@ public sealed class SetupSettings
 
     public bool LoadDemoCustomers { get; set; }
 
-    internal InstallationInput? ToInput() => AdminEmail.TrimToNull() is not { } email || string.IsNullOrEmpty(AdminPassword) ? null : new InstallationInput
+    internal InstallationInput? ToInput()
     {
-        GarageName = GarageName,
-        Email = email,
-        Password = AdminPassword,
-        LoadCatalogue = LoadCatalogue,
-        LoadDemoCustomers = LoadDemoCustomers,
-    };
+        if (AdminEmail.TrimToNull() is not { } email || string.IsNullOrEmpty(AdminPassword))
+        {
+            return null;
+        }
+
+        return new InstallationInput
+        {
+            GarageName = GarageName,
+            Email = email,
+            Password = AdminPassword,
+            LoadCatalogue = LoadCatalogue,
+            LoadDemoCustomers = LoadDemoCustomers,
+        };
+    }
 }

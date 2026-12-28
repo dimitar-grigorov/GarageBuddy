@@ -7,11 +7,14 @@ public static class VehiclesModule
 {
     internal const string Schema = "Vehicles";
 
-    public static IServiceCollection AddVehicles(this IServiceCollection services) => services
-        .AddScoped<CustomerService>()
-        .AddScoped<VehicleService>()
-        .AddScoped<BrandService>()
-        .AddScoped<BrandModelService>()
-        .AddScoped(typeof(VehicleTypeService<>))
-        .AddScoped<CatalogueSeed>();
+    public static IServiceCollection AddVehicles(this IServiceCollection services)
+    {
+        return services
+            .AddScoped<CustomerService>()
+            .AddScoped<VehicleService>()
+            .AddScoped<BrandService>()
+            .AddScoped<BrandModelService>()
+            .AddScoped(typeof(VehicleTypeService<>))
+            .AddScoped<CatalogueSeed>();
+    }
 }

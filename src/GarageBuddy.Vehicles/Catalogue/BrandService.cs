@@ -20,23 +20,32 @@ public sealed class BrandService(DbContext db, TimeProvider clock)
             .ToPageAsync(page, cancellation);
     }
 
-    public Task<List<Option>> OptionsAsync(Guid? chosen = null, CancellationToken cancellation = default) => Brands
-        .Where(b => b.DeactivatedAt == null || b.Id == chosen)
-        .OrderBy(b => b.Name)
-        .Select(b => new Option(b.Id, b.Name))
-        .ToListAsync(cancellation);
+    public Task<List<Option>> OptionsAsync(Guid? chosen = null, CancellationToken cancellation = default)
+    {
+        return Brands
+            .Where(b => b.DeactivatedAt == null || b.Id == chosen)
+            .OrderBy(b => b.Name)
+            .Select(b => new Option(b.Id, b.Name))
+            .ToListAsync(cancellation);
+    }
 
-    public Task<List<BrandModelCount>> LargestAsync(int count, CancellationToken cancellation = default) => Brands.Active()
-        .Select(b => new { b.Name, Count = db.Set<BrandModel>().Active().Count(m => m.BrandId == b.Id) })
-        .OrderByDescending(b => b.Count).ThenBy(b => b.Name)
-        .Take(count)
-        .Select(b => new BrandModelCount(b.Name, b.Count))
-        .ToListAsync(cancellation);
+    public Task<List<BrandModelCount>> LargestAsync(int count, CancellationToken cancellation = default)
+    {
+        return Brands.Active()
+            .Select(b => new { b.Name, Count = db.Set<BrandModel>().Active().Count(m => m.BrandId == b.Id) })
+            .OrderByDescending(b => b.Count).ThenBy(b => b.Name)
+            .Take(count)
+            .Select(b => new BrandModelCount(b.Name, b.Count))
+            .ToListAsync(cancellation);
+    }
 
-    public Task<BrandInput?> FindAsync(Guid id, CancellationToken cancellation = default) => Brands
-        .Where(b => b.Id == id)
-        .Select(b => new BrandInput { Name = b.Name, IsDeactivated = b.DeactivatedAt != null, Version = b.Version })
-        .SingleOrDefaultAsync(cancellation);
+    public Task<BrandInput?> FindAsync(Guid id, CancellationToken cancellation = default)
+    {
+        return Brands
+            .Where(b => b.Id == id)
+            .Select(b => new BrandInput { Name = b.Name, IsDeactivated = b.DeactivatedAt != null, Version = b.Version })
+            .SingleOrDefaultAsync(cancellation);
+    }
 
     public async Task<Result<Guid>> CreateAsync(BrandInput input, CancellationToken cancellation = default)
     {

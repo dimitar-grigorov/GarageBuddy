@@ -18,40 +18,46 @@ public sealed class VehicleService(DbContext db, TimeProvider clock)
 {
     private DbSet<Vehicle> Vehicles => db.Set<Vehicle>();
 
-    public Task<List<VehicleListItem>> ListAsync(CancellationToken cancellation = default) => Vehicles
-        .OrderBy(v => v.Customer.Name).ThenBy(v => v.RegistrationNumber)
-        .Select(v => new VehicleListItem(
-            v.Id,
-            v.Brand.Name,
-            v.BrandModel!.Name,
-            v.Customer.Name,
-            v.VehicleIdentificationNumber,
-            v.RegistrationNumber,
-            v.DateOfManufacture,
-            v.Description,
-            v.DeactivatedAt == null))
-        .ToListAsync(cancellation);
+    public Task<List<VehicleListItem>> ListAsync(CancellationToken cancellation = default)
+    {
+        return Vehicles
+            .OrderBy(v => v.Customer.Name).ThenBy(v => v.RegistrationNumber)
+            .Select(v => new VehicleListItem(
+                v.Id,
+                v.Brand.Name,
+                v.BrandModel!.Name,
+                v.Customer.Name,
+                v.VehicleIdentificationNumber,
+                v.RegistrationNumber,
+                v.DateOfManufacture,
+                v.Description,
+                v.DeactivatedAt == null))
+            .ToListAsync(cancellation);
+    }
 
-    public Task<VehicleInput?> FindAsync(Guid id, CancellationToken cancellation = default) => Vehicles
-        .Where(v => v.Id == id)
-        .Select(v => new VehicleInput
-        {
-            CustomerId = v.CustomerId,
-            BrandId = v.BrandId,
-            BrandModelId = v.BrandModelId,
-            VehicleIdentificationNumber = v.VehicleIdentificationNumber,
-            RegistrationNumber = v.RegistrationNumber,
-            DateOfManufacture = v.DateOfManufacture,
-            FuelTypeId = v.FuelTypeId,
-            GearboxTypeId = v.GearboxTypeId,
-            DriveTypeId = v.DriveTypeId,
-            EngineCapacity = v.EngineCapacity,
-            EngineHorsePower = v.EngineHorsePower,
-            Description = v.Description,
-            IsDeactivated = v.DeactivatedAt != null,
-            Version = v.Version,
-        })
-        .SingleOrDefaultAsync(cancellation);
+    public Task<VehicleInput?> FindAsync(Guid id, CancellationToken cancellation = default)
+    {
+        return Vehicles
+            .Where(v => v.Id == id)
+            .Select(v => new VehicleInput
+            {
+                CustomerId = v.CustomerId,
+                BrandId = v.BrandId,
+                BrandModelId = v.BrandModelId,
+                VehicleIdentificationNumber = v.VehicleIdentificationNumber,
+                RegistrationNumber = v.RegistrationNumber,
+                DateOfManufacture = v.DateOfManufacture,
+                FuelTypeId = v.FuelTypeId,
+                GearboxTypeId = v.GearboxTypeId,
+                DriveTypeId = v.DriveTypeId,
+                EngineCapacity = v.EngineCapacity,
+                EngineHorsePower = v.EngineHorsePower,
+                Description = v.Description,
+                IsDeactivated = v.DeactivatedAt != null,
+                Version = v.Version,
+            })
+            .SingleOrDefaultAsync(cancellation);
+    }
 
     public async Task<Result<Guid>> CreateAsync(VehicleInput input, CancellationToken cancellation = default)
     {

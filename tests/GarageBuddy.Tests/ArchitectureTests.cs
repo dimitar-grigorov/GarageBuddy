@@ -53,8 +53,11 @@ public sealed class ArchitectureTests
             set.ReturnParameter.GetRequiredCustomModifiers().Contains(typeof(System.Runtime.CompilerServices.IsExternalInit));
 
         // Anyone can add to a List or an ICollection, so a record shows its rows as IReadOnlyList.
-        static bool IsOpenList(Type type) => !type.IsArray
-            && type.GetInterfaces().Append(type).Any(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(ICollection<>));
+        static bool IsOpenList(Type type)
+        {
+            return !type.IsArray
+                && type.GetInterfaces().Append(type).Any(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(ICollection<>));
+        }
     }
 
     [Test]

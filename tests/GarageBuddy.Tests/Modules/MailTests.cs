@@ -69,16 +69,19 @@ public sealed class MailTests
 
     private static string NewAddress() => $"{Guid.NewGuid():N}@example.com";
 
-    private static Task SendToServerAsync(MailMessage message, bool allowUnencrypted) => SendAsync(message, new()
+    private static Task SendToServerAsync(MailMessage message, bool allowUnencrypted)
     {
-        ["Mail:Host"] = Server[0],
-        ["Mail:Port"] = Server[1],
-        ["Mail:User"] = "mailer",
-        ["Mail:Password"] = "secret",
-        ["Mail:From"] = "garage@example.com",
-        ["Mail:FromName"] = "Сервиз Тест",
-        ["Mail:AllowUnencrypted"] = allowUnencrypted.ToString(),
-    });
+        return SendAsync(message, new()
+        {
+            ["Mail:Host"] = Server[0],
+            ["Mail:Port"] = Server[1],
+            ["Mail:User"] = "mailer",
+            ["Mail:Password"] = "secret",
+            ["Mail:From"] = "garage@example.com",
+            ["Mail:FromName"] = "Сервиз Тест",
+            ["Mail:AllowUnencrypted"] = allowUnencrypted.ToString(),
+        });
+    }
 
     private static async Task SendAsync(MailMessage message, Dictionary<string, string?> settings)
     {

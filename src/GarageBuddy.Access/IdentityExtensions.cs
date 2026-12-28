@@ -5,11 +5,14 @@ namespace GarageBuddy.Access;
 /// <summary>Between Identity and our own results.</summary>
 internal static class IdentityExtensions
 {
-    public static Result ToResult(this IdentityResult result) => result.Succeeded
-        ? Result.Success
-        : Result.Failure([.. result.Errors.Select(e => e.Code == nameof(IdentityErrorDescriber.ConcurrencyFailure)
-            ? Error.ChangedMeanwhile()
-            : new Error(e.Code, e.Description, Field(e.Code))).Distinct()]);
+    public static Result ToResult(this IdentityResult result)
+    {
+        return result.Succeeded
+            ? Result.Success
+            : Result.Failure([.. result.Errors.Select(e => e.Code == nameof(IdentityErrorDescriber.ConcurrencyFailure)
+                ? Error.ChangedMeanwhile()
+                : new Error(e.Code, e.Description, Field(e.Code))).Distinct()]);
+    }
 
     public static async Task<IdentityResult> UnlockAsync(this UserManager<User> users, User user)
     {

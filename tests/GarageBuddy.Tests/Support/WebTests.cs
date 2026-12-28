@@ -41,13 +41,16 @@ public abstract class WebTests(DatabaseProvider provider)
         }
     }
 
-    internal WebApplication BuildGarage(params string[] args) => GarageApp.Build(["--DataFolder", DataFolder, .. args], builder =>
+    internal WebApplication BuildGarage(params string[] args)
     {
-        InMemory(builder);
-        builder.Services.AddSingleton<IMailSender>(Mails);
-        builder.Services.AddSingleton<TimeProvider>(Clock);
-        builder.Services.Configure<MemoryCacheOptions>(cache => cache.Clock = Clock);
-    });
+        return GarageApp.Build(["--DataFolder", DataFolder, .. args], builder =>
+        {
+            InMemory(builder);
+            builder.Services.AddSingleton<IMailSender>(Mails);
+            builder.Services.AddSingleton<TimeProvider>(Clock);
+            builder.Services.Configure<MemoryCacheOptions>(cache => cache.Clock = Clock);
+        });
+    }
 
     /// <summary>Checks the database and opens the pages, as the program does on every start.</summary>
     internal async Task<WebApplication> OpenGarageAsync(params string[] args)

@@ -33,38 +33,41 @@ public sealed partial class PasswordResetMail(
             : null;
     }
 
-    public Task SendAsync(string email) => Task.Run(async () =>
+    public Task SendAsync(string email)
     {
-        try
+        return Task.Run(async () =>
         {
-            if (await CreateLinkAsync(email) is not { } link || !MayBeSent(link))
-            {
-                return;
-            }
-
-            var text = $"""
-                <p>Someone, hopefully you, asked for a new password for {HtmlEncoder.Default.Encode(address!)}.</p>
-                <p><a href="{HtmlEncoder.Default.Encode(link.Url)}">Choose a new password</a></p>
-                <p>The link works for {AccessLimits.ResetLinkHours} hours. If it was not you, simply ignore this mail.</p>
-                """;
-
-            // Never to the typed address: two that look equal to a database can be two mail boxes.
             try
             {
-                await mails.SendAsync(new MailMessage(link.Email, "New password for GarageBuddy", text));
+                if (await CreateLinkAsync(email) is not { } link || !MayBeSent(link))
+                {
+                    return;
+                }
+
+                var text = $"""
+                    <p>Someone, hopefully you, asked for a new password for {HtmlEncoder.Default.Encode(address!)}.</p>
+                    <p><a href="{HtmlEncoder.Default.Encode(link.Url)}">Choose a new password</a></p>
+                    <p>The link works for {AccessLimits.ResetLinkHours} hours. If it was not you, simply ignore this mail.</p>
+                    """;
+
+                // Never to the typed address: two that look equal to a database can be two mail boxes.
+                try
+                {
+                    await mails.SendAsync(new MailMessage(link.Email, "New password for GarageBuddy", text));
+                }
+                catch
+                {
+                    // Nothing has arrived, so there is nothing to wait for before the next try.
+                    cache.Remove(Key(link));
+                    throw;
+                }
             }
-            catch
+            catch (Exception exception)
             {
-                // Nothing has arrived, so there is nothing to wait for before the next try.
-                cache.Remove(Key(link));
-                throw;
+                LogFailed(logger, exception);
             }
-        }
-        catch (Exception exception)
-        {
-            LogFailed(logger, exception);
-        }
-    });
+        });
+    }
 
     // Of two quick requests only the first one sends a mail.
     private bool MayBeSent(ResetLink link)

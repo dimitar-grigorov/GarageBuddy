@@ -17,7 +17,7 @@ public sealed class SecurityTests() : SiteTests(DatabaseProvider.PostgreSql)
     {
         var open = Pages().Where(p => p.IsOpen).Select(p => $"{p.Controller}.{p.Action}").Distinct();
 
-        Assert.That(open, Is.EquivalentTo(new[] { "Home.Index", "Home.Privacy", "Home.Error", "Account.Login", "Account.ForgotPassword", "Account.ResetPassword" }));
+        Assert.That(open, Is.EquivalentTo(["Home.Index", "Home.Privacy", "Home.Error", "Account.Login", "Account.ForgotPassword", "Account.ResetPassword"]));
     }
 
     [Test]

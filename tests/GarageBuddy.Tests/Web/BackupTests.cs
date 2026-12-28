@@ -53,7 +53,7 @@ public sealed class BackupTests() : SiteTests(DatabaseProvider.PostgreSql)
 
         Assert.That(
             new[] { "PGHOST", "PGPORT", "PGDATABASE", "PGUSER", "PGPASSWORD", "PGSSLMODE", "PGSSLROOTCERT", "PGOPTIONS" }.Select(name => tools[name]),
-            Is.EqualTo(new[] { "db.example.com", "6432", "garage", "ivan", "тайна", "verify-full", "system", "-c geqo=off" }));
+            Is.EqualTo(["db.example.com", "6432", "garage", "ivan", "тайна", "verify-full", "system", "-c geqo=off"]));
         Assert.That(() => PostgreSqlTools.Connection("Host=one,two;Database=garage"), Throws.TypeOf<NotSupportedException>());
     }
 

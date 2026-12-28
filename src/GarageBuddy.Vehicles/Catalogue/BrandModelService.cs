@@ -28,22 +28,28 @@ public sealed class BrandModelService(DbContext db, TimeProvider clock)
             .ToPageAsync(page, cancellation);
     }
 
-    public Task<List<Option>> OptionsAsync(Guid brandId, Guid? chosen = null, CancellationToken cancellation = default) => Models
-        .Where(m => m.BrandId == brandId && (m.DeactivatedAt == null || m.Id == chosen))
-        .OrderBy(m => m.Name)
-        .Select(m => new Option(m.Id, m.Name))
-        .ToListAsync(cancellation);
+    public Task<List<Option>> OptionsAsync(Guid brandId, Guid? chosen = null, CancellationToken cancellation = default)
+    {
+        return Models
+            .Where(m => m.BrandId == brandId && (m.DeactivatedAt == null || m.Id == chosen))
+            .OrderBy(m => m.Name)
+            .Select(m => new Option(m.Id, m.Name))
+            .ToListAsync(cancellation);
+    }
 
-    public Task<BrandModelInput?> FindAsync(Guid id, CancellationToken cancellation = default) => Models
-        .Where(m => m.Id == id)
-        .Select(m => new BrandModelInput
-        {
-            Name = m.Name,
-            BrandId = m.BrandId,
-            IsDeactivated = m.DeactivatedAt != null,
-            Version = m.Version,
-        })
-        .SingleOrDefaultAsync(cancellation);
+    public Task<BrandModelInput?> FindAsync(Guid id, CancellationToken cancellation = default)
+    {
+        return Models
+            .Where(m => m.Id == id)
+            .Select(m => new BrandModelInput
+            {
+                Name = m.Name,
+                BrandId = m.BrandId,
+                IsDeactivated = m.DeactivatedAt != null,
+                Version = m.Version,
+            })
+            .SingleOrDefaultAsync(cancellation);
+    }
 
     public async Task<Result<Guid>> CreateAsync(BrandModelInput input, CancellationToken cancellation = default)
     {
