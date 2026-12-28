@@ -18,7 +18,7 @@ services:
       start_interval: 1s
 
   sqlserver:
-    image: mcr.microsoft.com/mssql/server:2022-latest
+    image: mcr.microsoft.com/mssql/server:2025-latest
     ports:
       - 127.0.0.1:11433:1433
     environment:
