@@ -34,6 +34,8 @@ updates:
       # The data of an older major version has to be moved by hand, otherwise the database does not start.
       - dependency-name: "postgres"
         update-types: ["version-update:semver-major"]
+      # The tests stay on the oldest version that the guide promises.
+      - dependency-name: "mssql/server"
     groups:
       images:
         patterns:
