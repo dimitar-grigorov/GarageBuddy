@@ -1,7 +1,8 @@
 using System.Text.Json;
+using GarageBuddy.Vehicles.Customers;
 using Microsoft.EntityFrameworkCore;
 
-namespace GarageBuddy.Vehicles;
+namespace GarageBuddy.Vehicles.Catalogue;
 
 /// <summary>Fills an empty catalogue once. After that it belongs to the garage and is never overwritten.</summary>
 public sealed class CatalogueSeed(DbContext db)

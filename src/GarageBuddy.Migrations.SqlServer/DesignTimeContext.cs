@@ -1,4 +1,4 @@
-using GarageBuddy.Infrastructure;
+using GarageBuddy.Infrastructure.Database;
 using Microsoft.EntityFrameworkCore.Design;
 
 namespace GarageBuddy.Migrations.SqlServer;

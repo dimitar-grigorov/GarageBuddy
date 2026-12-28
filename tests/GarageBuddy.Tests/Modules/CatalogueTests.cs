@@ -1,3 +1,7 @@
+using GarageBuddy.Infrastructure.Database;
+using GarageBuddy.Tests.Support;
+using GarageBuddy.Vehicles.Catalogue;
+
 namespace GarageBuddy.Tests.Modules;
 
 public sealed class CatalogueTests(DatabaseProvider provider) : GarageTestBase(provider)

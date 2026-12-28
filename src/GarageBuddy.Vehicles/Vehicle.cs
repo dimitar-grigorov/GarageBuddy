@@ -1,5 +1,6 @@
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using GarageBuddy.Vehicles.Catalogue;
+using GarageBuddy.Vehicles.Customers;
+using DriveType = GarageBuddy.Vehicles.Catalogue.DriveType;
 
 namespace GarageBuddy.Vehicles;
 
@@ -45,15 +46,4 @@ public sealed class Vehicle : DeactivatableEntity
     public int? EngineHorsePower { get; internal set; }
 
     public string? Description { get; internal set; }
-}
-
-internal sealed class VehicleConfiguration : IEntityTypeConfiguration<Vehicle>
-{
-    public void Configure(EntityTypeBuilder<Vehicle> builder)
-    {
-        builder.ToTable("Vehicles", VehiclesModule.Schema);
-        builder.Property(v => v.VehicleIdentificationNumber).HasMaxLength(VehicleInput.VinLength);
-        builder.Property(v => v.RegistrationNumber).HasMaxLength(VehicleInput.RegistrationNumberLength);
-        builder.Property(v => v.Description).HasMaxLength(VehicleInput.DescriptionLength);
-    }
 }

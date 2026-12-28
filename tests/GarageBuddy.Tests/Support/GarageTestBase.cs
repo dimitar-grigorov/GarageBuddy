@@ -1,8 +1,13 @@
+using GarageBuddy.Infrastructure;
+using GarageBuddy.Infrastructure.Database;
+using GarageBuddy.Infrastructure.Installation;
+using GarageBuddy.Vehicles.Catalogue;
+using GarageBuddy.Vehicles.Customers;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 
-namespace GarageBuddy.Tests;
+namespace GarageBuddy.Tests.Support;
 
 /// <summary>Tests that work with the modules directly. Every one of them runs twice, once on each database.</summary>
 [TestFixture(DatabaseProvider.PostgreSql)]

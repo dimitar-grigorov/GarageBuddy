@@ -1,4 +1,4 @@
-namespace GarageBuddy.Web;
+namespace GarageBuddy.Web.Hosting;
 
 /// <summary>Where the settings come from, each one stronger than the one before it:
 /// appsettings.json, settings.json from the setup, secret files, environment variables, the command line.</summary>

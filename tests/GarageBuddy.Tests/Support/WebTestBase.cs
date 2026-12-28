@@ -1,11 +1,13 @@
 using System.Collections.Concurrent;
-using GarageBuddy.Web;
+using GarageBuddy.Infrastructure.Database;
+using GarageBuddy.Web.Hosting;
+using GarageBuddy.Web.Setup;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
 
-namespace GarageBuddy.Tests;
+namespace GarageBuddy.Tests.Support;
 
 /// <summary>Tests that start the real program, only without a network and with a mail box in memory. Each class says on which databases it runs.</summary>
 public abstract class WebTestBase(DatabaseProvider provider)

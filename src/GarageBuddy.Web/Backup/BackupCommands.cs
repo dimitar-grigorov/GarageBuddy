@@ -1,7 +1,9 @@
 using System.Runtime.InteropServices;
+using GarageBuddy.Infrastructure.Backup;
+using GarageBuddy.Web.Hosting;
 using Microsoft.Extensions.Options;
 
-namespace GarageBuddy.Web;
+namespace GarageBuddy.Web.Backup;
 
 /// <summary>The commands "backup" and "restore". The backup service of Docker is "backup every-day" and nothing else.</summary>
 internal static class BackupCommands

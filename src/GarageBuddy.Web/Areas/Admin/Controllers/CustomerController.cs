@@ -1,3 +1,5 @@
+using GarageBuddy.Vehicles.Customers;
+
 namespace GarageBuddy.Web.Areas.Admin.Controllers;
 
 public sealed class CustomerController(CustomerService customers, UserService users) : RecordController<CustomerInput>("customer")

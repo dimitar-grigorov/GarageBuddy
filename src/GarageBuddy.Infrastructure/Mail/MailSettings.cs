@@ -1,6 +1,6 @@
 using MimeKit;
 
-namespace GarageBuddy.Infrastructure;
+namespace GarageBuddy.Infrastructure.Mail;
 
 /// <summary>The mail server. Examples for the popular ones are in docs/INSTALLATION.md.</summary>
 public sealed class MailSettings

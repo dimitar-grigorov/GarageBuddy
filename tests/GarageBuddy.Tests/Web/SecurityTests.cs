@@ -1,7 +1,9 @@
 using System.Net;
 using AngleSharp.Dom;
 using AngleSharp.Html.Parser;
-using GarageBuddy.Web;
+using GarageBuddy.Infrastructure.Database;
+using GarageBuddy.Tests.Support;
+using GarageBuddy.Web.Mail;
 using Microsoft.AspNetCore.TestHost;
 
 namespace GarageBuddy.Tests.Web;

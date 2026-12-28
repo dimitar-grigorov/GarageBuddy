@@ -1,7 +1,8 @@
 using System.Text;
+using GarageBuddy.Infrastructure.Database;
 using Npgsql;
 
-namespace GarageBuddy.Infrastructure;
+namespace GarageBuddy.Infrastructure.Backup;
 
 /// <summary>A database beside the real one. A backup is restored there, only to try it out or to take the place of the real one.</summary>
 internal sealed class TrialDatabase : IAsyncDisposable

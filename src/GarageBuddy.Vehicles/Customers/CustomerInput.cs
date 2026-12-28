@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace GarageBuddy.Vehicles;
+namespace GarageBuddy.Vehicles.Customers;
 
 public sealed class CustomerInput : DeactivatableInput
 {

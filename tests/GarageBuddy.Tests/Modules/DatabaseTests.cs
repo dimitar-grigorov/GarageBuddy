@@ -1,4 +1,7 @@
 using System.Text.RegularExpressions;
+using GarageBuddy.Infrastructure.Database;
+using GarageBuddy.Tests.Support;
+using GarageBuddy.Vehicles.Catalogue;
 using Microsoft.EntityFrameworkCore.Metadata;
 
 namespace GarageBuddy.Tests.Modules;

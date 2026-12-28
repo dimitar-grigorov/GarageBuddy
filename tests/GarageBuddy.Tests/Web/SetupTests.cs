@@ -1,4 +1,6 @@
 using System.Net;
+using GarageBuddy.Infrastructure.Database;
+using GarageBuddy.Tests.Support;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.TestHost;
 

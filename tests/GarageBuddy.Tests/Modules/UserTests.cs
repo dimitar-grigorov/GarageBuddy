@@ -1,3 +1,5 @@
+using GarageBuddy.Infrastructure.Database;
+using GarageBuddy.Tests.Support;
 using Microsoft.AspNetCore.Identity;
 
 namespace GarageBuddy.Tests.Modules;

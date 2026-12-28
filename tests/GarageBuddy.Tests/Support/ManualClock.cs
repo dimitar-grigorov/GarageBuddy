@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Internal;
 
-namespace GarageBuddy.Tests;
+namespace GarageBuddy.Tests.Support;
 
 /// <summary>Time that moves only when a test says so, also for what is kept in memory for a while.</summary>
 public sealed class ManualClock : TimeProvider, ISystemClock

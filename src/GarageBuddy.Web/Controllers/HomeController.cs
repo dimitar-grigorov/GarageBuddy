@@ -1,10 +1,8 @@
+using GarageBuddy.Vehicles.Catalogue;
+using GarageBuddy.Web.Models;
 using Microsoft.AspNetCore.WebUtilities;
 
 namespace GarageBuddy.Web.Controllers;
-
-public sealed record HomePage(IReadOnlyList<BrandModelCount> Brands, GarageInput Garage);
-
-public sealed record ErrorPage(int StatusCode, string Title, string Message);
 
 /// <summary>The public page and the pages for errors.</summary>
 [AllowAnonymous]
@@ -15,7 +13,7 @@ public sealed class HomeController : Controller
     [HttpGet]
     public async Task<IActionResult> Index(
         [FromServices] BrandService brands, [FromServices] GarageService garages, CancellationToken cancellationToken) =>
-        View(new HomePage(await brands.GetLargestAsync(BrandsInChart, cancellationToken), await garages.FindAsync(cancellationToken) ?? new GarageInput()));
+        View(new HomeViewModel(await brands.GetLargestAsync(BrandsInChart, cancellationToken), await garages.FindAsync(cancellationToken) ?? new GarageInput()));
 
     [HttpGet]
     public IActionResult Privacy() => View();
@@ -35,6 +33,6 @@ public sealed class HomeController : Controller
         };
 
         var title = ReasonPhrases.GetReasonPhrase(id);
-        return View(new ErrorPage(id, title.Length > 0 ? title : "Error", message));
+        return View(new ErrorViewModel(id, title.Length > 0 ? title : "Error", message));
     }
 }

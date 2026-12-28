@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 
-namespace GarageBuddy.Infrastructure;
+namespace GarageBuddy.Infrastructure.Database;
 
 /// <summary>Writes who changed a record and when, counts its versions, and refuses to delete what can be deactivated.</summary>
 internal sealed class AuditInterceptor(ICurrentUser user, TimeProvider clock) : SaveChangesInterceptor

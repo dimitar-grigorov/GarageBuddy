@@ -1,6 +1,10 @@
+using GarageBuddy.Infrastructure.Backup;
+using GarageBuddy.Infrastructure.Database;
+using GarageBuddy.Infrastructure.Mail;
+using GarageBuddy.Web.Setup;
 using Microsoft.Extensions.Options;
 
-namespace GarageBuddy.Web;
+namespace GarageBuddy.Web.Hosting;
 
 /// <summary>Looks at every setting once on start, so that a mistake is told then and not by the first page that needs it.</summary>
 internal static class SettingsCheck

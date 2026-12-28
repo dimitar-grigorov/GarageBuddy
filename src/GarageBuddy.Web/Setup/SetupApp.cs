@@ -1,7 +1,8 @@
-using GarageBuddy.Web.Controllers;
+using GarageBuddy.Infrastructure.Database;
+using GarageBuddy.Web.Hosting;
 using Microsoft.AspNetCore.DataProtection;
 
-namespace GarageBuddy.Web;
+namespace GarageBuddy.Web.Setup;
 
 /// <summary>A small application with the setup pages and nothing else. It ends when the garage is ready.</summary>
 internal static partial class SetupApp

@@ -1,11 +1,10 @@
 using System.Text.Encodings.Web;
+using GarageBuddy.Web.Hosting;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
 
-namespace GarageBuddy.Web;
-
-public sealed record ResetLink(string Email, string Url);
+namespace GarageBuddy.Web.Mail;
 
 /// <summary>Sends the link for a new password in the background, so an unknown address is answered equally fast.</summary>
 public sealed partial class PasswordResetMail(

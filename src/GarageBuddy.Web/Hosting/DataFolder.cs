@@ -4,8 +4,9 @@ using System.Security.Principal;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
+using GarageBuddy.Infrastructure.Database;
 
-namespace GarageBuddy.Web;
+namespace GarageBuddy.Web.Hosting;
 
 /// <summary>What the program keeps outside the database: its settings, the keys that sign cookies and the name of this garage in a browser.</summary>
 public sealed class DataFolder

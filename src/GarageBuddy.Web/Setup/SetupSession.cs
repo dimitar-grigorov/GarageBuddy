@@ -1,8 +1,9 @@
 using System.Security.Cryptography;
 using System.Text;
+using GarageBuddy.Infrastructure.Database;
 using Microsoft.Extensions.Options;
 
-namespace GarageBuddy.Web;
+namespace GarageBuddy.Web.Setup;
 
 /// <summary>What the setup knows so far. Only in memory, so no password is written before the end.</summary>
 public sealed class SetupSession(IOptions<SetupSettings> settings)

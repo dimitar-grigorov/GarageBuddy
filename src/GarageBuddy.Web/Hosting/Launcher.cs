@@ -1,6 +1,9 @@
+using GarageBuddy.Infrastructure.Database;
+using GarageBuddy.Web.Mail;
+using GarageBuddy.Web.Setup;
 using Microsoft.Extensions.Options;
 
-namespace GarageBuddy.Web;
+namespace GarageBuddy.Web.Hosting;
 
 /// <summary>Starts the garage or, while it is not set up, a separate small application with the setup pages only.</summary>
 internal static class Launcher

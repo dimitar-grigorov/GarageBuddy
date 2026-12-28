@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-namespace GarageBuddy.Infrastructure;
+namespace GarageBuddy.Infrastructure.Mail;
 
 /// <summary>Writes the mails as files that every mail program opens, and sends none. For trying the program.</summary>
 internal sealed partial class FolderMailSender(IOptions<MailSettings> options, ILogger<FolderMailSender> logger) : IMailSender

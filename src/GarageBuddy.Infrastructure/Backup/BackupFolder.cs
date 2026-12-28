@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace GarageBuddy.Infrastructure;
+namespace GarageBuddy.Infrastructure.Backup;
 
 /// <summary>The folder with the backups: whose they are, how they are called and which of them are kept.</summary>
 public sealed class BackupFolder(string path)

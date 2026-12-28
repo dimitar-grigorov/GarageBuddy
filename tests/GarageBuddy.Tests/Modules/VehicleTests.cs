@@ -1,3 +1,7 @@
+using GarageBuddy.Infrastructure.Database;
+using GarageBuddy.Tests.Support;
+using GarageBuddy.Vehicles.Customers;
+
 namespace GarageBuddy.Tests.Modules;
 
 public sealed class VehicleTests(DatabaseProvider provider) : GarageTestBase(provider)
@@ -14,13 +18,13 @@ public sealed class VehicleTests(DatabaseProvider provider) : GarageTestBase(pro
         AssertSame(await Customers.FindAsync(entered.CustomerId), entered.Customer);
         AssertSame(await Vehicles.FindAsync(entered.VehicleId), entered.Vehicle);
 
-        var _customer = (await Customers.ListAsync()).Single(c => c.Id == entered.CustomerId);
+        var customer = (await Customers.ListAsync()).Single(c => c.Id == entered.CustomerId);
         var vehicle = (await Vehicles.ListAsync()).Single(v => v.Id == entered.VehicleId);
         var choice = (await Customers.GetOptionsAsync(chosen: entered.CustomerId)).Single(o => o.Id == entered.CustomerId);
 
-        Assert.That((_customer.UserName, _customer.IsActive), Is.EqualTo(("petya@example.com", false)));
-        Assert.That((vehicle.BrandName, vehicle.ModelName, vehicle.CustomerName, vehicle.IsActive), Is.EqualTo(("Škoda", "Octavia", _customer.Name, false)));
-        Assert.That(choice.Text, Is.EqualTo($"{_customer.Name} (0899 000 000)"), "the phone tells two people with one name apart");
+        Assert.That((customer.UserName, customer.IsActive), Is.EqualTo(("petya@example.com", false)));
+        Assert.That((vehicle.BrandName, vehicle.ModelName, vehicle.CustomerName, vehicle.IsActive), Is.EqualTo(("Škoda", "Octavia", customer.Name, false)));
+        Assert.That(choice.Text, Is.EqualTo($"{customer.Name} (0899 000 000)"), "the phone tells two people with one name apart");
     }
 
     [Test]
@@ -49,14 +53,14 @@ public sealed class VehicleTests(DatabaseProvider provider) : GarageTestBase(pro
 
         var unknown = await Vehicles.CreateAsync(new VehicleInput { CustomerId = nothing, BrandId = nothing, FuelTypeId = nothing, GearboxTypeId = nothing, DriveTypeId = nothing });
         var mixed = await Vehicles.CreateAsync(new VehicleInput { CustomerId = await CreateCustomerAsync(), BrandId = await CreateBrandAsync(), BrandModelId = modelOfAnother });
-        var _customer = await Customers.CreateAsync(new CustomerInput { Name = "Иван Петров", UserId = nothing });
+        var customer = await Customers.CreateAsync(new CustomerInput { Name = "Иван Петров", UserId = nothing });
 
         Assert.That(unknown.Errors.Select(e => e.Field), Is.EquivalentTo(
         [
             nameof(VehicleInput.CustomerId), nameof(VehicleInput.BrandId), nameof(VehicleInput.FuelTypeId), nameof(VehicleInput.GearboxTypeId), nameof(VehicleInput.DriveTypeId),
         ]));
         Assert.That(mixed.Errors.Single().Field, Is.EqualTo(nameof(VehicleInput.BrandModelId)));
-        Assert.That(_customer.Errors.Single().Field, Is.EqualTo(nameof(CustomerInput.UserId)));
+        Assert.That(customer.Errors.Single().Field, Is.EqualTo(nameof(CustomerInput.UserId)));
     }
 
     [Test]
@@ -91,8 +95,8 @@ public sealed class VehicleTests(DatabaseProvider provider) : GarageTestBase(pro
     public async Task A_change_in_what_belongs_to_a_record_counts_as_a_change_of_the_record()
     {
         // As with the lines of a repair: only a line is edited, and still two people must not overwrite each other.
-        var _customer = await CreateCustomerAsync();
-        var vehicle = await CreateVehicleAsync(_customer);
+        var customer = await CreateCustomerAsync();
+        var vehicle = await CreateVehicleAsync(customer);
 
         var saved = await EditVehicleAsync("first");
         var refused = await EditVehicleAsync("second");
@@ -104,7 +108,7 @@ public sealed class VehicleTests(DatabaseProvider provider) : GarageTestBase(pro
         async Task<Result> EditVehicleAsync(string description)
         {
             var db = Service<DbContext>();
-            var owner = await db.Set<Customer>().SingleAsync(c => c.Id == _customer);
+            var owner = await db.Set<Customer>().SingleAsync(c => c.Id == customer);
             (await db.Set<Vehicle>().SingleAsync(v => v.Id == vehicle)).Description = description;
             return await db.SaveIfUnchangedAsync(owner, readVersion: 1, CancellationToken.None);
         }
@@ -113,18 +117,18 @@ public sealed class VehicleTests(DatabaseProvider provider) : GarageTestBase(pro
     [Test]
     public async Task The_vehicles_of_a_deactivated_customer_stay_visible()
     {
-        var _customer = await CreateCustomerAsync("Някой, който се отказа");
-        var vehicle = await CreateVehicleAsync(_customer);
-        await Customers.UpdateAsync(_customer, new CustomerInput { Name = "Някой, който се отказа", IsDeactivated = true, Version = 1 });
+        var customer = await CreateCustomerAsync("Някой, който се отказа");
+        var vehicle = await CreateVehicleAsync(customer);
+        await Customers.UpdateAsync(customer, new CustomerInput { Name = "Някой, който се отказа", IsDeactivated = true, Version = 1 });
 
         Assert.That((await Vehicles.ListAsync()).Select(v => v.Id), Does.Contain(vehicle));
-        Assert.That((await Customers.GetOptionsAsync()).Select(o => o.Id), Does.Not.Contain(_customer));
-        Assert.That(await Customers.GetOptionsAsync(chosen: _customer), Does.Contain(new Option(_customer, "Някой, който се отказа")));
+        Assert.That((await Customers.GetOptionsAsync()).Select(o => o.Id), Does.Not.Contain(customer));
+        Assert.That(await Customers.GetOptionsAsync(chosen: customer), Does.Contain(new Option(customer, "Някой, който се отказа")));
     }
 
-    private async Task<Guid> CreateVehicleAsync(Guid? _customer = null)
+    private async Task<Guid> CreateVehicleAsync(Guid? customer = null)
     {
-        var input = new VehicleInput { CustomerId = _customer ?? await CreateCustomerAsync(), BrandId = await CreateBrandAsync() };
+        var input = new VehicleInput { CustomerId = customer ?? await CreateCustomerAsync(), BrandId = await CreateBrandAsync() };
         return (await Vehicles.CreateAsync(input)).Value;
     }
 }

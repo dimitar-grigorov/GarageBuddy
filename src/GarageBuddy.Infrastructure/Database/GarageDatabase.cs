@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 
-namespace GarageBuddy.Infrastructure;
+namespace GarageBuddy.Infrastructure.Database;
 
 /// <summary>Tells Entity Framework which of the two databases to use and where its migrations are.</summary>
 public static class GarageDatabase

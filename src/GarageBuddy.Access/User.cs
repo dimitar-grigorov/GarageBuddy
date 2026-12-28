@@ -20,11 +20,3 @@ public sealed class User : IdentityUser<Guid>, IAudited
 
     internal void SetActive(bool active, TimeProvider clock) => DeactivatedAt = active ? null : DeactivatedAt ?? clock.GetUtcNow();
 }
-
-public sealed class Role : IdentityRole<Guid>
-{
-    public Role() => Id = Guid.CreateVersion7();
-
-    public Role(string name)
-        : this() => Name = name;
-}

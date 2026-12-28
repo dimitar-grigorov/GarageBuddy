@@ -1,6 +1,8 @@
+using GarageBuddy.Infrastructure.Backup;
+using GarageBuddy.Web.Hosting;
 using Microsoft.Extensions.Options;
 
-namespace GarageBuddy.Web;
+namespace GarageBuddy.Web.Backup;
 
 /// <summary>Tells the pages how the backups are going.</summary>
 public sealed class BackupMonitor(DataFolder data, IOptions<BackupSettings> settings, TimeProvider clock)

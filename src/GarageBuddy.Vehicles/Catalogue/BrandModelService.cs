@@ -1,8 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 
-namespace GarageBuddy.Vehicles;
-
-public sealed record BrandModelListItem(Guid Id, string Name, string BrandName, DateTimeOffset CreatedAt, bool IsActive);
+namespace GarageBuddy.Vehicles.Catalogue;
 
 /// <summary>The models of each brand. A model with vehicles stays with its brand.</summary>
 public sealed class BrandModelService(DbContext db, TimeProvider clock)

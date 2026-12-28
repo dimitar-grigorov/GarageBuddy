@@ -2,13 +2,7 @@ using System.Text.Json.Serialization;
 using Microsoft.Data.SqlClient;
 using Npgsql;
 
-namespace GarageBuddy.Infrastructure;
-
-public enum DatabaseProvider
-{
-    PostgreSql,
-    SqlServer,
-}
+namespace GarageBuddy.Infrastructure.Database;
 
 /// <summary>Where the data is: separate fields, so that the password can be in a secret file, or a whole connection string.</summary>
 public sealed class DatabaseSettings

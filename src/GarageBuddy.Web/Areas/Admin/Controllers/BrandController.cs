@@ -1,3 +1,5 @@
+using GarageBuddy.Vehicles.Catalogue;
+
 namespace GarageBuddy.Web.Areas.Admin.Controllers;
 
 public sealed class BrandController(BrandService brands) : RecordController<BrandInput>("brand")

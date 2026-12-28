@@ -1,4 +1,4 @@
-namespace GarageBuddy.Web;
+namespace GarageBuddy.Web.Hosting;
 
 /// <summary>Asks the running program whether it answers. The Docker image has no other tool for that.</summary>
 internal static class HealthCheck

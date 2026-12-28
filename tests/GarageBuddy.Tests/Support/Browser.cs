@@ -1,31 +1,8 @@
 using System.Net;
 using AngleSharp.Html.Dom;
-using AngleSharp.Html.Parser;
 using Microsoft.AspNetCore.TestHost;
 
-namespace GarageBuddy.Tests;
-
-/// <summary>What the site answered.</summary>
-internal sealed class Page(HttpResponseMessage response, string html)
-{
-    public HttpStatusCode Status => response.StatusCode;
-
-    /// <summary>Where the browser is sent next, or null when it stays.</summary>
-    public string? Location => response.Headers.Location?.ToString();
-
-    public string Html => html;
-
-    public IHtmlDocument Document { get; } = new HtmlParser().ParseDocument(html);
-
-    /// <summary>What a person reads: without tags and with the real signs.</summary>
-    public string Text => Document.Body!.TextContent;
-
-    /// <summary>What the browser is told to keep, with the conditions for it.</summary>
-    public IReadOnlyList<string> Cookies => response.Headers.TryGetValues("Set-Cookie", out var _cookies) ? [.. _cookies] : [];
-
-    public string? Header(string name) =>
-        response.Headers.TryGetValues(name, out var values) || response.Content.Headers.TryGetValues(name, out values) ? string.Join(", ", values) : null;
-}
+namespace GarageBuddy.Tests.Support;
 
 /// <summary>Does what a browser does: keeps cookies, sends whole forms and has its own address.</summary>
 internal sealed class Browser : IDisposable
@@ -100,11 +77,11 @@ internal sealed class Browser : IDisposable
             .Where(field => field.Key is not null)!;
     }
 
-    private sealed class Cookies(CookieContainer _cookies, HttpMessageHandler server) : DelegatingHandler(server)
+    private sealed class Cookies(CookieContainer cookies, HttpMessageHandler server) : DelegatingHandler(server)
     {
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
-            if (_cookies.GetCookieHeader(request.RequestUri!) is { Length: > 0 } header)
+            if (cookies.GetCookieHeader(request.RequestUri!) is { Length: > 0 } header)
             {
                 request.Headers.Add("Cookie", header);
             }
@@ -112,7 +89,7 @@ internal sealed class Browser : IDisposable
             var response = await base.SendAsync(request, cancellationToken);
             foreach (var cookie in response.Headers.TryGetValues("Set-Cookie", out var set) ? set : [])
             {
-                _cookies.SetCookies(request.RequestUri!, cookie);
+                cookies.SetCookies(request.RequestUri!, cookie);
             }
 
             return response;

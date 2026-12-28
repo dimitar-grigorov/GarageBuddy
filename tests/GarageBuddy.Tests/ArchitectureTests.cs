@@ -1,5 +1,6 @@
 using System.Reflection;
-using GarageBuddy.Web;
+using GarageBuddy.Infrastructure.Database;
+using GarageBuddy.Web.Hosting;
 using Microsoft.AspNetCore.Mvc;
 
 namespace GarageBuddy.Tests;

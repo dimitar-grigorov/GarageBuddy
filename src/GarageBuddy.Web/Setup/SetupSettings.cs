@@ -1,4 +1,6 @@
-namespace GarageBuddy.Web;
+using GarageBuddy.Infrastructure.Installation;
+
+namespace GarageBuddy.Web.Setup;
 
 /// <summary>For a setup without a browser: everything it would ask, given in advance.</summary>
 public sealed class SetupSettings

@@ -1,9 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 
-namespace GarageBuddy.Vehicles;
-
-public sealed record CustomerListItem(
-    Guid Id, string Name, string? Address, string? Email, string? Phone, string? CompanyName, string? ImageUrl, string? Description, string? UserName, bool IsActive);
+namespace GarageBuddy.Vehicles.Customers;
 
 /// <summary>The customers of the garage.</summary>
 public sealed class CustomerService(DbContext db, TimeProvider clock)

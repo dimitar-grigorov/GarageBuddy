@@ -1,11 +1,11 @@
 using System.Reflection;
 using System.Threading.RateLimiting;
-using GarageBuddy.Web.Controllers;
+using GarageBuddy.Web.Setup;
 using Microsoft.AspNetCore.CookiePolicy;
 using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.Extensions.Options;
 
-namespace GarageBuddy.Web;
+namespace GarageBuddy.Web.Hosting;
 
 /// <summary>What the garage and its setup have in common: settings, pages, limits and rules for the browser.</summary>
 internal static class WebDefaults

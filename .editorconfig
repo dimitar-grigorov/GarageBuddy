@@ -31,11 +31,9 @@ csharp_style_expression_bodied_constructors = when_on_single_line:warning
 csharp_style_expression_bodied_operators = when_on_single_line:warning
 csharp_style_expression_bodied_local_functions = when_on_single_line:warning
 
-# One namespace for each project. The folders only group the files.
-dotnet_style_namespace_match_folder = false
-
-# Private fields are _camelCase, constants and what never changes are PascalCase.
+# Private fields are _camelCase, variables and parameters camelCase, constants and what never changes PascalCase.
 dotnet_naming_style.pascal_case.capitalization = pascal_case
+dotnet_naming_style.camel_case.capitalization = camel_case
 dotnet_naming_style.underscore_camel_case.capitalization = camel_case
 dotnet_naming_style.underscore_camel_case.required_prefix = _
 dotnet_naming_symbols.private_fields.applicable_kinds = field
@@ -43,7 +41,11 @@ dotnet_naming_symbols.private_fields.applicable_accessibilities = private
 dotnet_naming_rule.private_fields.symbols = private_fields
 dotnet_naming_rule.private_fields.style = underscore_camel_case
 dotnet_naming_rule.private_fields.severity = warning
-dotnet_naming_symbols.constants.applicable_kinds = field
+dotnet_naming_symbols.locals.applicable_kinds = parameter, local
+dotnet_naming_rule.locals.symbols = locals
+dotnet_naming_rule.locals.style = camel_case
+dotnet_naming_rule.locals.severity = warning
+dotnet_naming_symbols.constants.applicable_kinds = field, local
 dotnet_naming_symbols.constants.required_modifiers = const
 dotnet_naming_rule.constants.symbols = constants
 dotnet_naming_rule.constants.style = pascal_case

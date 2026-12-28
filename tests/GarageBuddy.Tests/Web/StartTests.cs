@@ -1,8 +1,13 @@
 using System.Net;
-using GarageBuddy.Web;
+using GarageBuddy.Infrastructure.Database;
+using GarageBuddy.Tests.Support;
+using GarageBuddy.Vehicles.Catalogue;
+using GarageBuddy.Vehicles.Customers;
+using GarageBuddy.Web.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage;
+using DriveType = GarageBuddy.Vehicles.Catalogue.DriveType;
 
 namespace GarageBuddy.Tests.Web;
 
@@ -51,7 +56,7 @@ public sealed class StartTests(DatabaseProvider provider) : WebTestBase(provider
         Assert.That(await db.Set<Garage>().Select(g => g.Name).SingleAsync(), Is.EqualTo("Тестов сервиз"));
         Assert.That(await db.Set<User>().Select(u => u.Email).SingleAsync(), Is.EqualTo(Email));
         Assert.That(await db.Set<BrandModel>().Select(m => m.BrandId).Distinct().CountAsync(), Is.GreaterThan(100), "brands with models");
-        Assert.That(await db.Set<FuelType>().AnyAsync() && await db.Set<GearboxType>().AnyAsync() && await db.Set<Vehicles.DriveType>().AnyAsync(), Is.True);
+        Assert.That(await db.Set<FuelType>().AnyAsync() && await db.Set<GearboxType>().AnyAsync() && await db.Set<DriveType>().AnyAsync(), Is.True);
         Assert.That(await db.Set<Customer>().CountAsync(), Is.EqualTo(10));
     }
 

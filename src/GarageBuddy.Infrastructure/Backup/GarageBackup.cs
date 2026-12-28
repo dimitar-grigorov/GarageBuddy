@@ -1,10 +1,12 @@
 using System.ComponentModel;
 using GarageBuddy.Access;
+using GarageBuddy.Infrastructure.Database;
+using GarageBuddy.Infrastructure.Installation;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-namespace GarageBuddy.Infrastructure;
+namespace GarageBuddy.Infrastructure.Backup;
 
 /// <summary>Makes a backup of the garage and brings the garage back from one.</summary>
 public sealed class GarageBackup(IOptions<DatabaseSettings> database, ILoggerFactory loggers)

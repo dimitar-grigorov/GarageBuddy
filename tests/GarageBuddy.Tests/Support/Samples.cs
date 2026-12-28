@@ -1,4 +1,8 @@
-namespace GarageBuddy.Tests;
+using GarageBuddy.Vehicles.Catalogue;
+using GarageBuddy.Vehicles.Customers;
+using DriveType = GarageBuddy.Vehicles.Catalogue.DriveType;
+
+namespace GarageBuddy.Tests.Support;
 
 /// <summary>Records with every field filled in, for the tests that check that nothing entered is lost. A new field or kind of record is added here.</summary>
 internal sealed record Samples(Guid CustomerId, CustomerInput Customer, Guid VehicleId, VehicleInput Vehicle)
@@ -23,7 +27,7 @@ internal sealed record Samples(Guid CustomerId, CustomerInput Customer, Guid Veh
         var model = await The<BrandModelService>().CreateAsync(new BrandModelInput { Name = "Octavia", BrandId = brand.Value });
         var fuel = await The<VehicleTypeService<FuelType>>().CreateAsync(new VehicleTypeInput { Name = "Дизел" });
         var gearbox = await The<VehicleTypeService<GearboxType>>().CreateAsync(new VehicleTypeInput { Name = "Ръчна" });
-        var drive = await The<VehicleTypeService<Vehicles.DriveType>>().CreateAsync(new VehicleTypeInput { Name = "Предно" });
+        var drive = await The<VehicleTypeService<DriveType>>().CreateAsync(new VehicleTypeInput { Name = "Предно" });
 
         var customer = new CustomerInput
         {

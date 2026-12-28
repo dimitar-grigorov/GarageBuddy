@@ -1,40 +1,14 @@
-using System.ComponentModel.DataAnnotations;
 using GarageBuddy.Access;
+using GarageBuddy.Infrastructure.Database;
 using GarageBuddy.Settings;
-using GarageBuddy.Vehicles;
+using GarageBuddy.Vehicles.Catalogue;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-namespace GarageBuddy.Infrastructure;
-
-/// <summary>What a new garage needs to know.</summary>
-public class InstallationInput
-{
-    [Required]
-    [StringLength(GarageInput.NameLength, MinimumLength = GarageInput.NameMinLength)]
-    [Display(Name = "Garage name")]
-    public string GarageName { get; set; } = string.Empty;
-
-    [Required]
-    [EmailAddress]
-    [StringLength(256)]
-    [Display(Name = "Your e-mail")]
-    public string Email { get; set; } = string.Empty;
-
-    [Required]
-    [StringLength(AccessLimits.MaxPasswordLength)]
-    [DataType(DataType.Password)]
-    public string Password { get; set; } = string.Empty;
-
-    [Display(Name = "Load a list of common car brands and models")]
-    public bool LoadCatalogue { get; set; } = true;
-
-    [Display(Name = "Add a few made-up customers to look around")]
-    public bool LoadDemoCustomers { get; set; }
-}
+namespace GarageBuddy.Infrastructure.Installation;
 
 /// <summary>Turns an empty database into a ready garage. The administrator comes last and marks the end.</summary>
 public sealed class GarageInstaller(

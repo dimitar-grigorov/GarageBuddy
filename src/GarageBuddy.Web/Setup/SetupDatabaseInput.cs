@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
+using GarageBuddy.Infrastructure.Database;
 
-namespace GarageBuddy.Web;
+namespace GarageBuddy.Web.Setup;
 
 public sealed class SetupDatabaseInput
 {
@@ -44,21 +45,3 @@ public sealed class SetupDatabaseInput
         };
     }
 }
-
-public sealed class SetupGarageInput : InstallationInput
-{
-    [Required]
-    [DataType(DataType.Password)]
-    [Compare(nameof(Password), ErrorMessage = "The two passwords are different.")]
-    [Display(Name = "Password again")]
-    public string PasswordAgain { get; set; } = string.Empty;
-
-    [Required]
-    [RegularExpression(SiteSettings.UrlRule, ErrorMessage = SiteSettings.UrlExample)]
-    [Display(Name = "Address of this site")]
-    public string PublicUrl { get; set; } = string.Empty;
-}
-
-/// <param name="Url">Where the garage is from now on.</param>
-/// <param name="IsHere">False when the browser is at another address now, for example past a proxy with https.</param>
-public sealed record SetupDone(string Url, bool IsHere);

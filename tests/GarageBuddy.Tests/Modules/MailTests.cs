@@ -1,4 +1,5 @@
 using System.Text.Json;
+using GarageBuddy.Infrastructure;
 using Microsoft.Extensions.Configuration;
 using MimeKit;
 

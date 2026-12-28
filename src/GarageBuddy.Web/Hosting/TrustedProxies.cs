@@ -1,7 +1,7 @@
 using System.Net;
 using Microsoft.AspNetCore.HttpOverrides;
 
-namespace GarageBuddy.Web;
+namespace GarageBuddy.Web.Hosting;
 
 /// <summary>Behind a reverse proxy, takes the visitor's address and https from its headers, but only from a proxy named in the settings.</summary>
 internal static partial class TrustedProxies

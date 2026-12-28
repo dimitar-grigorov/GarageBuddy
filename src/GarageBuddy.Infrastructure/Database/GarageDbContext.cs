@@ -4,7 +4,7 @@ using GarageBuddy.Vehicles;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
-namespace GarageBuddy.Infrastructure;
+namespace GarageBuddy.Infrastructure.Database;
 
 /// <summary>The whole database of one garage. The modules see it only as a <see cref="DbContext"/>.</summary>
 public sealed class GarageDbContext(DbContextOptions<GarageDbContext> options) : IdentityDbContext<User, Role, Guid>(options)

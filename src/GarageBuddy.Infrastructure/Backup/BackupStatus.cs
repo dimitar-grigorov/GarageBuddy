@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace GarageBuddy.Infrastructure;
+namespace GarageBuddy.Infrastructure.Backup;
 
 /// <summary>How the backups are going. The backup service writes it to a file for the site, which does not see the backups themselves.</summary>
 public sealed record BackupStatus(DateTimeOffset? Last, DateTimeOffset? Oldest, int Count, string? Problem, DateTimeOffset Written)

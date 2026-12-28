@@ -1,17 +1,9 @@
+using GarageBuddy.Vehicles.Catalogue;
+using GarageBuddy.Vehicles.Customers;
 using Microsoft.EntityFrameworkCore;
+using DriveType = GarageBuddy.Vehicles.Catalogue.DriveType;
 
 namespace GarageBuddy.Vehicles;
-
-public sealed record VehicleListItem(
-    Guid Id,
-    string BrandName,
-    string? ModelName,
-    string CustomerName,
-    string? VehicleIdentificationNumber,
-    string? RegistrationNumber,
-    DateOnly? DateOfManufacture,
-    string? Description,
-    bool IsActive);
 
 /// <summary>The vehicles of the customers.</summary>
 public sealed class VehicleService(DbContext db, TimeProvider clock)

@@ -1,11 +1,12 @@
 using System.Text.RegularExpressions;
+using GarageBuddy.Infrastructure.Database;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.TestHost;
 
-namespace GarageBuddy.Tests;
+namespace GarageBuddy.Tests.Support;
 
 /// <summary>Tests with the pages of a garage that is already set up and open.</summary>
 public abstract class SiteTestBase(DatabaseProvider provider) : WebTestBase(provider)

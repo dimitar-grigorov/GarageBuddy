@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace GarageBuddy.Web;
+namespace GarageBuddy.Web.Hosting;
 
 /// <summary>How the site is reached from outside.</summary>
 public sealed class SiteSettings

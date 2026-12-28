@@ -1,3 +1,5 @@
+using GarageBuddy.Vehicles.Catalogue;
+using GarageBuddy.Vehicles.Customers;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace GarageBuddy.Vehicles;

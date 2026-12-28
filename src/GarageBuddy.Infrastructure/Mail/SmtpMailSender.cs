@@ -4,7 +4,7 @@ using MailKit.Security;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-namespace GarageBuddy.Infrastructure;
+namespace GarageBuddy.Infrastructure.Mail;
 
 /// <summary>Works with any mail server and any service that has one, such as SendGrid or Brevo.</summary>
 internal sealed partial class SmtpMailSender(IOptions<MailSettings> options, ILogger<SmtpMailSender> logger) : IMailSender

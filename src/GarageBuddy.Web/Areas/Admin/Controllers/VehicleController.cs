@@ -1,3 +1,7 @@
+using GarageBuddy.Vehicles.Catalogue;
+using GarageBuddy.Vehicles.Customers;
+using DriveType = GarageBuddy.Vehicles.Catalogue.DriveType;
+
 namespace GarageBuddy.Web.Areas.Admin.Controllers;
 
 public sealed class VehicleController(
@@ -7,7 +11,7 @@ public sealed class VehicleController(
     BrandModelService models,
     VehicleTypeService<FuelType> fuelTypes,
     VehicleTypeService<GearboxType> gearboxTypes,
-    VehicleTypeService<Vehicles.DriveType> driveTypes) : RecordController<VehicleInput>("vehicle")
+    VehicleTypeService<DriveType> driveTypes) : RecordController<VehicleInput>("vehicle")
 {
     [HttpGet]
     public async Task<IActionResult> Index(CancellationToken cancellationToken) => View(await vehicles.ListAsync(cancellationToken));

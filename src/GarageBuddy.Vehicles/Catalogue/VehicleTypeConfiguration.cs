@@ -1,29 +1,7 @@
-using System.ComponentModel.DataAnnotations;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-namespace GarageBuddy.Vehicles;
-
-/// <summary>One entry of a short list that the garage edits itself: fuels, gearboxes, drives.</summary>
-public abstract class VehicleType : DeactivatableEntity
-{
-    public string Name { get; internal set; } = null!;
-}
-
-public sealed class FuelType : VehicleType;
-
-public sealed class GearboxType : VehicleType;
-
-public sealed class DriveType : VehicleType;
-
-public sealed class VehicleTypeInput : DeactivatableInput
-{
-    internal const int NameLength = 50;
-
-    [Required]
-    [StringLength(NameLength, MinimumLength = 2)]
-    public string Name { get; set; } = string.Empty;
-}
+namespace GarageBuddy.Vehicles.Catalogue;
 
 internal sealed class VehicleTypeConfiguration :
     IEntityTypeConfiguration<FuelType>, IEntityTypeConfiguration<GearboxType>, IEntityTypeConfiguration<DriveType>

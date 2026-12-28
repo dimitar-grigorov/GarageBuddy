@@ -1,8 +1,13 @@
+using GarageBuddy.Infrastructure;
+using GarageBuddy.Infrastructure.Database;
+using GarageBuddy.Web.Backup;
+using GarageBuddy.Web.Mail;
+using GarageBuddy.Web.Setup;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 
-namespace GarageBuddy.Web;
+namespace GarageBuddy.Web.Hosting;
 
 /// <summary>The garage itself, once it is set up.</summary>
 internal static class GarageApp

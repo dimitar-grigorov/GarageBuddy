@@ -1,5 +1,7 @@
 using System.Net;
 using System.Text.Json;
+using GarageBuddy.Infrastructure.Database;
+using GarageBuddy.Tests.Support;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 
 namespace GarageBuddy.Tests.Web;

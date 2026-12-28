@@ -1,8 +1,12 @@
+using GarageBuddy.Infrastructure.Database;
+using GarageBuddy.Infrastructure.Installation;
+using GarageBuddy.Web.Controllers;
+using GarageBuddy.Web.Hosting;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
 
-namespace GarageBuddy.Web.Controllers;
+namespace GarageBuddy.Web.Setup;
 
 /// <summary>Three steps: the code from the log, the database, the garage with its first administrator.</summary>
 public sealed class SetupController(
@@ -156,7 +160,7 @@ public sealed class SetupController(
 
     private string ThisAddress => $"{Request.Scheme}://{Request.Host}";
 
-    private ViewResult Done() => View("Done", new SetupDone(session.GarageUrl!, IsHere: string.Equals(session.GarageUrl, ThisAddress, StringComparison.OrdinalIgnoreCase)));
+    private ViewResult Done() => View("Done", new SetupDoneViewModel(session.GarageUrl!, IsHere: string.Equals(session.GarageUrl, ThisAddress, StringComparison.OrdinalIgnoreCase)));
 
     private ViewResult Finish(string url)
     {

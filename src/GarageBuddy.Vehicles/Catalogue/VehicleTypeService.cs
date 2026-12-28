@@ -1,8 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 
-namespace GarageBuddy.Vehicles;
-
-public sealed record VehicleTypeListItem(Guid Id, string Name, DateTimeOffset CreatedAt, DateTimeOffset? UpdatedAt, DateTimeOffset? DeactivatedAt);
+namespace GarageBuddy.Vehicles.Catalogue;
 
 /// <summary>Fuel, gearbox and drive types.</summary>
 public sealed class VehicleTypeService<T>(DbContext db, TimeProvider clock)

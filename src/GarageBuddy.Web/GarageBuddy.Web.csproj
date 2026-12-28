@@ -17,7 +17,6 @@
 
   <ItemGroup>
     <Using Include="GarageBuddy.Access" />
-    <Using Include="GarageBuddy.Infrastructure" />
     <Using Include="GarageBuddy.Kernel" />
     <Using Include="GarageBuddy.Settings" />
     <Using Include="GarageBuddy.Vehicles" />

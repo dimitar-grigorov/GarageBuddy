@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Logging;
 
-namespace GarageBuddy.Infrastructure;
+namespace GarageBuddy.Infrastructure.Backup;
 
 /// <summary>Makes one backup for each day. It has no fixed hour, so a computer that is off at night and a change of the clock do not matter.</summary>
 public sealed partial class DailyBackup(

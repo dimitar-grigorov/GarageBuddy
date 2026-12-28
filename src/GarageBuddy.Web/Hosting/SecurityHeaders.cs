@@ -1,4 +1,4 @@
-namespace GarageBuddy.Web;
+namespace GarageBuddy.Web.Hosting;
 
 /// <summary>Tells the browser what these pages may do.</summary>
 internal static class SecurityHeaders

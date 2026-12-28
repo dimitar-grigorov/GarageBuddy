@@ -1,14 +1,11 @@
 using System.Diagnostics;
+using GarageBuddy.Infrastructure.Backup;
+using GarageBuddy.Infrastructure.Database;
+using GarageBuddy.Infrastructure.Installation;
+using GarageBuddy.Web.Setup;
 using Microsoft.Extensions.Options;
 
-namespace GarageBuddy.Web;
-
-internal enum StartState
-{
-    Ready,
-    NeedsSetup,
-    Failed,
-}
+namespace GarageBuddy.Web.Hosting;
 
 /// <summary>Everything before the garage opens: waits for the database, brings it up to date, and looks whether there is an administrator.</summary>
 internal static partial class StartupPreparation

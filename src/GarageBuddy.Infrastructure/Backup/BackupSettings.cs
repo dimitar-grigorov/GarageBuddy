@@ -1,4 +1,4 @@
-namespace GarageBuddy.Infrastructure;
+namespace GarageBuddy.Infrastructure.Backup;
 
 /// <summary>Where the backups are, and whether somebody has to be told when there are none.</summary>
 public sealed class BackupSettings

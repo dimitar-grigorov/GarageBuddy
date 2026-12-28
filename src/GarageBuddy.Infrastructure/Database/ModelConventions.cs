@@ -2,7 +2,7 @@ using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 
-namespace GarageBuddy.Infrastructure;
+namespace GarageBuddy.Infrastructure.Database;
 
 /// <summary>What is the same for every table, so that no module has to remember it.</summary>
 internal static partial class ModelConventions

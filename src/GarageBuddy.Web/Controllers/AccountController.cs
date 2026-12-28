@@ -1,3 +1,6 @@
+using GarageBuddy.Web.Hosting;
+using GarageBuddy.Web.Mail;
+using GarageBuddy.Web.Models;
 using Microsoft.AspNetCore.RateLimiting;
 
 namespace GarageBuddy.Web.Controllers;

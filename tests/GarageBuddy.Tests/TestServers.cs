@@ -1,5 +1,6 @@
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Containers;
+using GarageBuddy.Infrastructure.Database;
 using Microsoft.Data.SqlClient;
 using Npgsql;
 using Testcontainers.MsSql;

@@ -1,6 +1,6 @@
 using System.Security.Cryptography;
 
-namespace GarageBuddy.Web;
+namespace GarageBuddy.Web.Hosting;
 
 /// <summary>The command "make-password": makes up the password of the database before its server starts for the first time.</summary>
 internal static class PasswordFile

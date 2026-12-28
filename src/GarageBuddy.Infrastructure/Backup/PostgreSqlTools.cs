@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using Npgsql;
 
-namespace GarageBuddy.Infrastructure;
+namespace GarageBuddy.Infrastructure.Backup;
 
 /// <summary>Runs pg_dump and pg_restore, which come with PostgreSQL, and says why one of them has failed.</summary>
 internal static class PostgreSqlTools
