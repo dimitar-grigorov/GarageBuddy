@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.TestHost;
 namespace GarageBuddy.Tests;
 
 /// <summary>Tests with the pages of a garage that is already set up and open.</summary>
-public abstract class SiteTests(DatabaseProvider provider) : WebTests(provider)
+public abstract class SiteTestBase(DatabaseProvider provider) : WebTestBase(provider)
 {
     internal WebApplication Site { get; private set; } = null!;
 
@@ -24,19 +24,19 @@ public abstract class SiteTests(DatabaseProvider provider) : WebTests(provider)
         }
     }
 
-    internal Browser NewBrowser() => new(Site.GetTestServer());
+    internal Browser CreateBrowser() => new(Site.GetTestServer());
 
     internal Task<Browser> BossAsync() => LoggedInAsync(Email);
 
     internal async Task<Browser> LoggedInAsync(string email)
     {
-        var browser = NewBrowser();
+        var browser = CreateBrowser();
         Assert.That((await browser.LogInAsync(email, Password)).Location, Is.EqualTo("/Account/Start"));
         return browser;
     }
 
     /// <summary>A person with an account of their own, so that no test disturbs another.</summary>
-    protected async Task<string> NewUserAsync(string role)
+    protected async Task<string> CreateUserAsync(string role)
     {
         var email = $"{role}-{Guid.NewGuid():N}@example.com".ToLowerInvariant();
         await using var scope = Site.Services.CreateAsyncScope();

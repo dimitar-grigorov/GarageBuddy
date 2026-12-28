@@ -10,7 +10,7 @@ public sealed class CustomerService(DbContext db, TimeProvider clock)
 {
     private DbSet<Customer> Customers => db.Set<Customer>();
 
-    public Task<List<CustomerListItem>> ListAsync(CancellationToken cancellation = default)
+    public Task<List<CustomerListItem>> ListAsync(CancellationToken cancellationToken = default)
     {
         return Customers
             .OrderBy(c => c.Name).ThenBy(c => c.Phone)
@@ -25,20 +25,20 @@ public sealed class CustomerService(DbContext db, TimeProvider clock)
                 c.Description,
                 db.Set<User>().Where(u => u.Id == c.UserId).Select(u => u.Email).FirstOrDefault(),
                 c.DeactivatedAt == null))
-            .ToListAsync(cancellation);
+            .ToListAsync(cancellationToken);
     }
 
     /// <summary>Customers for a drop-down list. A deactivated one is included only if it is already chosen.</summary>
-    public Task<List<Option>> OptionsAsync(Guid? chosen = null, CancellationToken cancellation = default)
+    public Task<List<Option>> GetOptionsAsync(Guid? chosen = null, CancellationToken cancellationToken = default)
     {
         return Customers
             .Where(c => c.DeactivatedAt == null || c.Id == chosen)
             .OrderBy(c => c.Name).ThenBy(c => c.Phone)
             .Select(c => new Option(c.Id, c.Phone == null ? c.Name : c.Name + " (" + c.Phone + ")"))
-            .ToListAsync(cancellation);
+            .ToListAsync(cancellationToken);
     }
 
-    public Task<CustomerInput?> FindAsync(Guid id, CancellationToken cancellation = default)
+    public Task<CustomerInput?> FindAsync(Guid id, CancellationToken cancellationToken = default)
     {
         return Customers
             .Where(c => c.Id == id)
@@ -55,12 +55,12 @@ public sealed class CustomerService(DbContext db, TimeProvider clock)
                 IsDeactivated = c.DeactivatedAt != null,
                 Version = c.Version,
             })
-            .SingleOrDefaultAsync(cancellation);
+            .SingleOrDefaultAsync(cancellationToken);
     }
 
-    public async Task<Result<Guid>> CreateAsync(CustomerInput input, CancellationToken cancellation = default)
+    public async Task<Result<Guid>> CreateAsync(CustomerInput input, CancellationToken cancellationToken = default)
     {
-        if (await CheckAsync(input, cancellation) is { Count: > 0 } errors)
+        if (await CheckAsync(input, cancellationToken) is { Count: > 0 } errors)
         {
             return Result<Guid>.Failure(errors);
         }
@@ -68,30 +68,30 @@ public sealed class CustomerService(DbContext db, TimeProvider clock)
         var customer = new Customer();
         Apply(input, customer);
         Customers.Add(customer);
-        await db.SaveChangesAsync(cancellation);
+        await db.SaveChangesAsync(cancellationToken);
         return customer.Id;
     }
 
-    public async Task<Result> UpdateAsync(Guid id, CustomerInput input, CancellationToken cancellation = default)
+    public async Task<Result> UpdateAsync(Guid id, CustomerInput input, CancellationToken cancellationToken = default)
     {
-        if (await Customers.SingleOrDefaultAsync(c => c.Id == id, cancellation) is not { } customer)
+        if (await Customers.SingleOrDefaultAsync(c => c.Id == id, cancellationToken) is not { } customer)
         {
             return Error.NotFound("customer");
         }
 
-        if (await CheckAsync(input, cancellation) is { Count: > 0 } errors)
+        if (await CheckAsync(input, cancellationToken) is { Count: > 0 } errors)
         {
             return Result.Failure(errors);
         }
 
         Apply(input, customer);
-        return await db.SaveIfUnchangedAsync(customer, input.Version, cancellation);
+        return await db.SaveIfUnchangedAsync(customer, input.Version, cancellationToken);
     }
 
-    private async Task<IReadOnlyList<Error>> CheckAsync(CustomerInput input, CancellationToken cancellation)
+    private async Task<IReadOnlyList<Error>> CheckAsync(CustomerInput input, CancellationToken cancellationToken)
     {
         var errors = input.Validate();
-        return errors.Count == 0 && input.UserId is { } userId && !await db.Set<User>().AnyAsync(u => u.Id == userId, cancellation)
+        return errors.Count == 0 && input.UserId is { } userId && !await db.Set<User>().AnyAsync(u => u.Id == userId, cancellationToken)
             ? [Error.NotFound("user", nameof(input.UserId))]
             : errors;
     }

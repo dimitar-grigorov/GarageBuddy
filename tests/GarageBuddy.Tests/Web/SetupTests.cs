@@ -7,7 +7,7 @@ namespace GarageBuddy.Tests.Web;
 /// <summary>The setup in the browser, from the code to the first login. Every test begins without a database and without settings.</summary>
 [TestFixture(DatabaseProvider.PostgreSql)]
 [TestFixture(DatabaseProvider.SqlServer)]
-public sealed class SetupTests(DatabaseProvider provider) : WebTests(provider)
+public sealed class SetupTests(DatabaseProvider provider) : WebTestBase(provider)
 {
     private const string Code = "ABCD-EFGH-JKLM";
 

@@ -9,7 +9,7 @@ internal static class GarageApp
 {
     public static WebApplication Build(string[] args, Action<WebApplicationBuilder>? change = null)
     {
-        var builder = WebParts.CreateBuilder(args, setup: false, out var data);
+        var builder = WebDefaults.CreateBuilder(args, setup: false, out var data);
         change?.Invoke(builder);
 
         var services = builder.Services;
@@ -18,7 +18,7 @@ internal static class GarageApp
         services.AddGarageBuddy(builder.Configuration);
         services.Configure<SetupSettings>(builder.Configuration.GetSection(SetupSettings.Section));
         services.AddSingleton<PasswordResetMail>();
-        services.AddSingleton<BackupWatch>();
+        services.AddSingleton<BackupMonitor>();
 
         // For a browser two garages on one computer are one site, so each names and signs its cookies differently.
         var name = $"GarageBuddy-{data.GarageId}";
@@ -36,10 +36,10 @@ internal static class GarageApp
         });
 
         var app = builder.Build();
-        app.UseWebParts();
+        app.UseWebDefaults();
 
         // It counts the time from the start of the program, not from the first opened page.
-        app.Services.GetRequiredService<BackupWatch>();
+        app.Services.GetRequiredService<BackupMonitor>();
 
         if (app.Environment.IsDevelopment())
         {
@@ -59,8 +59,8 @@ internal static class GarageApp
         // These do not wait for the login, which reads the database.
         app.MapStaticAssets().ShortCircuit();
         app.MapGet("/health/live", () => "ok").ShortCircuit();
-        app.MapGet("/health/ready", async (GarageDbContext db, CancellationToken cancellation) =>
-            await db.Database.CanConnectAsync(cancellation) ? Results.Ok("ok") : Results.Text("The database does not answer.", statusCode: StatusCodes.Status503ServiceUnavailable)).ShortCircuit();
+        app.MapGet("/health/ready", async (GarageDbContext db, CancellationToken cancellationToken) =>
+            await db.Database.CanConnectAsync(cancellationToken) ? Results.Ok("ok") : Results.Text("The database does not answer.", statusCode: StatusCodes.Status503ServiceUnavailable)).ShortCircuit();
         app.MapControllerRoute("area", "{area:exists}/{controller=Vehicle}/{action=Index}/{id?}").WithStaticAssets();
         app.MapControllerRoute("default", "{controller=Home}/{action=Index}/{id?}").WithStaticAssets();
         return app;

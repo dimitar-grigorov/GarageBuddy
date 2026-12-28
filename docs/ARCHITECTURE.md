@@ -118,9 +118,9 @@ Only someone who can read the log of the server can go through the setup, becaus
 - One image, three jobs. The services `app`, `backup` and `password` in `compose.yaml` are the same program with different commands, see `Program.cs`.
 - `GarageBackup` runs `pg_dump` and `pg_restore`, which are in the image. Their version has to be that of the server, so a new version of PostgreSQL is changed
   in `compose.yaml` and in the `Dockerfile` together.
-- A file gets its name only after it was restored in a second database. `SecondDatabase` does this and also the change of places during a restore.
+- A file gets its name only after it was restored in a second database. `TrialDatabase` does this and also the change of places during a restore.
   Its lock is in PostgreSQL, so a backup and a restore never meet, wherever they were started.
-- The site does not see the backups. `DailyBackup` writes in `data/backup-status.json` how it goes, and `BackupWatch` reads it for the pages.
+- The site does not see the backups. `DailyBackup` writes in `data/backup-status.json` how it goes, and `BackupMonitor` reads it for the pages.
 - Before an upgrade of the database `StartupPreparation` makes a backup in `data`. Without it nothing is changed. The command `migrate` and the environment `Development` do not ask for one.
 - The cookie keys and `settings.json` are not in a backup: with the keys, whoever finds one could log in as anybody.
 - A folder with backups belongs to one installation. `BackupFolder` keeps the identifier from `data/garage-id` there, in the file `belongs-to`, and refuses another one.
@@ -160,7 +160,7 @@ They need only Docker and start the servers by themselves. Every group of tests 
 | --- | --- | --- |
 | the rules and the queries of an area | `Modules/<Area>Tests.cs`, copied from `VehicleTests.cs` | both databases |
 | a page and its form | nowhere: `PageTests` finds every page by itself. Only a new kind of record is added to `Samples.cs` | both databases |
-| what a person does on several pages | a class in `Web/` after `SiteTests`, which opens a garage and logs people in | both databases |
+| what a person does on several pages | a class in `Web/` after `SiteTestBase`, which opens a garage and logs people in | both databases |
 | who may open a page | the list of each role in `SecurityTests.cs` | PostgreSQL, because the rights do not depend on it |
 
 Without Docker on your computer, but with it on another machine that you reach over SSH, this starts the servers there, runs the tests here and

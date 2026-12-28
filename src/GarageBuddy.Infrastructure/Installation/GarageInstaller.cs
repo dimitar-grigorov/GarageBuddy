@@ -55,17 +55,17 @@ public sealed class GarageInstaller(
         return await work(scope.ServiceProvider.GetRequiredService<GarageInstaller>());
     }
 
-    public Task MigrateAsync(CancellationToken cancellation = default) => db.Database.MigrateAsync(cancellation);
+    public Task MigrateAsync(CancellationToken cancellationToken = default) => db.Database.MigrateAsync(cancellationToken);
 
-    public async Task<bool> HasPendingMigrationsAsync(CancellationToken cancellation = default) =>
-        (await db.Database.GetPendingMigrationsAsync(cancellation)).Any();
+    public async Task<bool> HasPendingMigrationsAsync(CancellationToken cancellationToken = default) =>
+        (await db.Database.GetPendingMigrationsAsync(cancellationToken)).Any();
 
-    public async Task<string> LastMigrationAsync(CancellationToken cancellation = default) =>
-        (await db.Database.GetAppliedMigrationsAsync(cancellation)).Last();
+    public async Task<string> GetLastMigrationAsync(CancellationToken cancellationToken = default) =>
+        (await db.Database.GetAppliedMigrationsAsync(cancellationToken)).Last();
 
-    public Task<bool> IsInstalledAsync(CancellationToken cancellation = default) => users.AnyAdministratorAsync(cancellation);
+    public Task<bool> IsInstalledAsync(CancellationToken cancellationToken = default) => users.HasAdministratorAsync(cancellationToken);
 
-    public async Task<Result> InstallAsync(InstallationInput input, CancellationToken cancellation = default)
+    public async Task<Result> InstallAsync(InstallationInput input, CancellationToken cancellationToken = default)
     {
         if (input.Validate() is { Count: > 0 } errors)
         {
@@ -78,22 +78,22 @@ public sealed class GarageInstaller(
         }
 
         await administrator.CreateRolesAsync();
-        if (await garages.FindAsync(cancellation) is null
-            && await garages.CreateAsync(new GarageInput { Name = input.GarageName }, cancellation) is { Succeeded: false } notCreated)
+        if (await garages.FindAsync(cancellationToken) is null
+            && await garages.CreateAsync(new GarageInput { Name = input.GarageName }, cancellationToken) is { Succeeded: false } notCreated)
         {
             return notCreated;
         }
 
         if (input.LoadCatalogue)
         {
-            await catalogue.LoadCatalogueAsync(cancellation);
+            await catalogue.LoadCatalogueAsync(cancellationToken);
         }
 
         if (input.LoadDemoCustomers)
         {
-            await catalogue.LoadDemoCustomersAsync(cancellation);
+            await catalogue.LoadDemoCustomersAsync(cancellationToken);
         }
 
-        return await administrator.CreateFirstAsync(input.Email, input.Password, cancellation);
+        return await administrator.CreateFirstAsync(input.Email, input.Password, cancellationToken);
     }
 }

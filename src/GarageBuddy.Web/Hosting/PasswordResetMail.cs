@@ -14,14 +14,14 @@ public sealed partial class PasswordResetMail(
     // Otherwise anyone could fill the mail box of someone whose address they know.
     private static readonly TimeSpan BetweenMails = TimeSpan.FromMinutes(5);
 
-    private readonly Lock oneByOne = new();
+    private readonly Lock _lock = new();
 
-    private readonly string? address = site.Value.PublicUrl.TrimToNull()?.TrimEnd('/');
+    private readonly string? _publicUrl = site.Value.PublicUrl.TrimToNull()?.TrimEnd('/');
 
-    public bool IsPossible => address is not null && mails.IsConfigured;
+    public bool IsPossible => _publicUrl is not null && mails.IsConfigured;
 
     /// <summary>False when nobody has said where the garage is. Then a link has no beginning.</summary>
-    public bool HasAddress => address is not null;
+    public bool HasAddress => _publicUrl is not null;
 
     /// <summary>Null when there is no such active account.</summary>
     public async Task<ResetLink?> CreateLinkAsync(string email)
@@ -29,7 +29,7 @@ public sealed partial class PasswordResetMail(
         await using var scope = scopes.CreateAsyncScope();
         return await scope.ServiceProvider.GetRequiredService<AccountService>().CreatePasswordResetAsync(email) is { } reset
             ? new ResetLink(reset.Email, QueryHelpers.AddQueryString(
-                $"{address}/Account/ResetPassword", new Dictionary<string, string?> { ["email"] = reset.Email, ["code"] = reset.Code }))
+                $"{_publicUrl}/Account/ResetPassword", new Dictionary<string, string?> { ["email"] = reset.Email, ["code"] = reset.Code }))
             : null;
     }
 
@@ -39,13 +39,13 @@ public sealed partial class PasswordResetMail(
         {
             try
             {
-                if (await CreateLinkAsync(email) is not { } link || !MayBeSent(link))
+                if (await CreateLinkAsync(email) is not { } link || !TryReserve(link))
                 {
                     return;
                 }
 
                 var text = $"""
-                    <p>Someone, hopefully you, asked for a new password for {HtmlEncoder.Default.Encode(address!)}.</p>
+                    <p>Someone, hopefully you, asked for a new password for {HtmlEncoder.Default.Encode(_publicUrl!)}.</p>
                     <p><a href="{HtmlEncoder.Default.Encode(link.Url)}">Choose a new password</a></p>
                     <p>The link works for {AccessLimits.ResetLinkHours} hours. If it was not you, simply ignore this mail.</p>
                     """;
@@ -58,7 +58,7 @@ public sealed partial class PasswordResetMail(
                 catch
                 {
                     // Nothing has arrived, so there is nothing to wait for before the next try.
-                    cache.Remove(Key(link));
+                    cache.Remove(GetCacheKey(link));
                     throw;
                 }
             }
@@ -70,21 +70,21 @@ public sealed partial class PasswordResetMail(
     }
 
     // Of two quick requests only the first one sends a mail.
-    private bool MayBeSent(ResetLink link)
+    private bool TryReserve(ResetLink link)
     {
-        lock (oneByOne)
+        lock (_lock)
         {
-            if (cache.TryGetValue(Key(link), out _))
+            if (cache.TryGetValue(GetCacheKey(link), out _))
             {
                 return false;
             }
 
-            cache.Set(Key(link), true, BetweenMails);
+            cache.Set(GetCacheKey(link), true, BetweenMails);
             return true;
         }
     }
 
-    private static (Type Owner, string Email) Key(ResetLink link) => (typeof(PasswordResetMail), link.Email);
+    private static (Type Owner, string Email) GetCacheKey(ResetLink link) => (typeof(PasswordResetMail), link.Email);
 
     [LoggerMessage(LogLevel.Error, "The mail for a new password was not sent.")]
     private static partial void LogFailed(ILogger logger, Exception exception);

@@ -11,21 +11,21 @@ public sealed partial class DailyBackup(
     // Longer, because every try writes a whole copy.
     private static readonly TimeSpan AfterFailure = TimeSpan.FromMinutes(10);
 
-    private TimeSpan pause;
-    private string? made;
+    private TimeSpan _pause;
+    private string? _lastMade;
 
-    public async Task RunAsync(CancellationToken cancellation)
+    public async Task RunAsync(CancellationToken cancellationToken)
     {
         string? before = null;
         while (true)
         {
-            pause = BetweenLooks;
+            _pause = BetweenLooks;
             string? problem = null;
             try
             {
-                var result = await MakeTodayAsync(cancellation);
+                var result = await MakeTodayAsync(cancellationToken);
                 problem = result.Succeeded ? null : result.Errors[0].Message;
-                BackupStatus.Of(folder, problem, clock.GetUtcNow()).Write(statusFile);
+                BackupStatus.FromFolder(folder, problem, clock.GetUtcNow()).Write(statusFile);
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
@@ -39,14 +39,14 @@ public sealed partial class DailyBackup(
             }
 
             before = problem;
-            await Task.Delay(pause, cancellation);
+            await Task.Delay(_pause, cancellationToken);
         }
     }
 
-    private async Task<Result> MakeTodayAsync(CancellationToken cancellation)
+    private async Task<Result> MakeTodayAsync(CancellationToken cancellationToken)
     {
         // Before the setup there is nothing to keep.
-        var garage = await backup.HasGarageAsync(cancellation);
+        var garage = await backup.HasGarageAsync(cancellationToken);
         if (garage is not { Succeeded: true, Value: true })
         {
             return garage;
@@ -59,17 +59,17 @@ public sealed partial class DailyBackup(
 
         // When some are from after today, the clock was wrong for a while, and the one of today may be from that time too.
         var now = clock.GetUtcNow();
-        var today = folder.OfDay(now);
-        if (new FileInfo(today) is not { Exists: true, Length: > 0 } || (today != made && folder.HasLaterThan(now)))
+        var today = folder.GetDailyPath(now);
+        if (new FileInfo(today) is not { Exists: true, Length: > 0 } || (today != _lastMade && folder.HasLaterThan(now)))
         {
-            var result = await backup.MakeAsync(today, cancellation);
+            var result = await backup.MakeAsync(today, cancellationToken);
             if (!result.Succeeded)
             {
-                pause = AfterFailure;
+                _pause = AfterFailure;
                 return result;
             }
 
-            made = today;
+            _lastMade = today;
             LogMade(logger, today);
         }
 

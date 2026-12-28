@@ -8,7 +8,7 @@ internal static partial class SetupApp
 {
     public static WebApplication Build(string[] args, Action<WebApplicationBuilder>? change = null)
     {
-        var builder = WebParts.CreateBuilder(args, setup: true, out _);
+        var builder = WebDefaults.CreateBuilder(args, setup: true, out _);
         change?.Invoke(builder);
         builder.Services.Configure<SetupSettings>(builder.Configuration.GetSection(SetupSettings.Section));
         builder.Services.Configure<DatabaseSettings>(builder.Configuration.GetSection(DatabaseSettings.Section));
@@ -19,7 +19,7 @@ internal static partial class SetupApp
         builder.Logging.AddFilter("Microsoft.AspNetCore.DataProtection", LogLevel.Error);
 
         var app = builder.Build();
-        app.UseWebParts();
+        app.UseWebDefaults();
         app.UsePlainErrorPage();
         app.UseRouting();
         app.UseRateLimiter();

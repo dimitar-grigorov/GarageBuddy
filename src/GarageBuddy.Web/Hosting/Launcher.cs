@@ -10,7 +10,7 @@ internal static class Launcher
         while (true)
         {
             await using var app = GarageApp.Build(args);
-            switch (await StartupPreparation.RunAsync(app.Services, StartupPreparation.UsualPatience))
+            switch (await StartupPreparation.RunAsync(app.Services, StartupPreparation.DefaultTimeout))
             {
                 case StartState.Ready:
                     await app.RunAsync();
@@ -34,7 +34,7 @@ internal static class Launcher
     public static async Task<int> MigrateAsync(string[] args)
     {
         await using var app = GarageApp.Build([.. args, $"--{DatabaseSettings.Section}:{nameof(DatabaseSettings.MigrateOnStart)}=true"]);
-        return HasDatabase(app) && await StartupPreparation.RunAsync(app.Services, StartupPreparation.UsualPatience, hasOwnBackup: true) != StartState.Failed ? 0 : 1;
+        return HasDatabase(app) && await StartupPreparation.RunAsync(app.Services, StartupPreparation.DefaultTimeout, hasOwnBackup: true) != StartState.Failed ? 0 : 1;
     }
 
     /// <summary>Shows the link that a mail would bring, for a garage without a mail server.</summary>

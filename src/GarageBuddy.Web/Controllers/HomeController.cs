@@ -14,8 +14,8 @@ public sealed class HomeController : Controller
 
     [HttpGet]
     public async Task<IActionResult> Index(
-        [FromServices] BrandService brands, [FromServices] GarageService garages, CancellationToken cancellation) =>
-        View(new HomePage(await brands.LargestAsync(BrandsInChart, cancellation), await garages.FindAsync(cancellation) ?? new GarageInput()));
+        [FromServices] BrandService brands, [FromServices] GarageService garages, CancellationToken cancellationToken) =>
+        View(new HomePage(await brands.GetLargestAsync(BrandsInChart, cancellationToken), await garages.FindAsync(cancellationToken) ?? new GarageInput()));
 
     [HttpGet]
     public IActionResult Privacy() => View();

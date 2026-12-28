@@ -12,7 +12,7 @@ public sealed class MailTests
     [Test]
     public async Task A_mail_arrives_as_it_was_written()
     {
-        var to = NewAddress();
+        var to = CreateAddress();
         const string Html = "<p>Здравей, <a href=\"http://localhost/?email=o'brien@example.com&amp;code=Q2%2B\">избери нова парола</a>.</p>";
 
         await SendToServerAsync(new MailMessage(to, "Нова парола", Html), allowUnencrypted: true);
@@ -31,7 +31,7 @@ public sealed class MailTests
     [Test]
     public async Task A_server_without_encryption_gets_nothing_unless_that_is_allowed()
     {
-        var to = NewAddress();
+        var to = CreateAddress();
 
         Assert.That(() => SendToServerAsync(new MailMessage(to, "Secret", "<p>secret</p>"), allowUnencrypted: false), Throws.InstanceOf<NotSupportedException>());
 
@@ -67,7 +67,7 @@ public sealed class MailTests
         Assert.That(services.GetRequiredService<IMailSender>().IsConfigured, Is.EqualTo(promised));
     }
 
-    private static string NewAddress() => $"{Guid.NewGuid():N}@example.com";
+    private static string CreateAddress() => $"{Guid.NewGuid():N}@example.com";
 
     private static Task SendToServerAsync(MailMessage message, bool allowUnencrypted)
     {

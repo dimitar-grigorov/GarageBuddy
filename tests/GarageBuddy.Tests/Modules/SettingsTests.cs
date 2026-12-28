@@ -1,6 +1,6 @@
 namespace GarageBuddy.Tests.Modules;
 
-public sealed class SettingsTests(DatabaseProvider provider) : GarageTests(provider)
+public sealed class SettingsTests(DatabaseProvider provider) : GarageTestBase(provider)
 {
     private GarageService Garages => Service<GarageService>();
 

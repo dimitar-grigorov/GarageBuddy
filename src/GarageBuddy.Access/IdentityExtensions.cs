@@ -11,7 +11,7 @@ internal static class IdentityExtensions
             ? Result.Success
             : Result.Failure([.. result.Errors.Select(e => e.Code == nameof(IdentityErrorDescriber.ConcurrencyFailure)
                 ? Error.ChangedMeanwhile()
-                : new Error(e.Code, e.Description, Field(e.Code))).Distinct()]);
+                : new Error(e.Code, e.Description, GetFieldName(e.Code))).Distinct()]);
     }
 
     public static async Task<IdentityResult> UnlockAsync(this UserManager<User> users, User user)
@@ -20,7 +20,7 @@ internal static class IdentityExtensions
         return result.Succeeded ? await users.ResetAccessFailedCountAsync(user) : result;
     }
 
-    private static string? Field(string code) => code switch
+    private static string? GetFieldName(string code) => code switch
     {
         nameof(IdentityErrorDescriber.PasswordMismatch) => "CurrentPassword",
         _ when code.StartsWith("Password", StringComparison.Ordinal) => "Password",

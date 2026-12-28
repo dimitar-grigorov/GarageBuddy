@@ -3,16 +3,16 @@ namespace GarageBuddy.Web.Areas.Admin.Controllers;
 public sealed class CustomerController(CustomerService customers, UserService users) : RecordController<CustomerInput>("customer")
 {
     [HttpGet]
-    public async Task<IActionResult> Index(CancellationToken cancellation) => View(await customers.ListAsync(cancellation));
+    public async Task<IActionResult> Index(CancellationToken cancellationToken) => View(await customers.ListAsync(cancellationToken));
 
-    protected override Task<CustomerInput?> FindAsync(Guid id, CancellationToken cancellation) => customers.FindAsync(id, cancellation);
+    protected override Task<CustomerInput?> FindAsync(Guid id, CancellationToken cancellationToken) => customers.FindAsync(id, cancellationToken);
 
-    protected override Task<Result<Guid>> AddAsync(CustomerInput input, CancellationToken cancellation) =>
-        customers.CreateAsync(input, cancellation);
+    protected override Task<Result<Guid>> AddAsync(CustomerInput input, CancellationToken cancellationToken) =>
+        customers.CreateAsync(input, cancellationToken);
 
-    protected override Task<Result> UpdateAsync(Guid id, CustomerInput input, CancellationToken cancellation) =>
-        customers.UpdateAsync(id, input, cancellation);
+    protected override Task<Result> UpdateAsync(Guid id, CustomerInput input, CancellationToken cancellationToken) =>
+        customers.UpdateAsync(id, input, cancellationToken);
 
-    protected override async Task FillListsAsync(CustomerInput input, CancellationToken cancellation) =>
-        ViewBag.Users = await users.CustomerOptionsAsync(input.UserId, cancellation);
+    protected override async Task FillListsAsync(CustomerInput input, CancellationToken cancellationToken) =>
+        ViewBag.Users = await users.GetCustomerOptionsAsync(input.UserId, cancellationToken);
 }

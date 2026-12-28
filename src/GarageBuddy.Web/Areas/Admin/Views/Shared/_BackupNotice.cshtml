@@ -1,7 +1,7 @@
 @* Only when there are no fresh backups, and only for those who can do something about it. *@
-@inject BackupWatch Backups
+@inject BackupMonitor Backups
 @inject IAuthorizationService Authorization
-@if (Backups.Worry is { } status && (await Authorization.AuthorizeAsync(User, Policies.ManageGarage)).Succeeded)
+@if (Backups.Warning is { } status && (await Authorization.AuthorizeAsync(User, Policies.ManageGarage)).Succeeded)
 {
   <div class="alert alert-warning" role="alert">
     @if (status.Last is null)

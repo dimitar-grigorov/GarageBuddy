@@ -8,7 +8,7 @@ using Microsoft.Extensions.Logging;
 namespace GarageBuddy.Tests;
 
 /// <summary>Tests that start the real program, only without a network and with a mail box in memory. Each class says on which databases it runs.</summary>
-public abstract class WebTests(DatabaseProvider provider)
+public abstract class WebTestBase(DatabaseProvider provider)
 {
     protected const string Email = "boss@example.com";
     protected const string Password = "lipa kamion reka 7";
@@ -56,7 +56,7 @@ public abstract class WebTests(DatabaseProvider provider)
     internal async Task<WebApplication> OpenGarageAsync(params string[] args)
     {
         var garage = BuildGarage(args);
-        Assert.That(await StartupPreparation.RunAsync(garage.Services, patience: TimeSpan.Zero), Is.EqualTo(StartState.Ready));
+        Assert.That(await StartupPreparation.RunAsync(garage.Services, timeout: TimeSpan.Zero), Is.EqualTo(StartState.Ready));
         await garage.StartAsync();
         return garage;
     }
@@ -79,24 +79,24 @@ public abstract class WebTests(DatabaseProvider provider)
 
     internal sealed class MailBox : IMailSender
     {
-        private readonly ConcurrentQueue<MailMessage> sent = [];
+        private readonly ConcurrentQueue<MailMessage> _sent = [];
 
         public bool IsConfigured { get; set; } = true;
 
         /// <summary>The mail server does not answer.</summary>
         public bool IsBroken { get; set; }
 
-        public Task SendAsync(MailMessage message, CancellationToken cancellation = default)
+        public Task SendAsync(MailMessage message, CancellationToken cancellationToken = default)
         {
             if (IsBroken)
             {
                 throw new IOException("The mail server does not answer.");
             }
 
-            sent.Enqueue(message);
+            _sent.Enqueue(message);
             return Task.CompletedTask;
         }
 
-        public IReadOnlyList<MailMessage> To(string address) => [.. sent.Where(m => m.To == address)];
+        public IReadOnlyList<MailMessage> To(string address) => [.. _sent.Where(m => m.To == address)];
     }
 }

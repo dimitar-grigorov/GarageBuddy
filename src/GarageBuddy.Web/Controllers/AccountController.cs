@@ -9,7 +9,7 @@ public sealed class AccountController(AccountService accounts) : Controller
     public IActionResult Index() => View(new ChangePasswordInput());
 
     [HttpPost]
-    [EnableRateLimiting(WebParts.SecretLimit)]
+    [EnableRateLimiting(WebDefaults.SecretLimit)]
     public async Task<IActionResult> Index(ChangePasswordInput input, [FromServices] ICurrentUser user)
     {
         if (!ModelState.IsValid || user.Id is not { } id)
@@ -35,7 +35,7 @@ public sealed class AccountController(AccountService accounts) : Controller
 
     [HttpPost]
     [AllowAnonymous]
-    [EnableRateLimiting(WebParts.SecretLimit)]
+    [EnableRateLimiting(WebDefaults.SecretLimit)]
     public async Task<IActionResult> Login(LoginInput input, string? returnUrl)
     {
         if (!ModelState.IsValid)
@@ -49,7 +49,7 @@ public sealed class AccountController(AccountService accounts) : Controller
         }
 
         ModelState.AddModelError(
-            string.Empty, $"The e-mail or the password is wrong. After {AccessLimits.TriesFromOnePlace} wrong tries, wait {AccessLimits.WaitMinutes} minutes.");
+            string.Empty, $"The e-mail or the password is wrong. After {AccessLimits.MaxFailuresPerClient} wrong tries, wait {AccessLimits.LockoutMinutes} minutes.");
         return View(input);
     }
 
@@ -75,7 +75,7 @@ public sealed class AccountController(AccountService accounts) : Controller
 
     [HttpPost]
     [AllowAnonymous]
-    [EnableRateLimiting(WebParts.SecretLimit)]
+    [EnableRateLimiting(WebDefaults.SecretLimit)]
     public IActionResult ForgotPassword(ForgotPasswordInput input, [FromServices] PasswordResetMail mail)
     {
         if (!mail.IsPossible)
@@ -105,7 +105,7 @@ public sealed class AccountController(AccountService accounts) : Controller
 
     [HttpPost]
     [AllowAnonymous]
-    [EnableRateLimiting(WebParts.SecretLimit)]
+    [EnableRateLimiting(WebDefaults.SecretLimit)]
     public async Task<IActionResult> ResetPassword(ResetPasswordInput input)
     {
         if (!ModelState.IsValid)

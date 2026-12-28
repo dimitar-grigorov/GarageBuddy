@@ -36,10 +36,10 @@ public sealed class AdministratorSetup(RoleManager<Role> roles, UserManager<User
     }
 
     /// <summary>Works only while there is no administrator, so nobody can take over a garage later.</summary>
-    public async Task<Result<Guid>> CreateFirstAsync(string email, string password, CancellationToken cancellation = default)
+    public async Task<Result<Guid>> CreateFirstAsync(string email, string password, CancellationToken cancellationToken = default)
     {
-        return await users.AnyAdministratorAsync(cancellation)
+        return await users.HasAdministratorAsync(cancellationToken)
             ? new Error("already_set_up", "This garage already has an administrator.")
-            : await users.CreateAsync(new UserInput { Email = email, Password = password, Roles = [Roles.Administrator] }, cancellation);
+            : await users.CreateAsync(new UserInput { Email = email, Password = password, Roles = [Roles.Administrator] }, cancellationToken);
     }
 }

@@ -7,7 +7,7 @@ using Microsoft.Extensions.Options;
 namespace GarageBuddy.Tests.Web;
 
 /// <summary>Before there is a garage: the setup code, the data folder and the settings. No database is touched here.</summary>
-public sealed class HostingTests() : WebTests(DatabaseProvider.PostgreSql)
+public sealed class HostingTests() : WebTestBase(DatabaseProvider.PostgreSql)
 {
     private const string Code = "ABCD-EFGH-JKLM";
 
@@ -66,11 +66,11 @@ public sealed class HostingTests() : WebTests(DatabaseProvider.PostgreSql)
     [Test]
     public void One_home_is_one_place()
     {
-        Assert.That(PlaceOf("2001:db8:1:2:aaaa::1"), Is.EqualTo(PlaceOf("2001:db8:1:2:bbbb::2")));
-        Assert.That(PlaceOf("2001:db8:1:2::1"), Is.Not.EqualTo(PlaceOf("2001:db8:1:3::1")));
-        Assert.That(PlaceOf("::ffff:203.0.113.7"), Is.EqualTo(PlaceOf("203.0.113.7")).And.Not.EqualTo(PlaceOf("203.0.113.8")));
+        Assert.That(GetKey("2001:db8:1:2:aaaa::1"), Is.EqualTo(GetKey("2001:db8:1:2:bbbb::2")));
+        Assert.That(GetKey("2001:db8:1:2::1"), Is.Not.EqualTo(GetKey("2001:db8:1:3::1")));
+        Assert.That(GetKey("::ffff:203.0.113.7"), Is.EqualTo(GetKey("203.0.113.7")).And.Not.EqualTo(GetKey("203.0.113.8")));
 
-        static string PlaceOf(string address) => Visitor.PlaceOf(new DefaultHttpContext { Connection = { RemoteIpAddress = IPAddress.Parse(address) } });
+        static string GetKey(string address) => ClientNetwork.GetKey(new DefaultHttpContext { Connection = { RemoteIpAddress = IPAddress.Parse(address) } });
     }
 
     [Test]

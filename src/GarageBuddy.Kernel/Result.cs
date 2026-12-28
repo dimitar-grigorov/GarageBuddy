@@ -30,12 +30,12 @@ public class Result
 
 public sealed class Result<T> : Result
 {
-    private readonly T? value;
+    private readonly T? _value;
 
     private Result(T? value, IReadOnlyList<Error> errors)
-        : base(errors) => this.value = value;
+        : base(errors) => _value = value;
 
-    public T Value => Succeeded ? value! : throw new InvalidOperationException("A failed result has no value.");
+    public T Value => Succeeded ? _value! : throw new InvalidOperationException("A failed result has no value.");
 
     public static new Result<T> Failure(IReadOnlyList<Error> errors) => new(default, errors);
 

@@ -9,7 +9,7 @@ namespace GarageBuddy.Tests.Web;
 /// <summary>What the program decides on start. The setup must never open by mistake: whoever reaches it owns the garage.</summary>
 [TestFixture(DatabaseProvider.PostgreSql)]
 [TestFixture(DatabaseProvider.SqlServer)]
-public sealed class StartTests(DatabaseProvider provider) : WebTests(provider)
+public sealed class StartTests(DatabaseProvider provider) : WebTestBase(provider)
 {
     [TearDown]
     public Task ForgetDatabaseAsync() => TestServers.DropAsync(Database);
@@ -158,7 +158,7 @@ public sealed class StartTests(DatabaseProvider provider) : WebTests(provider)
     private async Task<StartState> StartAsync(params string[] args)
     {
         await using var app = BuildGarage(args);
-        return await StartupPreparation.RunAsync(app.Services, patience: TimeSpan.Zero);
+        return await StartupPreparation.RunAsync(app.Services, timeout: TimeSpan.Zero);
     }
 
     private GarageDbContext OpenDatabase() => GarageDatabase.CreateContext(Provider, Database.ToConnectionString());

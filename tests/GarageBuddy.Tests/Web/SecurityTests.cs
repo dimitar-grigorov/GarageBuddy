@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.TestHost;
 namespace GarageBuddy.Tests.Web;
 
 /// <summary>Who gets in, what they may open and what a stranger cannot do. It is the same on both databases, so one is enough.</summary>
-public sealed class SecurityTests() : SiteTests(DatabaseProvider.PostgreSql)
+public sealed class SecurityTests() : SiteTestBase(DatabaseProvider.PostgreSql)
 {
     private const string Another = "zelena kotva 19 mart";
     private const string Wrong = "The e-mail or the password is wrong.";
@@ -23,7 +23,7 @@ public sealed class SecurityTests() : SiteTests(DatabaseProvider.PostgreSql)
     [Test]
     public async Task A_visitor_sees_the_login_instead_of_any_closed_page()
     {
-        using var visitor = NewBrowser();
+        using var visitor = CreateBrowser();
 
         foreach (var page in Pages().Where(p => !p.IsOpen))
         {
@@ -36,7 +36,7 @@ public sealed class SecurityTests() : SiteTests(DatabaseProvider.PostgreSql)
     [TestCase(Roles.User, "/", "Account")]
     public async Task Everyone_opens_only_what_their_role_allows(string role, string start, string allowed)
     {
-        using var person = await LoggedInAsync(await NewUserAsync(role));
+        using var person = await LoggedInAsync(await CreateUserAsync(role));
 
         var opened = new HashSet<string>();
         foreach (var page in Pages().Where(p => !p.IsOpen))
@@ -56,7 +56,7 @@ public sealed class SecurityTests() : SiteTests(DatabaseProvider.PostgreSql)
     [TestCase("//evil.example.com", "/Account/Start")]
     public async Task A_login_never_leads_to_another_site(string asked, string expected)
     {
-        using var browser = NewBrowser();
+        using var browser = CreateBrowser();
 
         Assert.That((await browser.LogInAsync(Email, Password, asked)).Location, Is.EqualTo(expected));
         Assert.That((await browser.GetAsync($"/Account/Login?returnUrl={Uri.EscapeDataString(asked)}")).Location, Is.EqualTo(expected), "already logged in");
@@ -65,9 +65,9 @@ public sealed class SecurityTests() : SiteTests(DatabaseProvider.PostgreSql)
     [Test]
     public async Task After_five_wrong_passwords_a_stranger_waits_ten_minutes_and_the_owner_does_not()
     {
-        var email = await NewUserAsync(Roles.Mechanic);
-        using var stranger = NewBrowser();
-        using var owner = NewBrowser();
+        var email = await CreateUserAsync(Roles.Mechanic);
+        using var stranger = CreateBrowser();
+        using var owner = CreateBrowser();
 
         await TryAsync(stranger, times: 5);
         var stopped = await stranger.LogInAsync(email, Password);
@@ -98,7 +98,7 @@ public sealed class SecurityTests() : SiteTests(DatabaseProvider.PostgreSql)
     [Test]
     public async Task One_address_cannot_try_many_accounts()
     {
-        using var stranger = NewBrowser();
+        using var stranger = CreateBrowser();
         for (var i = 0; i < 10; i++)
         {
             Assert.That((await stranger.LogInAsync($"guess{i}@example.com", Password)).Text, Does.Contain(Wrong));
@@ -114,7 +114,7 @@ public sealed class SecurityTests() : SiteTests(DatabaseProvider.PostgreSql)
     [Test]
     public async Task A_forgotten_password_is_changed_through_the_mail()
     {
-        var email = await NewUserAsync(Roles.Mechanic);
+        var email = await CreateUserAsync(Roles.Mechanic);
 
         // The address of the request is a false one, as in an attack that wants the link to lead elsewhere.
         using var browser = new Browser(Site.GetTestServer(), "http://evil.example.com/");
@@ -136,7 +136,7 @@ public sealed class SecurityTests() : SiteTests(DatabaseProvider.PostgreSql)
     [Test]
     public async Task A_second_mail_waits_five_minutes_unless_the_first_was_not_sent()
     {
-        var email = await NewUserAsync(Roles.Mechanic);
+        var email = await CreateUserAsync(Roles.Mechanic);
         var mail = Site.Services.GetRequiredService<PasswordResetMail>();
 
         Mails.IsBroken = true;
@@ -155,7 +155,7 @@ public sealed class SecurityTests() : SiteTests(DatabaseProvider.PostgreSql)
     [Test]
     public async Task Without_a_mail_server_nobody_is_told_to_wait_for_a_mail()
     {
-        using var browser = NewBrowser();
+        using var browser = CreateBrowser();
         var form = await browser.GetAsync("/Account/ForgotPassword");
 
         Mails.IsConfigured = false;
@@ -170,12 +170,12 @@ public sealed class SecurityTests() : SiteTests(DatabaseProvider.PostgreSql)
     [Test]
     public async Task Fifty_wrong_passwords_lock_the_account_and_a_link_from_the_command_line_opens_it()
     {
-        var email = await NewUserAsync(Roles.Mechanic);
+        var email = await CreateUserAsync(Roles.Mechanic);
         await using var scope = Site.Services.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<DbContext>().Set<User>().Where(u => u.Email == email)
             .ExecuteUpdateAsync(set => set.SetProperty(u => u.AccessFailedCount, 45));
-        using var browser = NewBrowser();
-        using var elsewhere = NewBrowser();
+        using var browser = CreateBrowser();
+        using var elsewhere = CreateBrowser();
         for (var i = 0; i < 5; i++)
         {
             await browser.LogInAsync(email, "wrong password here");
@@ -194,7 +194,7 @@ public sealed class SecurityTests() : SiteTests(DatabaseProvider.PostgreSql)
     [Test]
     public async Task What_the_administrator_changes_works_in_an_open_session_from_the_next_click()
     {
-        var email = await NewUserAsync(Roles.User);
+        var email = await CreateUserAsync(Roles.User);
         using var person = await LoggedInAsync(email);
         using var boss = await BossAsync();
 
@@ -223,7 +223,7 @@ public sealed class SecurityTests() : SiteTests(DatabaseProvider.PostgreSql)
     [Test]
     public async Task A_new_password_closes_the_sessions_on_other_devices()
     {
-        var email = await NewUserAsync(Roles.Mechanic);
+        var email = await CreateUserAsync(Roles.Mechanic);
         using var here = await LoggedInAsync(email);
         using var elsewhere = await LoggedInAsync(email);
 
@@ -323,7 +323,7 @@ public sealed class SecurityTests() : SiteTests(DatabaseProvider.PostgreSql)
     [Test]
     public async Task Only_who_is_logged_in_sees_the_version()
     {
-        using var visitor = NewBrowser();
+        using var visitor = CreateBrowser();
         using var boss = await BossAsync();
 
         Assert.That((await visitor.GetAsync("/Home/Privacy")).Text, Does.Contain("Privacy").And.Not.Match(@"GarageBuddy \d"));

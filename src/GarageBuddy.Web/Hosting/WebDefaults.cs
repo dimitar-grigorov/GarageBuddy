@@ -8,7 +8,7 @@ using Microsoft.Extensions.Options;
 namespace GarageBuddy.Web;
 
 /// <summary>What the garage and its setup have in common: settings, pages, limits and rules for the browser.</summary>
-internal static class WebParts
+internal static class WebDefaults
 {
     /// <summary>The limit for pages that check a secret, so that it cannot be guessed by trying.</summary>
     public const string SecretLimit = "secret";
@@ -21,7 +21,7 @@ internal static class WebParts
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
         {
             Args = args,
-            ApplicationName = typeof(WebParts).Assembly.GetName().Name,
+            ApplicationName = typeof(WebDefaults).Assembly.GetName().Name,
 
             // A service or a scheduled task starts the program from another folder.
             ContentRootPath = Directory.Exists("wwwroot") ? null : AppContext.BaseDirectory,
@@ -50,14 +50,14 @@ internal static class WebParts
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
             options.AddPolicy(SecretLimit, context => RateLimitPartition.GetFixedWindowLimiter(
-                Visitor.PlaceOf(context),
+                ClientNetwork.GetKey(context),
                 _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));
         });
 
         return builder;
     }
 
-    public static void UseWebParts(this WebApplication app)
+    public static void UseWebDefaults(this WebApplication app)
     {
         var site = app.Services.GetRequiredService<IOptions<SiteSettings>>().Value;
         app.UseTrustedProxies(site);

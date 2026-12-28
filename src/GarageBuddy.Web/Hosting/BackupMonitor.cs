@@ -3,15 +3,15 @@ using Microsoft.Extensions.Options;
 namespace GarageBuddy.Web;
 
 /// <summary>Tells the pages how the backups are going.</summary>
-public sealed class BackupWatch(DataFolder data, IOptions<BackupSettings> settings, TimeProvider clock)
+public sealed class BackupMonitor(DataFolder data, IOptions<BackupSettings> settings, TimeProvider clock)
 {
     // A computer that was off for days makes its backup in the first minutes. That is no reason to worry anybody.
-    private static readonly TimeSpan Calm = TimeSpan.FromHours(1);
+    private static readonly TimeSpan StartupGracePeriod = TimeSpan.FromHours(1);
 
     // The service writes at least every ten minutes, unless it is dead or the disk is full.
-    private static readonly TimeSpan Silence = TimeSpan.FromHours(1);
+    private static readonly TimeSpan ServiceTimeout = TimeSpan.FromHours(1);
 
-    private readonly DateTimeOffset started = clock.GetUtcNow();
+    private readonly DateTimeOffset _startedAt = clock.GetUtcNow();
 
     /// <summary>Null only for those who make their backups in another way.</summary>
     public BackupStatus? Status
@@ -24,19 +24,19 @@ public sealed class BackupWatch(DataFolder data, IOptions<BackupSettings> settin
                 return settings.Value.Reminder ? new BackupStatus(null, null, 0, null, now) : null;
             }
 
-            return status.Problem is null && now - status.Written > Silence
+            return status.Problem is null && now - status.Written > ServiceTimeout
                 ? status with { Problem = "The backup service is silent. Its log says why: docker compose logs backup." }
                 : status;
         }
     }
 
     /// <summary>What has to be shown on every page, or null when there is nothing to worry about.</summary>
-    public BackupStatus? Worry
+    public BackupStatus? Warning
     {
         get
         {
             var now = clock.GetUtcNow();
-            return settings.Value.Reminder && now - started > Calm && Status is { } status && status.IsLate(now) ? status : null;
+            return settings.Value.Reminder && now - _startedAt > StartupGracePeriod && Status is { } status && status.IsLate(now) ? status : null;
         }
     }
 }

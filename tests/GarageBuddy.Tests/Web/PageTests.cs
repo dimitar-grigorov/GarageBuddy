@@ -7,7 +7,7 @@ namespace GarageBuddy.Tests.Web;
 /// <summary>The pages do what a person expects. On both databases, because every page asks something else of them.</summary>
 [TestFixture(DatabaseProvider.PostgreSql)]
 [TestFixture(DatabaseProvider.SqlServer)]
-public sealed class PageTests(DatabaseProvider provider) : SiteTests(provider)
+public sealed class PageTests(DatabaseProvider provider) : SiteTestBase(provider)
 {
     [Test]
     public async Task Every_page_opens()

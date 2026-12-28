@@ -13,7 +13,7 @@ public static class AccessModule
         services.AddHttpContextAccessor();
         services.AddScoped<ICurrentUser, HttpCurrentUser>();
         services.AddMemoryCache();
-        services.AddScoped<WrongPasswords>();
+        services.AddScoped<FailedLogins>();
         services.AddScoped<AccountService>();
         services.AddScoped<UserService>();
         services.AddScoped<AdministratorSetup>();
@@ -45,12 +45,12 @@ public static class AccessModule
                 options.Password.RequireUppercase = false;
                 options.Password.RequireNonAlphanumeric = false;
 
-                // Against tries from many places at once. Few tries from one place are the matter of WrongPasswords.
-                options.Lockout.MaxFailedAccessAttempts = AccessLimits.TriesFromAnywhere;
-                options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(AccessLimits.WaitMinutes);
+                // Against tries from many places at once. Few tries from one place are the matter of FailedLogins.
+                options.Lockout.MaxFailedAccessAttempts = AccessLimits.MaxFailuresPerAccount;
+                options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(AccessLimits.LockoutMinutes);
             })
             .AddErrorDescriber<IdentityErrors>()
-            .AddPasswordValidator<PasswordRules>()
+            .AddPasswordValidator<CommonPasswordValidator>()
             .AddDefaultTokenProviders();
 
         services.ConfigureApplicationCookie(options =>

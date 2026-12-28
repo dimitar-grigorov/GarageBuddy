@@ -32,10 +32,10 @@ public sealed class SetupController(
     }
 
     [HttpPost]
-    [EnableRateLimiting(WebParts.SecretLimit)]
+    [EnableRateLimiting(WebDefaults.SecretLimit)]
     public IActionResult Code(string? code)
     {
-        if (session.Open(code, HttpContext))
+        if (session.TryOpen(code, HttpContext))
         {
             return RedirectToAction(Database is null ? nameof(ChooseDatabase) : nameof(CreateGarage));
         }
@@ -48,7 +48,7 @@ public sealed class SetupController(
     public IActionResult ChooseDatabase() => given.Value.IsConfigured ? RedirectToAction(nameof(CreateGarage)) : View(new SetupDatabaseInput());
 
     [HttpPost]
-    public async Task<IActionResult> ChooseDatabase(SetupDatabaseInput input, CancellationToken cancellation)
+    public async Task<IActionResult> ChooseDatabase(SetupDatabaseInput input, CancellationToken cancellationToken)
     {
         if (given.Value.IsConfigured)
         {
@@ -61,20 +61,20 @@ public sealed class SetupController(
         }
 
         var settings = input.ToSettings();
-        var state = await DatabaseCheck.RunAsync(settings, cancellation);
+        var state = await DatabaseCheck.RunAsync(settings, cancellationToken);
         if (!state.Succeeded)
         {
             return Refuse(state.Errors[0].Message);
         }
 
-        if (DatabaseCheck.WhyNot(state.Value) is { } reason)
+        if (DatabaseCheck.GetUnusableReason(state.Value) is { } reason)
         {
             return Refuse(reason);
         }
 
-        if (state.Value == DatabaseState.GarageBuddy && await GarageInstaller.UseAsync(settings, loggers, i => i.IsInstalledAsync(cancellation)))
+        if (state.Value == DatabaseState.GarageBuddy && await GarageInstaller.UseAsync(settings, loggers, i => i.IsInstalledAsync(cancellationToken)))
         {
-            await data.SaveSettingsAsync(settings, PublicUrl, cancellation);
+            await data.SaveSettingsAsync(settings, PublicUrl, cancellationToken);
             return Finish(PublicUrl);
         }
 

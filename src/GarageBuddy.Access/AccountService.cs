@@ -8,7 +8,7 @@ namespace GarageBuddy.Access;
 public sealed record PasswordReset(string Email, string Code);
 
 /// <summary>Signing in and out and everything a person does with their own account.</summary>
-public sealed class AccountService(SignInManager<User> signIn, UserManager<User> users, WrongPasswords wrongPasswords)
+public sealed class AccountService(SignInManager<User> signIn, UserManager<User> users, FailedLogins failedLogins)
 {
     /// <summary>The same "no" for every reason, so that a stranger cannot find out which accounts exist.</summary>
     public async Task<bool> SignInAsync(string email, string password, bool remember)
@@ -16,7 +16,7 @@ public sealed class AccountService(SignInManager<User> signIn, UserManager<User>
         var user = await users.FindByEmailAsync(email);
 
         // The first condition means: there is no such account, or it is deactivated.
-        if (user is not { DeactivatedAt: null } || wrongPasswords.AreTooMany(email) || await users.IsLockedOutAsync(user))
+        if (user is not { DeactivatedAt: null } || failedLogins.IsBlocked(email) || await users.IsLockedOutAsync(user))
         {
             // The same work as for a real check, so that the response time does not tell it either.
             users.PasswordHasher.HashPassword(new User(), password);
@@ -25,11 +25,11 @@ public sealed class AccountService(SignInManager<User> signIn, UserManager<User>
 
         if ((await signIn.PasswordSignInAsync(user, password, remember, lockoutOnFailure: true)).Succeeded)
         {
-            wrongPasswords.Forget(email);
+            failedLogins.Reset(email);
             return true;
         }
 
-        wrongPasswords.Add(email);
+        failedLogins.Add(email);
         return false;
     }
 
@@ -56,7 +56,7 @@ public sealed class AccountService(SignInManager<User> signIn, UserManager<User>
         {
             // Whoever got the link has proved who they are. Someone else's wrong tries must not keep them out.
             await users.UnlockAsync(user);
-            wrongPasswords.Forget(email);
+            failedLogins.Reset(email);
         }
 
         return result.Errors.Any(e => e.Code == nameof(IdentityErrorDescriber.InvalidToken)) ? InvalidLink : result.ToResult();

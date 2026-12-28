@@ -7,10 +7,10 @@ namespace GarageBuddy.Tests;
 /// <summary>Tests that work with the modules directly. Every one of them runs twice, once on each database.</summary>
 [TestFixture(DatabaseProvider.PostgreSql)]
 [TestFixture(DatabaseProvider.SqlServer)]
-public abstract class GarageTests(DatabaseProvider provider)
+public abstract class GarageTestBase(DatabaseProvider provider)
 {
-    private readonly List<AsyncServiceScope> requests = [];
-    private ServiceProvider services = null!;
+    private readonly List<AsyncServiceScope> _requests = [];
+    private ServiceProvider _services = null!;
 
     protected static Guid UserId { get; } = Guid.CreateVersion7();
 
@@ -31,7 +31,7 @@ public abstract class GarageTests(DatabaseProvider provider)
         collection.AddGarageBuddy(new ConfigurationBuilder().Build());
         collection.AddSingleton(Options.Create(Database));
         collection.Replace(ServiceDescriptor.Scoped<ICurrentUser>(_ => new Someone()));
-        services = collection.BuildServiceProvider(validateScopes: true);
+        _services = collection.BuildServiceProvider(validateScopes: true);
 
         await Service<GarageInstaller>().MigrateAsync();
         await Service<AdministratorSetup>().CreateRolesAsync();
@@ -40,21 +40,21 @@ public abstract class GarageTests(DatabaseProvider provider)
     [TearDown]
     public async Task EndRequestsAsync()
     {
-        foreach (var request in requests)
+        foreach (var request in _requests)
         {
             await request.DisposeAsync();
         }
 
-        requests.Clear();
+        _requests.Clear();
     }
 
     [OneTimeTearDown]
     public async Task DropDatabaseAsync()
     {
         await EndRequestsAsync();
-        if (services is not null)
+        if (_services is not null)
         {
-            await services.DisposeAsync();
+            await _services.DisposeAsync();
         }
 
         if (Database is not null)
@@ -67,8 +67,8 @@ public abstract class GarageTests(DatabaseProvider provider)
     protected T Service<T>()
         where T : notnull
     {
-        var request = services.CreateAsyncScope();
-        requests.Add(request);
+        var request = _services.CreateAsyncScope();
+        _requests.Add(request);
         return request.ServiceProvider.GetRequiredService<T>();
     }
 
@@ -81,13 +81,13 @@ public abstract class GarageTests(DatabaseProvider provider)
         Assert.That(saved, Is.EqualTo(entered).UsingPropertiesComparer<T>(c => c.Excluding(i => i.Version)));
     }
 
-    protected async Task<Guid> NewCustomerAsync(string name = "Иван Петров") =>
+    protected async Task<Guid> CreateCustomerAsync(string name = "Иван Петров") =>
         (await Service<CustomerService>().CreateAsync(new CustomerInput { Name = name })).Value;
 
-    protected async Task<Guid> NewBrandAsync(string? name = null) =>
+    protected async Task<Guid> CreateBrandAsync(string? name = null) =>
         (await Service<BrandService>().CreateAsync(new BrandInput { Name = name ?? Unique("Brand") })).Value;
 
-    protected async Task<Guid> NewModelAsync(Guid brandId, string? name = null) =>
+    protected async Task<Guid> CreateModelAsync(Guid brandId, string? name = null) =>
         (await Service<BrandModelService>().CreateAsync(new BrandModelInput { BrandId = brandId, Name = name ?? Unique("Model") })).Value;
 
     protected static string Unique(string start) => $"{start} {Guid.NewGuid():N}"[..30];

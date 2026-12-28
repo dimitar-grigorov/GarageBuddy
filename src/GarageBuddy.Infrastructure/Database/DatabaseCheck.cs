@@ -26,15 +26,15 @@ public static class DatabaseCheck
 {
     private const int OldestPostgreSql = 18;
 
-    public static async Task<Result<DatabaseState>> RunAsync(DatabaseSettings settings, CancellationToken cancellation = default)
+    public static async Task<Result<DatabaseState>> RunAsync(DatabaseSettings settings, CancellationToken cancellationToken = default)
     {
         try
         {
-            await using var db = GarageDatabase.CreateContext(settings.Provider, OnlyOnce(settings));
+            await using var db = GarageDatabase.CreateContext(settings.Provider, GetProbeConnectionString(settings));
             try
             {
                 // The ready-made check for a missing database repeats a wrong password for a whole minute.
-                await db.Database.OpenConnectionAsync(cancellation);
+                await db.Database.OpenConnectionAsync(cancellationToken);
             }
             catch (Exception exception) when (IsMissing(exception))
             {
@@ -47,13 +47,13 @@ public static class DatabaseCheck
             }
 
             var ours = db.Database.GetMigrations().ToHashSet();
-            var applied = (await db.Database.GetAppliedMigrationsAsync(cancellation)).ToList();
+            var applied = (await db.Database.GetAppliedMigrationsAsync(cancellationToken)).ToList();
             if (applied.Exists(ours.Contains))
             {
                 return applied.TrueForAll(ours.Contains) ? DatabaseState.GarageBuddy : DatabaseState.Newer;
             }
 
-            return await db.GetService<IRelationalDatabaseCreator>().HasTablesAsync(cancellation) ? DatabaseState.Foreign : DatabaseState.Empty;
+            return await db.GetService<IRelationalDatabaseCreator>().HasTablesAsync(cancellationToken) ? DatabaseState.Foreign : DatabaseState.Empty;
         }
         catch (Exception exception) when (Describe(exception) is { } problem)
         {
@@ -62,7 +62,7 @@ public static class DatabaseCheck
     }
 
     /// <summary>Why a garage cannot be opened in a database that answers. Null when it can.</summary>
-    public static string? WhyNot(DatabaseState state) => state switch
+    public static string? GetUnusableReason(DatabaseState state) => state switch
     {
         DatabaseState.Foreign => "The database holds tables of another program or of a very old GarageBuddy. Choose an empty one, or a new name and it will be created.",
         DatabaseState.Newer => "A newer version of GarageBuddy has already used this database. Start that version, or restore the backup made before it.",
@@ -88,8 +88,8 @@ public static class DatabaseCheck
         SqlException { Number: > 0, Class: < 20 } problem => $"The server answered: {problem.Message}",
 
         // The exception inside this one says only "Success" on Linux.
-        SqlException problem => NoConnection(problem.Message),
-        NpgsqlException or SocketException or TimeoutException => NoConnection(exception.GetBaseException().Message),
+        SqlException problem => DescribeNoConnection(problem.Message),
+        NpgsqlException or SocketException or TimeoutException => DescribeNoConnection(exception.GetBaseException().Message),
 
         // Without the reason, because the "unknown name" in it can be a part of a password with ; inside.
         ArgumentException or FormatException or OverflowException =>
@@ -98,7 +98,7 @@ public static class DatabaseCheck
         _ => null,
     };
 
-    private static string NoConnection(string reason) =>
+    private static string DescribeNoConnection(string reason) =>
         $"There is no connection to the server. Check the address, the port and whether it accepts connections from this machine. The reason: {reason}";
 
     private static bool IsMissing(Exception exception)
@@ -108,7 +108,7 @@ public static class DatabaseCheck
     }
 
     // The answer of this very moment: no repeating by the client and no remembered failure from the connection pool.
-    internal static string OnlyOnce(DatabaseSettings settings)
+    internal static string GetProbeConnectionString(DatabaseSettings settings)
     {
         return settings.Provider == DatabaseProvider.SqlServer
             ? new SqlConnectionStringBuilder(settings.ToConnectionString()) { Pooling = false, ConnectRetryCount = 0 }.ConnectionString

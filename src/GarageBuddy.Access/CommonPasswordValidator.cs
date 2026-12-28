@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Identity;
 namespace GarageBuddy.Access;
 
 /// <summary>Length matters more than forced digits and symbols. What anyone would guess first is refused.</summary>
-internal sealed class PasswordRules : IPasswordValidator<User>
+internal sealed class CommonPasswordValidator : IPasswordValidator<User>
 {
     private static readonly string[] CommonWords =
         ["password", "qwerty", "123456", "abc123", "letmein", "welcome", "admin", "garagebuddy", "парола"];
@@ -16,7 +16,7 @@ internal sealed class PasswordRules : IPasswordValidator<User>
         var guessable = password is null
             || (name?.Length >= 4 && password.Contains(name, StringComparison.OrdinalIgnoreCase))
             || CommonPasswords.Contains(password)
-            || WithoutCommonWords(password).Length < AccessLimits.MinPasswordLength / 2;
+            || RemoveCommonWords(password).Length < AccessLimits.MinPasswordLength / 2;
 
         return Task.FromResult(guessable
             ? IdentityResult.Failed(new IdentityError
@@ -27,12 +27,12 @@ internal sealed class PasswordRules : IPasswordValidator<User>
             : IdentityResult.Success);
     }
 
-    private static string WithoutCommonWords(string password) =>
+    private static string RemoveCommonWords(string password) =>
         CommonWords.Aggregate(password, (rest, word) => rest.Replace(word, string.Empty, StringComparison.OrdinalIgnoreCase));
 
     private static HashSet<string> ReadCommonPasswords()
     {
-        var assembly = typeof(PasswordRules).Assembly;
+        var assembly = typeof(CommonPasswordValidator).Assembly;
         using var stream = assembly.GetManifestResourceStream($"{assembly.GetName().Name}.Data.common-passwords.txt")
             ?? throw new InvalidOperationException("The list of common passwords is missing from the program.");
         using var reader = new StreamReader(stream);

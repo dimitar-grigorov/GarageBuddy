@@ -11,77 +11,77 @@ public sealed class BrandService(DbContext db, TimeProvider clock)
 {
     private DbSet<Brand> Brands => db.Set<Brand>();
 
-    public Task<Page<BrandListItem>> ListAsync(PageRequest page, CancellationToken cancellation = default)
+    public Task<Page<BrandListItem>> ListAsync(PageRequest page, CancellationToken cancellationToken = default)
     {
         var brands = page.Search.TrimToNull() is { } search ? Brands.Where(b => b.Name.Contains(search)) : Brands;
         return brands
             .OrderBy(b => b.Name).ThenBy(b => b.Id)
             .Select(b => new BrandListItem(b.Id, b.Name, b.CreatedAt, b.DeactivatedAt == null))
-            .ToPageAsync(page, cancellation);
+            .ToPageAsync(page, cancellationToken);
     }
 
-    public Task<List<Option>> OptionsAsync(Guid? chosen = null, CancellationToken cancellation = default)
+    public Task<List<Option>> GetOptionsAsync(Guid? chosen = null, CancellationToken cancellationToken = default)
     {
         return Brands
             .Where(b => b.DeactivatedAt == null || b.Id == chosen)
             .OrderBy(b => b.Name)
             .Select(b => new Option(b.Id, b.Name))
-            .ToListAsync(cancellation);
+            .ToListAsync(cancellationToken);
     }
 
-    public Task<List<BrandModelCount>> LargestAsync(int count, CancellationToken cancellation = default)
+    public Task<List<BrandModelCount>> GetLargestAsync(int count, CancellationToken cancellationToken = default)
     {
-        return Brands.Active()
-            .Select(b => new { b.Name, Count = db.Set<BrandModel>().Active().Count(m => m.BrandId == b.Id) })
+        return Brands.WhereActive()
+            .Select(b => new { b.Name, Count = db.Set<BrandModel>().WhereActive().Count(m => m.BrandId == b.Id) })
             .OrderByDescending(b => b.Count).ThenBy(b => b.Name)
             .Take(count)
             .Select(b => new BrandModelCount(b.Name, b.Count))
-            .ToListAsync(cancellation);
+            .ToListAsync(cancellationToken);
     }
 
-    public Task<BrandInput?> FindAsync(Guid id, CancellationToken cancellation = default)
+    public Task<BrandInput?> FindAsync(Guid id, CancellationToken cancellationToken = default)
     {
         return Brands
             .Where(b => b.Id == id)
             .Select(b => new BrandInput { Name = b.Name, IsDeactivated = b.DeactivatedAt != null, Version = b.Version })
-            .SingleOrDefaultAsync(cancellation);
+            .SingleOrDefaultAsync(cancellationToken);
     }
 
-    public async Task<Result<Guid>> CreateAsync(BrandInput input, CancellationToken cancellation = default)
+    public async Task<Result<Guid>> CreateAsync(BrandInput input, CancellationToken cancellationToken = default)
     {
         var brand = new Brand();
-        if (await CheckAsync(brand.Id, input, cancellation) is { Count: > 0 } errors)
+        if (await CheckAsync(brand.Id, input, cancellationToken) is { Count: > 0 } errors)
         {
             return Result<Guid>.Failure(errors);
         }
 
         Apply(input, brand);
         Brands.Add(brand);
-        await db.SaveChangesAsync(cancellation);
+        await db.SaveChangesAsync(cancellationToken);
         return brand.Id;
     }
 
-    public async Task<Result> UpdateAsync(Guid id, BrandInput input, CancellationToken cancellation = default)
+    public async Task<Result> UpdateAsync(Guid id, BrandInput input, CancellationToken cancellationToken = default)
     {
-        if (await Brands.SingleOrDefaultAsync(b => b.Id == id, cancellation) is not { } brand)
+        if (await Brands.SingleOrDefaultAsync(b => b.Id == id, cancellationToken) is not { } brand)
         {
             return Error.NotFound("brand");
         }
 
-        if (await CheckAsync(id, input, cancellation) is { Count: > 0 } errors)
+        if (await CheckAsync(id, input, cancellationToken) is { Count: > 0 } errors)
         {
             return Result.Failure(errors);
         }
 
         Apply(input, brand);
-        return await db.SaveIfUnchangedAsync(brand, input.Version, cancellation);
+        return await db.SaveIfUnchangedAsync(brand, input.Version, cancellationToken);
     }
 
-    private async Task<IReadOnlyList<Error>> CheckAsync(Guid id, BrandInput input, CancellationToken cancellation)
+    private async Task<IReadOnlyList<Error>> CheckAsync(Guid id, BrandInput input, CancellationToken cancellationToken)
     {
         var errors = input.Validate();
         var name = input.Name.Trim();
-        return errors.Count == 0 && await Brands.AnyAsync(b => b.Name == name && b.Id != id, cancellation)
+        return errors.Count == 0 && await Brands.AnyAsync(b => b.Name == name && b.Id != id, cancellationToken)
             ? [Error.AlreadyExists("brand", name, nameof(input.Name))]
             : errors;
     }

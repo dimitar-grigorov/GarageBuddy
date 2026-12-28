@@ -43,10 +43,10 @@ public sealed class DataFolder
     public string SettingsFile => Path.Combine(FullName, "settings.json");
 
     /// <summary>Keeps the rest of the file. The database is null when it came from outside or is already there.</summary>
-    public async Task SaveSettingsAsync(DatabaseSettings? database, string publicUrl, CancellationToken cancellation = default)
+    public async Task SaveSettingsAsync(DatabaseSettings? database, string publicUrl, CancellationToken cancellationToken = default)
     {
         var settings = File.Exists(SettingsFile)
-            ? JsonNode.Parse(await File.ReadAllTextAsync(SettingsFile, cancellation), AnyCase, new() { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true })!.AsObject()
+            ? JsonNode.Parse(await File.ReadAllTextAsync(SettingsFile, cancellationToken), AnyCase, new() { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true })!.AsObject()
             : new JsonObject(AnyCase);
 
         if (database is not null)
@@ -62,9 +62,9 @@ public sealed class DataFolder
         site[nameof(SiteSettings.PublicUrl)] = publicUrl;
 
         var temporary = SettingsFile + ".new";
-        await using (var file = new StreamWriter(temporary, Private()))
+        await using (var file = new StreamWriter(temporary, GetPrivateFileOptions()))
         {
-            await file.WriteAsync(settings.ToJsonString(Json).AsMemory(), cancellation);
+            await file.WriteAsync(settings.ToJsonString(Json).AsMemory(), cancellationToken);
         }
 
         File.Move(temporary, SettingsFile, overwrite: true);
@@ -93,7 +93,7 @@ public sealed class DataFolder
         return File.ReadAllText(file).Trim();
     }
 
-    private static FileStreamOptions Private()
+    private static FileStreamOptions GetPrivateFileOptions()
     {
         var options = new FileStreamOptions { Mode = FileMode.Create, Access = FileAccess.Write };
         if (!OperatingSystem.IsWindows())

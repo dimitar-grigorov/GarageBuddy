@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Metadata;
 
 namespace GarageBuddy.Tests.Modules;
 
-public sealed partial class DatabaseTests(DatabaseProvider provider) : GarageTests(provider)
+public sealed partial class DatabaseTests(DatabaseProvider provider) : GarageTestBase(provider)
 {
     private IEnumerable<IEntityType> Tables => Service<GarageDbContext>().Model.GetEntityTypes();
 
@@ -35,7 +35,7 @@ public sealed partial class DatabaseTests(DatabaseProvider provider) : GarageTes
         Assert.That(relations.Select(r => r.DeleteBehavior), Is.All.EqualTo(DeleteBehavior.Restrict));
 
         var db = Service<DbContext>();
-        var brand = await NewBrandAsync();
+        var brand = await CreateBrandAsync();
         db.Remove(await db.Set<Brand>().SingleAsync(b => b.Id == brand));
         Assert.That(() => db.SaveChangesAsync(), Throws.InvalidOperationException, "it can only be deactivated");
     }

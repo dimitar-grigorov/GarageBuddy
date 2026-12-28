@@ -13,12 +13,12 @@ internal enum StartState
 /// <summary>Everything before the garage opens: waits for the database, brings it up to date, and looks whether there is an administrator.</summary>
 internal static partial class StartupPreparation
 {
-    public static readonly TimeSpan UsualPatience = TimeSpan.FromSeconds(60);
+    public static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(60);
 
     /// <param name="services">The services of the garage.</param>
-    /// <param name="patience">How long to wait for a database that does not answer.</param>
+    /// <param name="timeout">How long to wait for a database that does not answer.</param>
     /// <param name="hasOwnBackup">A person has asked for the upgrade of the database and has a backup.</param>
-    public static async Task<StartState> RunAsync(IServiceProvider services, TimeSpan patience, bool hasOwnBackup = false)
+    public static async Task<StartState> RunAsync(IServiceProvider services, TimeSpan timeout, bool hasOwnBackup = false)
     {
         var logger = services.GetRequiredService<ILoggerFactory>().CreateLogger("GarageBuddy.Start");
         var settings = services.GetRequiredService<IOptions<DatabaseSettings>>().Value;
@@ -28,8 +28,8 @@ internal static partial class StartupPreparation
         }
 
         // Never on to the setup, where a stranger could take over the garage.
-        var database = await WaitForDatabaseAsync(settings, patience, logger);
-        if ((database.Succeeded ? DatabaseCheck.WhyNot(database.Value) : database.Errors[0].Message) is { } reason)
+        var database = await WaitForDatabaseAsync(settings, timeout, logger);
+        if ((database.Succeeded ? DatabaseCheck.GetUnusableReason(database.Value) : database.Errors[0].Message) is { } reason)
         {
             LogUnusable(logger, reason);
             return StartState.Failed;
@@ -63,7 +63,7 @@ internal static partial class StartupPreparation
             if (state == DatabaseState.GarageBuddy && !hasOwnBackup && !services.GetRequiredService<IHostEnvironment>().IsDevelopment())
             {
                 // Named after the state it holds, so repeated failed starts do not write over the good one.
-                var file = Path.Combine(services.GetRequiredService<DataFolder>().FullName, $"before-upgrade-{await installer.LastMigrationAsync()}.dump");
+                var file = Path.Combine(services.GetRequiredService<DataFolder>().FullName, $"before-upgrade-{await installer.GetLastMigrationAsync()}.dump");
                 var backup = await services.GetRequiredService<GarageBackup>().MakeAsync(file);
                 if (!backup.Succeeded)
                 {
@@ -96,13 +96,13 @@ internal static partial class StartupPreparation
     }
 
     // A database container often starts at the same time as the application and needs a while.
-    private static async Task<Result<DatabaseState>> WaitForDatabaseAsync(DatabaseSettings settings, TimeSpan patience, ILogger logger)
+    private static async Task<Result<DatabaseState>> WaitForDatabaseAsync(DatabaseSettings settings, TimeSpan timeout, ILogger logger)
     {
         var started = Stopwatch.GetTimestamp();
         while (true)
         {
             var result = await DatabaseCheck.RunAsync(settings);
-            if (result.Succeeded || Stopwatch.GetElapsedTime(started) > patience)
+            if (result.Succeeded || Stopwatch.GetElapsedTime(started) > timeout)
             {
                 return result;
             }

@@ -12,11 +12,11 @@ public sealed class SetupSession(IOptions<SetupSettings> settings)
     private const string CookieName = "GarageBuddy.Setup";
     private const string Alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
-    private readonly string ticket = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+    private readonly string _ticket = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
 
-    public string Code { get; } = Plain(settings.Value.Code) is { Length: >= CodeLength } given ? given : RandomNumberGenerator.GetString(Alphabet, CodeLength);
+    public string Code { get; } = Normalize(settings.Value.Code) is { Length: >= CodeLength } given ? given : RandomNumberGenerator.GetString(Alphabet, CodeLength);
 
-    public bool GivenCodeIsWeak { get; } = settings.Value.Code.TrimToNull() is not null && Plain(settings.Value.Code).Length < CodeLength;
+    public bool GivenCodeIsWeak { get; } = settings.Value.Code.TrimToNull() is not null && Normalize(settings.Value.Code).Length < CodeLength;
 
     /// <summary>The database entered in the browser. Null before that, or when it was given from outside.</summary>
     public DatabaseSettings? Database { get; set; }
@@ -29,14 +29,14 @@ public sealed class SetupSession(IOptions<SetupSettings> settings)
     public SemaphoreSlim OneAtATime { get; } = new(1);
 
     /// <summary>Only someone who can read the log of the server may go on.</summary>
-    public bool Open(string? code, HttpContext context)
+    public bool TryOpen(string? code, HttpContext context)
     {
-        if (!AreEqual(Plain(code), Code))
+        if (!AreEqual(Normalize(code), Code))
         {
             return false;
         }
 
-        context.Response.Cookies.Append(CookieName, ticket, new CookieOptions
+        context.Response.Cookies.Append(CookieName, _ticket, new CookieOptions
         {
             HttpOnly = true,
             SameSite = SameSiteMode.Strict,
@@ -46,9 +46,9 @@ public sealed class SetupSession(IOptions<SetupSettings> settings)
         return true;
     }
 
-    public bool IsOpenFor(HttpContext context) => AreEqual(context.Request.Cookies[CookieName], ticket);
+    public bool IsOpenFor(HttpContext context) => AreEqual(context.Request.Cookies[CookieName], _ticket);
 
-    private static string Plain(string? code) => string.Concat((code ?? string.Empty).Where(char.IsLetterOrDigit)).ToUpperInvariant();
+    private static string Normalize(string? code) => string.Concat((code ?? string.Empty).Where(char.IsLetterOrDigit)).ToUpperInvariant();
 
     private static bool AreEqual(string? first, string second) =>
         CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(first ?? string.Empty), Encoding.UTF8.GetBytes(second));

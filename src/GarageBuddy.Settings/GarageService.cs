@@ -8,7 +8,7 @@ public sealed class GarageService(DbContext db)
     private IQueryable<Garage> TheGarage => db.Set<Garage>().OrderBy(g => g.CreatedAt).Take(1);
 
     /// <summary>Null only while the garage is being set up.</summary>
-    public Task<GarageInput?> FindAsync(CancellationToken cancellation = default)
+    public Task<GarageInput?> FindAsync(CancellationToken cancellationToken = default)
     {
         return TheGarage
             .Select(g => new GarageInput
@@ -23,18 +23,18 @@ public sealed class GarageService(DbContext db)
                 Coordinates = g.Coordinates,
                 Version = g.Version,
             })
-            .SingleOrDefaultAsync(cancellation);
+            .SingleOrDefaultAsync(cancellationToken);
     }
 
     /// <summary>For the setup. Later the garage is only changed.</summary>
-    public async Task<Result> CreateAsync(GarageInput input, CancellationToken cancellation = default)
+    public async Task<Result> CreateAsync(GarageInput input, CancellationToken cancellationToken = default)
     {
         if (input.Validate() is { Count: > 0 } errors)
         {
             return Result.Failure(errors);
         }
 
-        if (await TheGarage.AnyAsync(cancellation))
+        if (await TheGarage.AnyAsync(cancellationToken))
         {
             return new Error("one_garage", "This database already belongs to a garage.");
         }
@@ -42,13 +42,13 @@ public sealed class GarageService(DbContext db)
         var garage = new Garage();
         Apply(input, garage);
         db.Add(garage);
-        await db.SaveChangesAsync(cancellation);
+        await db.SaveChangesAsync(cancellationToken);
         return Result.Success;
     }
 
-    public async Task<Result> UpdateAsync(GarageInput input, CancellationToken cancellation = default)
+    public async Task<Result> UpdateAsync(GarageInput input, CancellationToken cancellationToken = default)
     {
-        if (await TheGarage.SingleOrDefaultAsync(cancellation) is not { } garage)
+        if (await TheGarage.SingleOrDefaultAsync(cancellationToken) is not { } garage)
         {
             return Error.NotFound("garage");
         }
@@ -59,7 +59,7 @@ public sealed class GarageService(DbContext db)
         }
 
         Apply(input, garage);
-        return await db.SaveIfUnchangedAsync(garage, input.Version, cancellation);
+        return await db.SaveIfUnchangedAsync(garage, input.Version, cancellationToken);
     }
 
     private static void Apply(GarageInput input, Garage garage)

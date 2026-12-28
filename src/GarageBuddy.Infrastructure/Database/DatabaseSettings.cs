@@ -42,9 +42,9 @@ public sealed class DatabaseSettings
     [JsonIgnore]
     public bool IsConfigured => ConnectionString.TrimToNull() is not null || Host.TrimToNull() is not null;
 
-    public string ToConnectionString() => ConnectionString.TrimToNull() ?? (Provider == DatabaseProvider.SqlServer ? SqlServer() : PostgreSql());
+    public string ToConnectionString() => ConnectionString.TrimToNull() ?? (Provider == DatabaseProvider.SqlServer ? GetSqlServerConnectionString() : GetPostgreSqlConnectionString());
 
-    private string PostgreSql()
+    private string GetPostgreSqlConnectionString()
     {
         return new NpgsqlConnectionStringBuilder
         {
@@ -57,7 +57,7 @@ public sealed class DatabaseSettings
         }.ConnectionString;
     }
 
-    private string SqlServer()
+    private string GetSqlServerConnectionString()
     {
         var server = Host.TrimToNull();
         var connection = new SqlConnectionStringBuilder

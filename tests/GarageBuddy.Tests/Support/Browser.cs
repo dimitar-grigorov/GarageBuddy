@@ -21,7 +21,7 @@ internal sealed class Page(HttpResponseMessage response, string html)
     public string Text => Document.Body!.TextContent;
 
     /// <summary>What the browser is told to keep, with the conditions for it.</summary>
-    public IReadOnlyList<string> Cookies => response.Headers.TryGetValues("Set-Cookie", out var cookies) ? [.. cookies] : [];
+    public IReadOnlyList<string> Cookies => response.Headers.TryGetValues("Set-Cookie", out var _cookies) ? [.. _cookies] : [];
 
     public string? Header(string name) =>
         response.Headers.TryGetValues(name, out var values) || response.Content.Headers.TryGetValues(name, out values) ? string.Join(", ", values) : null;
@@ -30,29 +30,29 @@ internal sealed class Page(HttpResponseMessage response, string html)
 /// <summary>Does what a browser does: keeps cookies, sends whole forms and has its own address.</summary>
 internal sealed class Browser : IDisposable
 {
-    private static int number;
+    private static int _number;
 
-    private readonly CookieContainer cookies = new();
-    private readonly HttpClient client;
+    private readonly CookieContainer _cookies = new();
+    private readonly HttpClient _client;
 
     public Browser(TestServer server, string site = "http://localhost/")
     {
-        var mine = IPAddress.Parse($"10.0.0.{Interlocked.Increment(ref number) % 250}");
-        client = new HttpClient(new Cookies(cookies, server.CreateHandler(context => context.Connection.RemoteIpAddress = mine))) { BaseAddress = new Uri(site) };
+        var mine = IPAddress.Parse($"10.0.0.{Interlocked.Increment(ref _number) % 250}");
+        _client = new HttpClient(new Cookies(_cookies, server.CreateHandler(context => context.Connection.RemoteIpAddress = mine))) { BaseAddress = new Uri(site) };
     }
 
-    public IEnumerable<Cookie> Kept => cookies.GetAllCookies();
+    public IEnumerable<Cookie> Kept => _cookies.GetAllCookies();
 
     /// <summary>What a proxy adds: the address of the one it speaks for.</summary>
     public void SpeakFor(string visitor)
     {
-        client.DefaultRequestHeaders.Remove("X-Forwarded-For");
-        client.DefaultRequestHeaders.Add("X-Forwarded-For", visitor);
+        _client.DefaultRequestHeaders.Remove("X-Forwarded-For");
+        _client.DefaultRequestHeaders.Add("X-Forwarded-For", visitor);
     }
 
     public async Task<Page> SendAsync(HttpRequestMessage request)
     {
-        var response = await client.SendAsync(request);
+        var response = await _client.SendAsync(request);
         return new Page(response, await response.Content.ReadAsStringAsync());
     }
 
@@ -84,7 +84,7 @@ internal sealed class Browser : IDisposable
             "/Account/Login" + (returnUrl is null ? string.Empty : $"?returnUrl={Uri.EscapeDataString(returnUrl)}"), new { Email = email, Password = password });
     }
 
-    public void Dispose() => client.Dispose();
+    public void Dispose() => _client.Dispose();
 
     private static IEnumerable<KeyValuePair<string, string?>> Filled(IHtmlFormElement form)
     {
@@ -100,11 +100,11 @@ internal sealed class Browser : IDisposable
             .Where(field => field.Key is not null)!;
     }
 
-    private sealed class Cookies(CookieContainer cookies, HttpMessageHandler server) : DelegatingHandler(server)
+    private sealed class Cookies(CookieContainer _cookies, HttpMessageHandler server) : DelegatingHandler(server)
     {
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
-            if (cookies.GetCookieHeader(request.RequestUri!) is { Length: > 0 } header)
+            if (_cookies.GetCookieHeader(request.RequestUri!) is { Length: > 0 } header)
             {
                 request.Headers.Add("Cookie", header);
             }
@@ -112,7 +112,7 @@ internal sealed class Browser : IDisposable
             var response = await base.SendAsync(request, cancellationToken);
             foreach (var cookie in response.Headers.TryGetValues("Set-Cookie", out var set) ? set : [])
             {
-                cookies.SetCookies(request.RequestUri!, cookie);
+                _cookies.SetCookies(request.RequestUri!, cookie);
             }
 
             return response;

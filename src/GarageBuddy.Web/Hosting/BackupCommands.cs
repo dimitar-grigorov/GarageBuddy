@@ -8,28 +8,28 @@ internal static class BackupCommands
 {
     public static Task<int> MakeAsync(string[] args)
     {
-        return RunAsync(args, async (app, folder, cancellation) =>
+        return RunAsync(args, async (app, folder, cancellationToken) =>
         {
             var backup = app.Services.GetRequiredService<GarageBackup>();
-            var garage = await backup.HasGarageAsync(cancellation);
+            var garage = await backup.HasGarageAsync(cancellationToken);
             if (garage is { Succeeded: true, Value: false })
             {
-                return Tell(new Error("backup_nothing", "There is no garage yet, so there is nothing to keep."));
+                return WriteResult(new Error("backup_nothing", "There is no garage yet, so there is nothing to keep."));
             }
 
-            var file = folder.ByHand(TimeProvider.System.GetUtcNow());
-            var allowed = garage.Succeeded ? folder.Claim(InstallationOf(app)) : garage;
-            return Tell(allowed.Succeeded ? await backup.MakeAsync(file, cancellation) : allowed, $"The backup is {file}");
+            var file = folder.GetManualPath(TimeProvider.System.GetUtcNow());
+            var allowed = garage.Succeeded ? folder.Claim(GetInstallationId(app)) : garage;
+            return WriteResult(allowed.Succeeded ? await backup.MakeAsync(file, cancellationToken) : allowed, $"The backup is {file}");
         });
     }
 
     public static Task<int> EveryDayAsync(string[] args)
     {
-        return RunAsync(args, async (app, folder, cancellation) =>
+        return RunAsync(args, async (app, folder, cancellationToken) =>
         {
             var status = app.Services.GetRequiredService<DataFolder>().BackupStatus;
             var backup = app.Services.GetRequiredService<GarageBackup>();
-            await new DailyBackup(backup, folder, InstallationOf(app), status, TimeProvider.System, app.Logger).RunAsync(cancellation);
+            await new DailyBackup(backup, folder, GetInstallationId(app), status, TimeProvider.System, app.Logger).RunAsync(cancellationToken);
             return 0;
         });
     }
@@ -47,23 +47,23 @@ internal static class BackupCommands
     /// <summary>Without a name it only shows what there is.</summary>
     public static Task<int> RestoreAsync(string[] args, string? name)
     {
-        return RunAsync(args, async (app, folder, cancellation) =>
+        return RunAsync(args, async (app, folder, cancellationToken) =>
         {
             // Those before an upgrade are with the data of the site, which made them.
             var backup = app.Services.GetRequiredService<GarageBackup>();
             var all = folder.All.Concat(new BackupFolder(app.Services.GetRequiredService<DataFolder>().FullName).All).ToList();
             if (all.Find(file => file.Name == name) is { } chosen)
             {
-                var isKept = await KeepAsync(backup, folder, cancellation);
-                var restored = await backup.RestoreAsync(chosen.FullName, isKept, cancellation);
+                var isKept = await KeepAsync(backup, folder, cancellationToken);
+                var restored = await backup.RestoreAsync(chosen.FullName, isKept, cancellationToken);
                 if (!restored.Succeeded)
                 {
-                    return Tell(new Error("not_restored", $"{restored.Errors[0].Message.TrimEnd('.')}. Nothing was changed."));
+                    return WriteResult(new Error("not_restored", $"{restored.Errors[0].Message.TrimEnd('.')}. Nothing was changed."));
                 }
 
                 var before = isKept ? string.Empty : $" The one from before the restore is in the database {backup.Aside}.";
                 Console.WriteLine($"The garage is back as it was in {name}.{before} If the site shows its setup, restart it.");
-                return Tell(folder.Claim(InstallationOf(app), takeOver: true));
+                return WriteResult(folder.Claim(GetInstallationId(app), takeOver: true));
             }
 
             if (name is not null)
@@ -78,23 +78,23 @@ internal static class BackupCommands
     }
 
     // The way back when the wrong one was chosen. The garage may be what is broken, so a failure here must not stop the restore.
-    private static async Task<bool> KeepAsync(GarageBackup backup, BackupFolder folder, CancellationToken cancellation)
+    private static async Task<bool> KeepAsync(GarageBackup backup, BackupFolder folder, CancellationToken cancellationToken)
     {
-        var garage = await backup.HasGarageAsync(cancellation);
+        var garage = await backup.HasGarageAsync(cancellationToken);
         if (garage is { Succeeded: true, Value: false })
         {
             return true;
         }
 
-        var file = folder.ByHand(TimeProvider.System.GetUtcNow());
-        var kept = garage.Succeeded ? await backup.MakeAsync(file, cancellation) : garage;
+        var file = folder.GetManualPath(TimeProvider.System.GetUtcNow());
+        var kept = garage.Succeeded ? await backup.MakeAsync(file, cancellationToken) : garage;
         Console.WriteLine(kept.Succeeded
             ? $"The garage as it is now was kept in {Path.GetFileName(file)}"
             : $"The garage as it is now could not be kept in a file. {kept.Errors[0].Message}");
         return kept.Succeeded;
     }
 
-    private static string InstallationOf(WebApplication app) => app.Services.GetRequiredService<DataFolder>().GarageId;
+    private static string GetInstallationId(WebApplication app) => app.Services.GetRequiredService<DataFolder>().GarageId;
 
     private static async Task<int> RunAsync(string[] args, Func<WebApplication, BackupFolder, CancellationToken, Task<int>> work)
     {
@@ -122,7 +122,7 @@ internal static class BackupCommands
         }
     }
 
-    private static int Tell(Result result, string? success = null)
+    private static int WriteResult(Result result, string? success = null)
     {
         if (result.Succeeded)
         {

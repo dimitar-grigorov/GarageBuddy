@@ -46,11 +46,11 @@ internal static partial class ModelConventions
     {
         foreach (var entity in entities)
         {
-            entity.SetSchema(SnakeCase(entity.GetSchema()!));
-            entity.SetTableName(SnakeCase(entity.GetTableName()!));
+            entity.SetSchema(ToSnakeCase(entity.GetSchema()!));
+            entity.SetTableName(ToSnakeCase(entity.GetTableName()!));
             foreach (var property in entity.GetProperties())
             {
-                property.SetColumnName(SnakeCase(property.Name));
+                property.SetColumnName(ToSnakeCase(property.Name));
             }
         }
 
@@ -59,24 +59,24 @@ internal static partial class ModelConventions
         {
             foreach (var key in entity.GetKeys())
             {
-                key.SetName(SnakeCase(key.GetName()!));
+                key.SetName(ToSnakeCase(key.GetName()!));
             }
 
             foreach (var key in entity.GetForeignKeys())
             {
-                key.SetConstraintName(SnakeCase(key.GetConstraintName()!));
+                key.SetConstraintName(ToSnakeCase(key.GetConstraintName()!));
             }
 
             foreach (var index in entity.GetIndexes())
             {
                 // Identity has named some by hand. Without that name it is made again, from the new names.
                 index.SetDatabaseName(null);
-                index.SetDatabaseName(SnakeCase(index.GetDatabaseName()!));
+                index.SetDatabaseName(ToSnakeCase(index.GetDatabaseName()!));
             }
         }
     }
 
-    private static string SnakeCase(string name) => BetweenWords().Replace(name, "_").ToLowerInvariant();
+    private static string ToSnakeCase(string name) => BetweenWords().Replace(name, "_").ToLowerInvariant();
 
     [GeneratedRegex("(?<=[a-z0-9])(?=[A-Z])")]
     private static partial Regex BetweenWords();

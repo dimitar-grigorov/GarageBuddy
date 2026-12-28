@@ -33,7 +33,7 @@ public sealed class UserInput
 /// <summary>The accounts of the garage, managed by its administrator.</summary>
 public sealed class UserService(UserManager<User> users, DbContext db, TimeProvider clock)
 {
-    public async Task<List<UserListItem>> ListAsync(CancellationToken cancellation = default)
+    public async Task<List<UserListItem>> ListAsync(CancellationToken cancellationToken = default)
     {
         var rows = await db.Set<User>()
             .OrderBy(u => u.Email)
@@ -47,16 +47,16 @@ public sealed class UserService(UserManager<User> users, DbContext db, TimeProvi
                     .OrderBy(name => name)
                     .ToList(),
             })
-            .ToListAsync(cancellation);
+            .ToListAsync(cancellationToken);
 
         return [.. rows.Select(u => new UserListItem(u.Id, u.Email ?? string.Empty, u.Roles, u.IsActive))];
     }
 
     /// <summary>For a drop-down list. Only accounts of customers, because everyone who works here sees it.</summary>
-    public Task<List<Option>> CustomerOptionsAsync(Guid? chosen = null, CancellationToken cancellation = default)
+    public Task<List<Option>> GetCustomerOptionsAsync(Guid? chosen = null, CancellationToken cancellationToken = default)
     {
-        return Active(Roles.User).Union(db.Set<User>().Where(u => u.Id == chosen))
-            .OrderBy(u => u.Email).Select(u => new Option(u.Id, u.Email!)).ToListAsync(cancellation);
+        return GetActiveUsers(Roles.User).Union(db.Set<User>().Where(u => u.Id == chosen))
+            .OrderBy(u => u.Email).Select(u => new Option(u.Id, u.Email!)).ToListAsync(cancellationToken);
     }
 
     public async Task<UserInput?> FindAsync(Guid id)
@@ -72,14 +72,14 @@ public sealed class UserService(UserManager<User> users, DbContext db, TimeProvi
             Email = user.Email!,
             Roles = [.. roles.Order()],
             IsDeactivated = user.DeactivatedAt is not null,
-            Version = VersionOf(user, roles),
+            Version = GetVersion(user, roles),
         };
     }
 
     /// <summary>Also a deactivated one, because without any the setup would open again for everybody.</summary>
-    public Task<bool> AnyAdministratorAsync(CancellationToken cancellation = default) => With(Roles.Administrator).AnyAsync(cancellation);
+    public Task<bool> HasAdministratorAsync(CancellationToken cancellationToken = default) => GetUserIds(Roles.Administrator).AnyAsync(cancellationToken);
 
-    public async Task<Result<Guid>> CreateAsync(UserInput input, CancellationToken cancellation = default)
+    public async Task<Result<Guid>> CreateAsync(UserInput input, CancellationToken cancellationToken = default)
     {
         if (Check(input) is { Count: > 0 } errors)
         {
@@ -94,7 +94,7 @@ public sealed class UserService(UserManager<User> users, DbContext db, TimeProvi
         var user = new User { UserName = input.Email, Email = input.Email };
         user.SetActive(!input.IsDeactivated, clock);
 
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellation);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var created = await users.CreateAsync(user, input.Password);
         if (created.Succeeded && input.Roles.Count > 0)
         {
@@ -106,11 +106,11 @@ public sealed class UserService(UserManager<User> users, DbContext db, TimeProvi
             return Result<Guid>.Failure(created.ToResult().Errors);
         }
 
-        await transaction.CommitAsync(cancellation);
+        await transaction.CommitAsync(cancellationToken);
         return user.Id;
     }
 
-    public async Task<Result> UpdateAsync(Guid id, UserInput input, CancellationToken cancellation = default)
+    public async Task<Result> UpdateAsync(Guid id, UserInput input, CancellationToken cancellationToken = default)
     {
         if (Check(input) is { Count: > 0 } errors)
         {
@@ -124,15 +124,15 @@ public sealed class UserService(UserManager<User> users, DbContext db, TimeProvi
         }
 
         var roles = await users.GetRolesAsync(user);
-        if (input.Version != VersionOf(user, roles))
+        if (input.Version != GetVersion(user, roles))
         {
             return Error.ChangedMeanwhile();
         }
 
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellation);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
 
         var staysAdministrator = input.Roles.Contains(Roles.Administrator) && !input.IsDeactivated;
-        if (!staysAdministrator && await IsLastAdministratorAsync(id, cancellation))
+        if (!staysAdministrator && await IsLastAdministratorAsync(id, cancellationToken))
         {
             return new Error("last_administrator", "The last administrator cannot lose that role or be deactivated.");
         }
@@ -143,7 +143,7 @@ public sealed class UserService(UserManager<User> users, DbContext db, TimeProvi
             return result.ToResult();
         }
 
-        await transaction.CommitAsync(cancellation);
+        await transaction.CommitAsync(cancellationToken);
         return Result.Success;
     }
 
@@ -184,12 +184,12 @@ public sealed class UserService(UserManager<User> users, DbContext db, TimeProvi
 
     // Two administrators who deactivate each other at the same moment would both see the other one as still there.
     // So whoever asks writes on the row of the role first, and the second one waits here until the first is done.
-    private async Task<bool> IsLastAdministratorAsync(Guid id, CancellationToken cancellation)
+    private async Task<bool> IsLastAdministratorAsync(Guid id, CancellationToken cancellationToken)
     {
         await db.Set<Role>().Where(r => r.Name == Roles.Administrator)
-            .ExecuteUpdateAsync(set => set.SetProperty(r => r.Name, r => r.Name), cancellation);
+            .ExecuteUpdateAsync(set => set.SetProperty(r => r.Name, r => r.Name), cancellationToken);
 
-        var administrators = await Active(Roles.Administrator).Select(u => u.Id).ToListAsync(cancellation);
+        var administrators = await GetActiveUsers(Roles.Administrator).Select(u => u.Id).ToListAsync(cancellationToken);
         return administrators.Count == 1 && administrators[0] == id;
     }
 
@@ -200,12 +200,12 @@ public sealed class UserService(UserManager<User> users, DbContext db, TimeProvi
             : input.Validate();
     }
 
-    private IQueryable<User> Active(string role) => db.Set<User>().Where(u => u.DeactivatedAt == null && With(role).Contains(u.Id));
+    private IQueryable<User> GetActiveUsers(string role) => db.Set<User>().Where(u => u.DeactivatedAt == null && GetUserIds(role).Contains(u.Id));
 
-    private IQueryable<Guid> With(string role) =>
+    private IQueryable<Guid> GetUserIds(string role) =>
         db.Set<IdentityUserRole<Guid>>().Where(ur => db.Set<Role>().Any(r => r.Id == ur.RoleId && r.Name == role)).Select(ur => ur.UserId);
 
     // The stamp changes with the address, the password and a deactivation. It is secret, so only a hash goes out.
-    private static string VersionOf(User user, IEnumerable<string> roles) =>
+    private static string GetVersion(User user, IEnumerable<string> roles) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{user.SecurityStamp} {string.Join(' ', roles.Order())}")), 0, 8);
 }

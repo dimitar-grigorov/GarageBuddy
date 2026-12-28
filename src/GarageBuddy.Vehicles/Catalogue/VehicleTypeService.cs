@@ -10,66 +10,66 @@ public sealed class VehicleTypeService<T>(DbContext db, TimeProvider clock)
 {
     private DbSet<T> Types => db.Set<T>();
 
-    public Task<List<VehicleTypeListItem>> ListAsync(CancellationToken cancellation = default)
+    public Task<List<VehicleTypeListItem>> ListAsync(CancellationToken cancellationToken = default)
     {
         return Types
             .OrderBy(t => t.Name)
             .Select(t => new VehicleTypeListItem(t.Id, t.Name, t.CreatedAt, t.UpdatedAt, t.DeactivatedAt))
-            .ToListAsync(cancellation);
+            .ToListAsync(cancellationToken);
     }
 
-    public Task<List<Option>> OptionsAsync(Guid? chosen = null, CancellationToken cancellation = default)
+    public Task<List<Option>> GetOptionsAsync(Guid? chosen = null, CancellationToken cancellationToken = default)
     {
         return Types
             .Where(t => t.DeactivatedAt == null || t.Id == chosen)
             .OrderBy(t => t.Name)
             .Select(t => new Option(t.Id, t.Name))
-            .ToListAsync(cancellation);
+            .ToListAsync(cancellationToken);
     }
 
-    public Task<VehicleTypeInput?> FindAsync(Guid id, CancellationToken cancellation = default)
+    public Task<VehicleTypeInput?> FindAsync(Guid id, CancellationToken cancellationToken = default)
     {
         return Types
             .Where(t => t.Id == id)
             .Select(t => new VehicleTypeInput { Name = t.Name, IsDeactivated = t.DeactivatedAt != null, Version = t.Version })
-            .SingleOrDefaultAsync(cancellation);
+            .SingleOrDefaultAsync(cancellationToken);
     }
 
-    public async Task<Result<Guid>> CreateAsync(VehicleTypeInput input, CancellationToken cancellation = default)
+    public async Task<Result<Guid>> CreateAsync(VehicleTypeInput input, CancellationToken cancellationToken = default)
     {
         var type = new T();
-        if (await CheckAsync(type.Id, input, cancellation) is { Count: > 0 } errors)
+        if (await CheckAsync(type.Id, input, cancellationToken) is { Count: > 0 } errors)
         {
             return Result<Guid>.Failure(errors);
         }
 
         Apply(input, type);
         Types.Add(type);
-        await db.SaveChangesAsync(cancellation);
+        await db.SaveChangesAsync(cancellationToken);
         return type.Id;
     }
 
-    public async Task<Result> UpdateAsync(Guid id, VehicleTypeInput input, CancellationToken cancellation = default)
+    public async Task<Result> UpdateAsync(Guid id, VehicleTypeInput input, CancellationToken cancellationToken = default)
     {
-        if (await Types.SingleOrDefaultAsync(t => t.Id == id, cancellation) is not { } type)
+        if (await Types.SingleOrDefaultAsync(t => t.Id == id, cancellationToken) is not { } type)
         {
             return Error.NotFound("type");
         }
 
-        if (await CheckAsync(id, input, cancellation) is { Count: > 0 } errors)
+        if (await CheckAsync(id, input, cancellationToken) is { Count: > 0 } errors)
         {
             return Result.Failure(errors);
         }
 
         Apply(input, type);
-        return await db.SaveIfUnchangedAsync(type, input.Version, cancellation);
+        return await db.SaveIfUnchangedAsync(type, input.Version, cancellationToken);
     }
 
-    private async Task<IReadOnlyList<Error>> CheckAsync(Guid id, VehicleTypeInput input, CancellationToken cancellation)
+    private async Task<IReadOnlyList<Error>> CheckAsync(Guid id, VehicleTypeInput input, CancellationToken cancellationToken)
     {
         var errors = input.Validate();
         var name = input.Name.Trim();
-        return errors.Count == 0 && await Types.AnyAsync(t => t.Name == name && t.Id != id, cancellation)
+        return errors.Count == 0 && await Types.AnyAsync(t => t.Name == name && t.Id != id, cancellationToken)
             ? [Error.AlreadyExists("type", name, nameof(input.Name))]
             : errors;
     }

@@ -7,18 +7,18 @@ namespace GarageBuddy.Web.Areas.Admin.Controllers;
 public sealed class GarageController(GarageService garages) : AdminController
 {
     [HttpGet]
-    public async Task<IActionResult> Index(CancellationToken cancellation) =>
-        await garages.FindAsync(cancellation) is { } garage ? View(garage) : NotFound();
+    public async Task<IActionResult> Index(CancellationToken cancellationToken) =>
+        await garages.FindAsync(cancellationToken) is { } garage ? View(garage) : NotFound();
 
     [HttpPost]
-    public async Task<IActionResult> Index(GarageInput input, CancellationToken cancellation)
+    public async Task<IActionResult> Index(GarageInput input, CancellationToken cancellationToken)
     {
         if (!ModelState.IsValid)
         {
             return View(input);
         }
 
-        var result = await garages.UpdateAsync(input, cancellation);
+        var result = await garages.UpdateAsync(input, cancellationToken);
         if (!result.Succeeded)
         {
             this.AddErrors(result);

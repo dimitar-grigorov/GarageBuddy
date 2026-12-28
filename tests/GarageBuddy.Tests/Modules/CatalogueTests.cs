@@ -1,6 +1,6 @@
 namespace GarageBuddy.Tests.Modules;
 
-public sealed class CatalogueTests(DatabaseProvider provider) : GarageTests(provider)
+public sealed class CatalogueTests(DatabaseProvider provider) : GarageTestBase(provider)
 {
     private BrandService Brands => Service<BrandService>();
 
@@ -11,7 +11,7 @@ public sealed class CatalogueTests(DatabaseProvider provider) : GarageTests(prov
     [Test]
     public async Task The_same_name_with_other_letter_case_is_refused()
     {
-        await NewBrandAsync("Москвич Test");
+        await CreateBrandAsync("Москвич Test");
         await FuelTypes.CreateAsync(new VehicleTypeInput { Name = "Дизел Euro" });
 
         var brand = await Brands.CreateAsync(new BrandInput { Name = "МОСКВИЧ test" });
@@ -29,8 +29,8 @@ public sealed class CatalogueTests(DatabaseProvider provider) : GarageTests(prov
     [Test]
     public async Task Searching_ignores_letter_case_and_takes_signs_literally()
     {
-        await NewBrandAsync("Шкода 100% Електрик");
-        await NewBrandAsync("Шкода 100 Електрик");
+        await CreateBrandAsync("Шкода 100% Електрик");
+        await CreateBrandAsync("Шкода 100 Електрик");
 
         Assert.That(await SearchAsync("шкода 100"), Has.Count.EqualTo(2));
         Assert.That(await SearchAsync("ШКОДА 100%"), Has.Count.EqualTo(1));
@@ -42,10 +42,10 @@ public sealed class CatalogueTests(DatabaseProvider provider) : GarageTests(prov
     [Test]
     public async Task A_long_list_comes_in_pages()
     {
-        var brand = await NewBrandAsync("Paged brand");
+        var brand = await CreateBrandAsync("Paged brand");
         foreach (var name in new[] { "Paged 3", "Paged 1", "Paged 5", "Paged 2", "Paged 4" })
         {
-            await NewModelAsync(brand, name);
+            await CreateModelAsync(brand, name);
         }
 
         var second = await Models.ListAsync(new PageRequest(2, 2), brand);
@@ -62,8 +62,8 @@ public sealed class CatalogueTests(DatabaseProvider provider) : GarageTests(prov
     [Test]
     public async Task Two_brands_may_have_models_with_one_name()
     {
-        await NewModelAsync(await NewBrandAsync(), "Combo");
-        var brand = await NewBrandAsync();
+        await CreateModelAsync(await CreateBrandAsync(), "Combo");
+        var brand = await CreateBrandAsync();
 
         var first = await Models.CreateAsync(new BrandModelInput { BrandId = brand, Name = "Combo" });
         var second = await Models.CreateAsync(new BrandModelInput { BrandId = brand, Name = "COMBO" });
@@ -75,11 +75,11 @@ public sealed class CatalogueTests(DatabaseProvider provider) : GarageTests(prov
     [Test]
     public async Task A_model_in_use_stays_with_its_brand()
     {
-        var brand = await NewBrandAsync();
-        var model = await NewModelAsync(brand);
+        var brand = await CreateBrandAsync();
+        var model = await CreateModelAsync(brand);
         var input = (await Models.FindAsync(model))!;
-        input.BrandId = await NewBrandAsync();
-        await Service<VehicleService>().CreateAsync(new VehicleInput { CustomerId = await NewCustomerAsync(), BrandId = brand, BrandModelId = model });
+        input.BrandId = await CreateBrandAsync();
+        await Service<VehicleService>().CreateAsync(new VehicleInput { CustomerId = await CreateCustomerAsync(), BrandId = brand, BrandModelId = model });
 
         var refused = await Models.UpdateAsync(model, input);
         input.BrandId = brand;
@@ -94,19 +94,19 @@ public sealed class CatalogueTests(DatabaseProvider provider) : GarageTests(prov
     [Test]
     public async Task What_is_deactivated_is_offered_only_where_it_was_already_chosen()
     {
-        var brand = await NewBrandAsync("Brand without models");
+        var brand = await CreateBrandAsync("Brand without models");
         var oldBrand = (await Brands.CreateAsync(new BrandInput { Name = "Old brand", IsDeactivated = true })).Value;
         var oldModel = (await Models.CreateAsync(new BrandModelInput { Name = "Old model", BrandId = brand, IsDeactivated = true })).Value;
         var oldType = (await FuelTypes.CreateAsync(new VehicleTypeInput { Name = "Old type" })).Value;
         await FuelTypes.UpdateAsync(oldType, new VehicleTypeInput { Name = "Old type", IsDeactivated = true, Version = 1 });
-        var chart = await Brands.LargestAsync(1000);
+        var chart = await Brands.GetLargestAsync(1000);
 
-        Assert.That((await Brands.OptionsAsync()).Select(o => o.Id), Does.Contain(brand).And.Not.Contain(oldBrand));
-        Assert.That((await Brands.OptionsAsync(chosen: oldBrand)).Select(o => o.Id), Does.Contain(brand).And.Contain(oldBrand));
-        Assert.That(await Models.OptionsAsync(brand), Is.Empty);
-        Assert.That((await Models.OptionsAsync(brand, chosen: oldModel)).Select(o => o.Id), Is.EqualTo([oldModel]));
-        Assert.That((await FuelTypes.OptionsAsync()).Select(o => o.Id), Does.Not.Contain(oldType));
-        Assert.That((await FuelTypes.OptionsAsync(chosen: oldType)).Select(o => o.Id), Does.Contain(oldType));
+        Assert.That((await Brands.GetOptionsAsync()).Select(o => o.Id), Does.Contain(brand).And.Not.Contain(oldBrand));
+        Assert.That((await Brands.GetOptionsAsync(chosen: oldBrand)).Select(o => o.Id), Does.Contain(brand).And.Contain(oldBrand));
+        Assert.That(await Models.GetOptionsAsync(brand), Is.Empty);
+        Assert.That((await Models.GetOptionsAsync(brand, chosen: oldModel)).Select(o => o.Id), Is.EqualTo([oldModel]));
+        Assert.That((await FuelTypes.GetOptionsAsync()).Select(o => o.Id), Does.Not.Contain(oldType));
+        Assert.That((await FuelTypes.GetOptionsAsync(chosen: oldType)).Select(o => o.Id), Does.Contain(oldType));
         Assert.That(chart, Is.Ordered.Descending.By(nameof(BrandModelCount.ModelCount)));
         Assert.That(chart, Does.Contain(new BrandModelCount("Brand without models", 0)).And.None.Property(nameof(BrandModelCount.BrandName)).EqualTo("Old brand"));
     }
@@ -115,7 +115,7 @@ public sealed class CatalogueTests(DatabaseProvider provider) : GarageTests(prov
     public async Task A_change_leaves_a_trace_and_a_deactivation_keeps_its_first_date()
     {
         var created = Clock.GetUtcNow();
-        var id = await NewBrandAsync();
+        var id = await CreateBrandAsync();
 
         var later = Clock.Move(TimeSpan.FromHours(3));
         var deactivated = await ChangeAsync(input => input.IsDeactivated = true);

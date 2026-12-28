@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Identity;
 
 namespace GarageBuddy.Tests.Modules;
 
-public sealed class UserTests(DatabaseProvider provider) : GarageTests(provider)
+public sealed class UserTests(DatabaseProvider provider) : GarageTestBase(provider)
 {
     private const string Password = "lipa kamion reka 7";
 
@@ -21,9 +21,9 @@ public sealed class UserTests(DatabaseProvider provider) : GarageTests(provider)
 
         var demoted = await ChangeAsync(boss, input => input.Roles = [Roles.Mechanic]);
         var deactivated = await ChangeAsync(boss, input => input.IsDeactivated = true);
-        await ChangeAsync(await NewUserAsync("gone@example.com", Roles.Administrator), input => input.IsDeactivated = true);
+        await ChangeAsync(await CreateUserAsync("gone@example.com", Roles.Administrator), input => input.IsDeactivated = true);
         var alone = await ChangeAsync(boss, input => input.Roles = [Roles.Mechanic]);
-        var other = await NewUserAsync("other@example.com", Roles.Administrator);
+        var other = await CreateUserAsync("other@example.com", Roles.Administrator);
         var allowed = await ChangeAsync(boss, input => input.Roles = [Roles.Mechanic]);
 
         Assert.That(again.Errors.Single().Code, Is.EqualTo("already_set_up"));
@@ -81,7 +81,7 @@ public sealed class UserTests(DatabaseProvider provider) : GarageTests(provider)
         await Service<DbContext>().Set<Role>().Where(r => r.Name == Roles.Manager).ExecuteDeleteAsync();
         try
         {
-            Assert.That(() => NewUserAsync("half@example.com", Roles.Manager), Throws.InvalidOperationException);
+            Assert.That(() => CreateUserAsync("half@example.com", Roles.Manager), Throws.InvalidOperationException);
             Assert.That((await Users.ListAsync()).Select(u => u.Email), Does.Not.Contain("half@example.com"));
         }
         finally
@@ -93,7 +93,7 @@ public sealed class UserTests(DatabaseProvider provider) : GarageTests(provider)
     [Test]
     public async Task An_old_page_cannot_give_back_a_right_that_was_taken()
     {
-        var id = await NewUserAsync("stale@example.com", Roles.Manager);
+        var id = await CreateUserAsync("stale@example.com", Roles.Manager);
         var old = (await Users.FindAsync(id))!;
         old.Email = "renamed@example.com";
 
@@ -108,7 +108,7 @@ public sealed class UserTests(DatabaseProvider provider) : GarageTests(provider)
     [Test]
     public async Task A_new_password_from_the_administrator_opens_a_locked_account()
     {
-        var id = await NewUserAsync("locked@example.com");
+        var id = await CreateUserAsync("locked@example.com");
         await Service<DbContext>().Set<User>().Where(u => u.Id == id)
             .ExecuteUpdateAsync(set => set.SetProperty(u => u.LockoutEnd, DateTimeOffset.UtcNow.AddHours(1)));
 
@@ -125,7 +125,7 @@ public sealed class UserTests(DatabaseProvider provider) : GarageTests(provider)
     public async Task A_deactivated_account_opens_neither_with_its_password_nor_with_a_link()
     {
         const string Email = "left@example.com";
-        var id = await NewUserAsync(Email, Roles.User);
+        var id = await CreateUserAsync(Email, Roles.User);
         var before = (await Users.FindAsync(id))!;
         var link = (await Accounts.CreatePasswordResetAsync(Email))!;
 
@@ -146,12 +146,12 @@ public sealed class UserTests(DatabaseProvider provider) : GarageTests(provider)
     [Test]
     public async Task Only_active_accounts_of_customers_are_offered_for_a_customer()
     {
-        var customer = await NewUserAsync("customer@example.com", Roles.User);
-        var mechanic = await NewUserAsync("worker@example.com", Roles.Mechanic);
+        var customer = await CreateUserAsync("customer@example.com", Roles.User);
+        var mechanic = await CreateUserAsync("worker@example.com", Roles.Mechanic);
         var gone = (await Users.CreateAsync(new UserInput { Email = "former@example.com", Password = Password, Roles = [Roles.User], IsDeactivated = true })).Value;
 
-        var offered = (await Users.CustomerOptionsAsync()).Select(o => o.Id).ToList();
-        var offeredWithChosen = (await Users.CustomerOptionsAsync(chosen: gone)).Select(o => o.Id).ToList();
+        var offered = (await Users.GetCustomerOptionsAsync()).Select(o => o.Id).ToList();
+        var offeredWithChosen = (await Users.GetCustomerOptionsAsync(chosen: gone)).Select(o => o.Id).ToList();
 
         Assert.That(offered, Does.Contain(customer).And.Not.Contain(mechanic).And.Not.Contain(gone));
         Assert.That(offeredWithChosen, Does.Contain(customer).And.Contain(gone).And.Not.Contain(mechanic));
@@ -161,7 +161,7 @@ public sealed class UserTests(DatabaseProvider provider) : GarageTests(provider)
     public async Task A_reset_code_works_once()
     {
         const string Email = "forgetful@example.com";
-        await NewUserAsync(Email);
+        await CreateUserAsync(Email);
         var reset = (await Accounts.CreatePasswordResetAsync("FORGETFUL@example.com"))!;
 
         var weak = await Accounts.ResetPasswordAsync(Email, reset.Code, "short");
@@ -177,7 +177,7 @@ public sealed class UserTests(DatabaseProvider provider) : GarageTests(provider)
         Assert.That(await Accounts.CreatePasswordResetAsync("nobody@example.com"), Is.Null);
     }
 
-    private async Task<Guid> NewUserAsync(string email, params string[] roles) =>
+    private async Task<Guid> CreateUserAsync(string email, params string[] roles) =>
         (await Users.CreateAsync(new UserInput { Email = email, Password = Password, Roles = [.. roles] })).Value;
 
     /// <summary>Opens the user, changes something and saves, like the page does.</summary>

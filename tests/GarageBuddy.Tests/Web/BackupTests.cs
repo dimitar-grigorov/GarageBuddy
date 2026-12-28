@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.TestHost;
 namespace GarageBuddy.Tests.Web;
 
 /// <summary>What is kept, how the tools connect and what the pages say. The backup itself is tried in tests/backup.sh, where pg_dump is.</summary>
-public sealed class BackupTests() : SiteTests(DatabaseProvider.PostgreSql)
+public sealed class BackupTests() : SiteTestBase(DatabaseProvider.PostgreSql)
 {
     [Test]
     public void The_last_thirty_days_and_the_first_day_of_the_last_twelve_months_are_kept()
@@ -13,7 +13,7 @@ public sealed class BackupTests() : SiteTests(DatabaseProvider.PostgreSql)
         var days = Enumerable.Range(0, 800).Select(day => today.AddDays(-day)).ToList();
         string[] others = ["garage-2024-01-01-090000-by-hand.dump", "garage-day-27.dump", "notes.txt"];
 
-        var kept = days.Select(Name).Concat(others).Except(BackupFolder.NotNeeded(days.Select(Name).Concat(others), today));
+        var kept = days.Select(Name).Concat(others).Except(BackupFolder.GetExpired(days.Select(Name).Concat(others), today));
 
         var firstDays = Enumerable.Range(0, 12).Select(month => new DateOnly(2027, 3, 1).AddMonths(-month));
         Assert.That(kept, Is.EquivalentTo(days.Take(30).Union(firstDays).Select(Name).Concat(others)));
@@ -26,7 +26,7 @@ public sealed class BackupTests() : SiteTests(DatabaseProvider.PostgreSql)
         var days = Enumerable.Range(0, 40).Select(day => Name(today.AddDays(-day))).ToList();
         var later = Enumerable.Range(1, 40).Select(day => Name(today.AddDays(day)));
 
-        Assert.That(BackupFolder.NotNeeded([.. days, .. later], today), Is.EquivalentTo(BackupFolder.NotNeeded(days, today)));
+        Assert.That(BackupFolder.GetExpired([.. days, .. later], today), Is.EquivalentTo(BackupFolder.GetExpired(days, today)));
     }
 
     [Test]
@@ -40,7 +40,7 @@ public sealed class BackupTests() : SiteTests(DatabaseProvider.PostgreSql)
             File.SetLastWriteTimeUtc(file, made.UtcDateTime);
         }
 
-        var status = BackupStatus.Of(new BackupFolder(folder), problem: null, Clock.UtcNow);
+        var status = BackupStatus.FromFolder(new BackupFolder(folder), problem: null, Clock.UtcNow);
 
         Assert.That(status.Last, Is.EqualTo(Clock.UtcNow.AddDays(-3)));
         Assert.That(status.IsLate(Clock.UtcNow), Is.True);
@@ -49,12 +49,12 @@ public sealed class BackupTests() : SiteTests(DatabaseProvider.PostgreSql)
     [Test]
     public void The_tools_connect_the_way_the_program_does()
     {
-        var tools = PostgreSqlTools.Connection("Host=db.example.com;Port=6432;Database=garage;Username=ivan;Password=тайна;SSL Mode=VerifyFull;Options=-c geqo=off");
+        var tools = PostgreSqlTools.GetEnvironment("Host=db.example.com;Port=6432;Database=garage;Username=ivan;Password=тайна;SSL Mode=VerifyFull;Options=-c geqo=off");
 
         Assert.That(
             new[] { "PGHOST", "PGPORT", "PGDATABASE", "PGUSER", "PGPASSWORD", "PGSSLMODE", "PGSSLROOTCERT", "PGOPTIONS" }.Select(name => tools[name]),
             Is.EqualTo(["db.example.com", "6432", "garage", "ivan", "тайна", "verify-full", "system", "-c geqo=off"]));
-        Assert.That(() => PostgreSqlTools.Connection("Host=one,two;Database=garage"), Throws.TypeOf<NotSupportedException>());
+        Assert.That(() => PostgreSqlTools.GetEnvironment("Host=one,two;Database=garage"), Throws.TypeOf<NotSupportedException>());
     }
 
     [Test]
@@ -63,7 +63,7 @@ public sealed class BackupTests() : SiteTests(DatabaseProvider.PostgreSql)
         // The hour of calm begins with the program and not with the first opened page.
         Clock.Move(TimeSpan.FromMinutes(45));
         using var boss = await BossAsync();
-        using var mechanic = await LoggedInAsync(await NewUserAsync(Roles.Mechanic));
+        using var mechanic = await LoggedInAsync(await CreateUserAsync(Roles.Mechanic));
 
         Assert.That(await NoticeAsync(boss), Is.False, "the backup of the day may still be under way");
 

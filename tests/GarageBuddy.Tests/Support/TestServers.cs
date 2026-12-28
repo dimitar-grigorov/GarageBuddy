@@ -19,8 +19,8 @@ public sealed class TestServers
     private const string MailVariable = "GARAGEBUDDY_TEST_MAIL";
 
     private static readonly List<IAsyncDisposable> Containers = [];
-    private static string postgreSql = null!;
-    private static string sqlServer = null!;
+    private static string _postgreSql = null!;
+    private static string _sqlServer = null!;
 
     /// <summary>The host, the port for sending and the port for reading, for example 127.0.0.1:1025:8025.</summary>
     public static string Mail { get; private set; } = null!;
@@ -37,7 +37,7 @@ public sealed class TestServers
                     .WithEnvironment("MP_SMTP_AUTH_ACCEPT_ANY", "true").WithEnvironment("MP_SMTP_AUTH_ALLOW_INSECURE", "true")
                     .WithWaitStrategy(Wait.ForUnixContainer().UntilContainerIsHealthy()).Build(),
                 c => $"{c.Hostname}:{c.GetMappedPublicPort(1025)}:{c.GetMappedPublicPort(8025)}"));
-        (postgreSql, sqlServer, Mail) = (addresses[0], addresses[1], addresses[2]);
+        (_postgreSql, _sqlServer, Mail) = (addresses[0], addresses[1], addresses[2]);
     }
 
     [OneTimeTearDown]
@@ -59,8 +59,8 @@ public sealed class TestServers
         {
             Provider = provider,
             ConnectionString = provider == DatabaseProvider.PostgreSql
-                ? new NpgsqlConnectionStringBuilder(postgreSql) { Database = name, MaxPoolSize = 10 }.ConnectionString
-                : new SqlConnectionStringBuilder(sqlServer) { InitialCatalog = name, MaxPoolSize = 10, ConnectRetryInterval = 1 }.ConnectionString,
+                ? new NpgsqlConnectionStringBuilder(_postgreSql) { Database = name, MaxPoolSize = 10 }.ConnectionString
+                : new SqlConnectionStringBuilder(_sqlServer) { InitialCatalog = name, MaxPoolSize = 10, ConnectRetryInterval = 1 }.ConnectionString,
         };
     }
 

@@ -18,7 +18,7 @@ public sealed class VehicleService(DbContext db, TimeProvider clock)
 {
     private DbSet<Vehicle> Vehicles => db.Set<Vehicle>();
 
-    public Task<List<VehicleListItem>> ListAsync(CancellationToken cancellation = default)
+    public Task<List<VehicleListItem>> ListAsync(CancellationToken cancellationToken = default)
     {
         return Vehicles
             .OrderBy(v => v.Customer.Name).ThenBy(v => v.RegistrationNumber)
@@ -32,10 +32,10 @@ public sealed class VehicleService(DbContext db, TimeProvider clock)
                 v.DateOfManufacture,
                 v.Description,
                 v.DeactivatedAt == null))
-            .ToListAsync(cancellation);
+            .ToListAsync(cancellationToken);
     }
 
-    public Task<VehicleInput?> FindAsync(Guid id, CancellationToken cancellation = default)
+    public Task<VehicleInput?> FindAsync(Guid id, CancellationToken cancellationToken = default)
     {
         return Vehicles
             .Where(v => v.Id == id)
@@ -56,12 +56,12 @@ public sealed class VehicleService(DbContext db, TimeProvider clock)
                 IsDeactivated = v.DeactivatedAt != null,
                 Version = v.Version,
             })
-            .SingleOrDefaultAsync(cancellation);
+            .SingleOrDefaultAsync(cancellationToken);
     }
 
-    public async Task<Result<Guid>> CreateAsync(VehicleInput input, CancellationToken cancellation = default)
+    public async Task<Result<Guid>> CreateAsync(VehicleInput input, CancellationToken cancellationToken = default)
     {
-        if (await CheckAsync(input, cancellation) is { Count: > 0 } errors)
+        if (await CheckAsync(input, cancellationToken) is { Count: > 0 } errors)
         {
             return Result<Guid>.Failure(errors);
         }
@@ -69,27 +69,27 @@ public sealed class VehicleService(DbContext db, TimeProvider clock)
         var vehicle = new Vehicle();
         Apply(input, vehicle);
         Vehicles.Add(vehicle);
-        await db.SaveChangesAsync(cancellation);
+        await db.SaveChangesAsync(cancellationToken);
         return vehicle.Id;
     }
 
-    public async Task<Result> UpdateAsync(Guid id, VehicleInput input, CancellationToken cancellation = default)
+    public async Task<Result> UpdateAsync(Guid id, VehicleInput input, CancellationToken cancellationToken = default)
     {
-        if (await Vehicles.SingleOrDefaultAsync(v => v.Id == id, cancellation) is not { } vehicle)
+        if (await Vehicles.SingleOrDefaultAsync(v => v.Id == id, cancellationToken) is not { } vehicle)
         {
             return Error.NotFound("vehicle");
         }
 
-        if (await CheckAsync(input, cancellation) is { Count: > 0 } errors)
+        if (await CheckAsync(input, cancellationToken) is { Count: > 0 } errors)
         {
             return Result.Failure(errors);
         }
 
         Apply(input, vehicle);
-        return await db.SaveIfUnchangedAsync(vehicle, input.Version, cancellation);
+        return await db.SaveIfUnchangedAsync(vehicle, input.Version, cancellationToken);
     }
 
-    private async Task<IReadOnlyList<Error>> CheckAsync(VehicleInput input, CancellationToken cancellation)
+    private async Task<IReadOnlyList<Error>> CheckAsync(VehicleInput input, CancellationToken cancellationToken)
     {
         var errors = input.Validate().ToList();
         if (errors.Count > 0)
@@ -97,18 +97,18 @@ public sealed class VehicleService(DbContext db, TimeProvider clock)
             return errors;
         }
 
-        if (!await db.Set<Customer>().AnyAsync(c => c.Id == input.CustomerId, cancellation))
+        if (!await db.Set<Customer>().AnyAsync(c => c.Id == input.CustomerId, cancellationToken))
         {
             errors.Add(Error.NotFound("customer", nameof(input.CustomerId)));
         }
 
-        if (!await db.Set<Brand>().AnyAsync(b => b.Id == input.BrandId, cancellation))
+        if (!await db.Set<Brand>().AnyAsync(b => b.Id == input.BrandId, cancellationToken))
         {
             errors.Add(Error.NotFound("brand", nameof(input.BrandId)));
         }
 
         if (input.BrandModelId is { } model
-            && !await db.Set<BrandModel>().AnyAsync(m => m.Id == model && m.BrandId == input.BrandId, cancellation))
+            && !await db.Set<BrandModel>().AnyAsync(m => m.Id == model && m.BrandId == input.BrandId, cancellationToken))
         {
             errors.Add(new Error("model_of_other_brand", "This model is not of the chosen brand.", nameof(input.BrandModelId)));
         }
@@ -121,7 +121,7 @@ public sealed class VehicleService(DbContext db, TimeProvider clock)
         async Task CheckTypeAsync<T>(Guid? id, string field)
             where T : VehicleType
         {
-            if (id is not null && !await db.Set<T>().AnyAsync(t => t.Id == id, cancellation))
+            if (id is not null && !await db.Set<T>().AnyAsync(t => t.Id == id, cancellationToken))
             {
                 errors.Add(Error.NotFound("type", field));
             }

@@ -5,24 +5,24 @@ using Microsoft.Extensions.Caching.Memory;
 namespace GarageBuddy.Access;
 
 /// <summary>Stops whoever keeps trying passwords for an account from one place. Its owner can still log in from elsewhere.</summary>
-public sealed class WrongPasswords(IMemoryCache cache, IHttpContextAccessor accessor)
+public sealed class FailedLogins(IMemoryCache cache, IHttpContextAccessor accessor)
 {
-    public bool AreTooMany(string email) => cache.TryGetValue<Counter>(Key(email), out var counter) && counter!.Value >= AccessLimits.TriesFromOnePlace;
+    public bool IsBlocked(string email) => cache.TryGetValue<Counter>(GetCacheKey(email), out var counter) && counter!.Value >= AccessLimits.MaxFailuresPerClient;
 
     public void Add(string email)
     {
-        var counter = cache.GetOrCreate(Key(email), entry =>
+        var counter = cache.GetOrCreate(GetCacheKey(email), entry =>
         {
-            entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(AccessLimits.WaitMinutes);
+            entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(AccessLimits.LockoutMinutes);
             return new Counter();
         });
         Interlocked.Increment(ref counter!.Value);
     }
 
-    public void Forget(string email) => cache.Remove(Key(email));
+    public void Reset(string email) => cache.Remove(GetCacheKey(email));
 
-    private (Type Owner, string Email, string Place) Key(string email) =>
-        (typeof(WrongPasswords), email.Normalize().ToUpperInvariant(), Visitor.PlaceOf(accessor.HttpContext));
+    private (Type Owner, string Email, string Place) GetCacheKey(string email) =>
+        (typeof(FailedLogins), email.Normalize().ToUpperInvariant(), ClientNetwork.GetKey(accessor.HttpContext));
 
     private sealed class Counter
     {
@@ -30,10 +30,10 @@ public sealed class WrongPasswords(IMemoryCache cache, IHttpContextAccessor acce
     }
 }
 
-public static class Visitor
+public static class ClientNetwork
 {
     /// <summary>Where a request comes from. A home has countless IPv6 addresses, so only its network counts.</summary>
-    public static string PlaceOf(HttpContext? context)
+    public static string GetKey(HttpContext? context)
     {
         var address = context?.Connection.RemoteIpAddress ?? IPAddress.None;
         return address.IsIPv4MappedToIPv6 ? address.MapToIPv4().ToString()
