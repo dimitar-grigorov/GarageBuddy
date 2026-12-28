@@ -1,6 +1,7 @@
 using GarageBuddy.Infrastructure.Database;
 using GarageBuddy.Web.Hosting;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 namespace GarageBuddy.Web.Setup;
 
@@ -11,9 +12,9 @@ internal static partial class SetupApp
     {
         var builder = WebDefaults.CreateBuilder(args, setup: true, out _);
         change?.Invoke(builder);
-        builder.Services.Configure<SetupSettings>(builder.Configuration.GetSection(SetupSettings.Section));
         builder.Services.Configure<DatabaseSettings>(builder.Configuration.GetSection(DatabaseSettings.Section));
         builder.Services.AddSingleton<SetupSession>();
+        builder.Services.AddHealthChecks().AddCheck("setup", () => HealthCheckResult.Unhealthy("The garage is not set up yet."));
 
         // The keys live only as long as the setup, on purpose.
         builder.Services.AddDataProtection().UseEphemeralDataProtectionProvider();
@@ -26,8 +27,7 @@ internal static partial class SetupApp
         app.UseRateLimiter();
 
         app.MapStaticAssets();
-        app.MapGet("/health/live", () => "ok");
-        app.MapGet("/health/ready", () => Results.Text("The garage is not set up yet.", statusCode: StatusCodes.Status503ServiceUnavailable));
+        app.MapHealth();
         app.MapControllerRoute("setup", "Setup/{action=Index}", new { controller = "Setup" }).WithStaticAssets();
         app.MapFallback(() => Results.Redirect($"/Setup/{nameof(SetupController.Index)}"));
 

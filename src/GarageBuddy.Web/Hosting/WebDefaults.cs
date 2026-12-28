@@ -1,7 +1,9 @@
+using System.ComponentModel.DataAnnotations;
 using System.Reflection;
 using System.Threading.RateLimiting;
 using GarageBuddy.Web.Setup;
 using Microsoft.AspNetCore.CookiePolicy;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.Extensions.Options;
 
@@ -13,6 +15,9 @@ internal static class WebDefaults
     /// <summary>The limit for pages that check a secret, so that it cannot be guessed by trying.</summary>
     public const string SecretLimit = "secret";
 
+    /// <summary>Null means the current folder, but a service or a scheduled task starts the program from another one.</summary>
+    public static string? ContentRoot => Directory.Exists("wwwroot") ? null : AppContext.BaseDirectory;
+
     /// <param name="args">The command line of the program.</param>
     /// <param name="setup">Only the setup pages, or everything without them.</param>
     /// <param name="data">The folder with the settings, already read.</param>
@@ -22,16 +27,19 @@ internal static class WebDefaults
         {
             Args = args,
             ApplicationName = typeof(WebDefaults).Assembly.GetName().Name,
-
-            // A service or a scheduled task starts the program from another folder.
-            ContentRootPath = Directory.Exists("wwwroot") ? null : AppContext.BaseDirectory,
+            ContentRootPath = ContentRoot,
         });
 
-        data = new DataFolder(builder.Configuration, builder.Environment);
-        builder.Configuration.AddGarageSettings(data, args);
-        builder.Configuration.CheckSettings();
-        builder.Services.AddSingleton(data);
-        builder.Services.Configure<SiteSettings>(builder.Configuration.GetSection(SiteSettings.Section));
+        data = builder.AddGarageSettings(args);
+        builder.Services.AddOptions<SetupSettings>().BindConfiguration(SetupSettings.Section).ValidateOnStart();
+        builder.Services.AddOptions<SiteSettings>()
+            .BindConfiguration(SiteSettings.Section)
+            .Validate(site => new RegularExpressionAttribute(SiteSettings.UrlRule).IsValid(site.PublicUrl.TrimToNull()), $"Site__PublicUrl is not a whole address. {SiteSettings.UrlExample}")
+            .Validate(site => site.TrustedProxies?.All(TrustedProxies.IsValid) != false, "Site__TrustedProxies__0 and the next ones can be addresses such as 172.18.0.2 or networks such as 172.16.0.0/12.")
+
+            // Without a number at the end it would be passed over in silence.
+            .Validate<IConfiguration>((_, configuration) => configuration["Site:TrustedProxies"].TrimToNull() is null, "Write the proxy in Site__TrustedProxies__0, and a second one in Site__TrustedProxies__1.")
+            .ValidateOnStart();
 
         // Nobody needs to know which server answers.
         builder.WebHost.ConfigureKestrel(kestrel => kestrel.AddServerHeader = false);
@@ -70,6 +78,13 @@ internal static class WebDefaults
 
         // Numbers and dates in forms must not depend on the language of the server.
         app.UseRequestLocalization("en-GB");
+    }
+
+    /// <summary>The program answers at "live" as long as it runs, and at "ready" only when it can also do its work.</summary>
+    public static void MapHealth(this WebApplication app)
+    {
+        app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false }).ShortCircuit();
+        app.MapHealthChecks("/health/ready").ShortCircuit();
     }
 
     /// <summary>For an unexpected failure. Not an ordinary page, because that asks the database, which may be what has failed.</summary>

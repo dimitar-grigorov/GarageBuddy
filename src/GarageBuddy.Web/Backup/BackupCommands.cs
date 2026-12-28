@@ -1,4 +1,4 @@
-using System.Runtime.InteropServices;
+using GarageBuddy.Infrastructure;
 using GarageBuddy.Infrastructure.Backup;
 using GarageBuddy.Web.Hosting;
 using Microsoft.Extensions.Options;
@@ -10,9 +10,10 @@ internal static class BackupCommands
 {
     public static Task<int> MakeAsync(string[] args)
     {
-        return RunAsync(args, async (app, folder, cancellationToken) =>
+        return RunAsync(args, async (services, cancellationToken) =>
         {
-            var backup = app.Services.GetRequiredService<GarageBackup>();
+            var backup = services.GetRequiredService<GarageBackup>();
+            var folder = services.GetRequiredService<BackupFolder>();
             var garage = await backup.HasGarageAsync(cancellationToken);
             if (garage is { Succeeded: true, Value: false })
             {
@@ -20,28 +21,27 @@ internal static class BackupCommands
             }
 
             var file = folder.GetManualPath(TimeProvider.System.GetUtcNow());
-            var allowed = garage.Succeeded ? folder.Claim(GetInstallationId(app)) : garage;
+            var allowed = garage.Succeeded ? folder.Claim(services.GetRequiredService<DataFolder>().GarageId) : garage;
             return WriteResult(allowed.Succeeded ? await backup.MakeAsync(file, cancellationToken) : allowed, $"The backup is {file}");
         });
     }
 
-    public static Task<int> EveryDayAsync(string[] args)
+    public static async Task<int> EveryDayAsync(string[] args)
     {
-        return RunAsync(args, async (app, folder, cancellationToken) =>
-        {
-            var status = app.Services.GetRequiredService<DataFolder>().BackupStatus;
-            var backup = app.Services.GetRequiredService<GarageBackup>();
-            await new DailyBackup(backup, folder, GetInstallationId(app), status, TimeProvider.System, app.Logger).RunAsync(cancellationToken);
-            return 0;
-        });
+        var builder = CreateBuilder(args);
+        builder.Services.AddHostedService<DailyBackup>();
+        using var host = builder.Build();
+        await host.CheckSettingsAsync();
+        await host.RunAsync();
+        return 0;
     }
 
     /// <summary>For Docker and other watchers: did the last look end well.</summary>
     public static Task<int> CheckAsync(string[] args)
     {
-        return RunAsync(args, (app, _, _) =>
+        return RunAsync(args, (services, _) =>
         {
-            var status = BackupStatus.Read(app.Services.GetRequiredService<DataFolder>().BackupStatus);
+            var status = BackupStatus.Read(services.GetRequiredService<DataFolder>().BackupStatus);
             return Task.FromResult(status is { Problem: null } ? 0 : 1);
         });
     }
@@ -49,11 +49,14 @@ internal static class BackupCommands
     /// <summary>Without a name it only shows what there is.</summary>
     public static Task<int> RestoreAsync(string[] args, string? name)
     {
-        return RunAsync(args, async (app, folder, cancellationToken) =>
+        return RunAsync(args, async (services, cancellationToken) =>
         {
+            var backup = services.GetRequiredService<GarageBackup>();
+            var data = services.GetRequiredService<DataFolder>();
+            var folder = services.GetRequiredService<BackupFolder>();
+
             // Those before an upgrade are with the data of the site, which made them.
-            var backup = app.Services.GetRequiredService<GarageBackup>();
-            var all = folder.All.Concat(new BackupFolder(app.Services.GetRequiredService<DataFolder>().FullName).All).ToList();
+            var all = folder.All.Concat(new BackupFolder(data.FullName).All).ToList();
             if (all.Find(file => file.Name == name) is { } chosen)
             {
                 var isKept = await KeepAsync(backup, folder, cancellationToken);
@@ -65,7 +68,7 @@ internal static class BackupCommands
 
                 var before = isKept ? string.Empty : $" The one from before the restore is in the database {backup.Aside}.";
                 Console.WriteLine($"The garage is back as it was in {name}.{before} If the site shows its setup, restart it.");
-                return WriteResult(folder.Claim(GetInstallationId(app), takeOver: true));
+                return WriteResult(folder.Claim(data.GarageId, takeOver: true));
             }
 
             if (name is not null)
@@ -96,32 +99,38 @@ internal static class BackupCommands
         return kept.Succeeded;
     }
 
-    private static string GetInstallationId(WebApplication app) => app.Services.GetRequiredService<DataFolder>().GarageId;
-
-    private static async Task<int> RunAsync(string[] args, Func<WebApplication, BackupFolder, CancellationToken, Task<int>> work)
+    private static async Task<int> RunAsync(string[] args, Func<IServiceProvider, CancellationToken, Task<int>> work)
     {
-        // These commands have nothing to do with cookies, and the warnings about their keys would only worry the reader.
-        await using var app = GarageApp.Build(args, builder => builder.Logging.AddFilter("Microsoft.AspNetCore.DataProtection", LogLevel.Error));
-
-        // Docker asks a service to stop with SIGTERM, a person with Ctrl+C. Both leave time to clean up.
-        using var stop = new CancellationTokenSource();
-        void Stop(PosixSignalContext signal)
-        {
-            signal.Cancel = true;
-            stop.Cancel();
-        }
-
-        using var docker = PosixSignalRegistration.Create(PosixSignal.SIGTERM, Stop);
-        using var person = PosixSignalRegistration.Create(PosixSignal.SIGINT, Stop);
+        using var host = CreateBuilder(args).Build();
+        await host.CheckSettingsAsync();
+        await host.StartAsync();
         try
         {
-            var folder = app.Services.GetRequiredService<IOptions<BackupSettings>>().Value.Folder;
-            return await work(app, new BackupFolder(Path.GetFullPath(folder, app.Environment.ContentRootPath)), stop.Token);
+            return await work(host.Services, host.Services.GetRequiredService<IHostApplicationLifetime>().ApplicationStopping);
         }
         catch (OperationCanceledException)
         {
             return 1;
         }
+        finally
+        {
+            await host.StopAsync();
+        }
+    }
+
+    /// <summary>A program without a site. It stops cleanly when Docker or Ctrl+C asks for it.</summary>
+    private static HostApplicationBuilder CreateBuilder(string[] args)
+    {
+        var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { Args = args, ContentRootPath = WebDefaults.ContentRoot });
+        builder.AddGarageSettings(args);
+        builder.Services.AddGarageBackup(builder.Configuration);
+        builder.Services.AddSingleton(provider =>
+            new BackupFolder(Path.GetFullPath(provider.GetRequiredService<IOptions<BackupSettings>>().Value.Folder, builder.Environment.ContentRootPath)));
+        builder.Services.Configure<ConsoleLifetimeOptions>(console => console.SuppressStatusMessages = true);
+
+        // These commands have nothing to do with cookies, and the warnings about their keys would only worry the reader.
+        builder.Logging.AddFilter("Microsoft.AspNetCore.DataProtection", LogLevel.Error);
+        return builder;
     }
 
     private static int WriteResult(Result result, string? success = null)

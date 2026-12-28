@@ -2,10 +2,10 @@ using GarageBuddy.Infrastructure;
 using GarageBuddy.Infrastructure.Database;
 using GarageBuddy.Web.Backup;
 using GarageBuddy.Web.Mail;
-using GarageBuddy.Web.Setup;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Options;
 
 namespace GarageBuddy.Web.Hosting;
 
@@ -18,12 +18,12 @@ internal static class GarageApp
         change?.Invoke(builder);
 
         var services = builder.Services;
-        var site = builder.Configuration.GetSection(SiteSettings.Section).Get<SiteSettings>() ?? new SiteSettings();
-
         services.AddGarageBuddy(builder.Configuration);
-        services.Configure<SetupSettings>(builder.Configuration.GetSection(SetupSettings.Section));
         services.AddSingleton<PasswordResetMail>();
+        services.AddSingleton<PasswordResetSender>();
+        services.AddHostedService(provider => provider.GetRequiredService<PasswordResetSender>());
         services.AddSingleton<BackupMonitor>();
+        services.AddHealthChecks().AddDbContextCheck<GarageDbContext>();
 
         // For a browser two garages on one computer are one site, so each names and signs its cookies differently.
         var name = $"GarageBuddy-{data.GarageId}";
@@ -31,13 +31,13 @@ internal static class GarageApp
 
         // Every page is closed unless it says otherwise.
         services.AddAuthorizationBuilder().SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
-        services.Configure<CookieAuthenticationOptions>(IdentityConstants.ApplicationScheme, options =>
+        services.AddOptions<CookieAuthenticationOptions>(IdentityConstants.ApplicationScheme).Configure<IOptions<SiteSettings>>((options, site) =>
         {
             options.LoginPath = "/Account/Login";
             options.AccessDeniedPath = "/Home/Error/403";
 
             // Browsers tie a cookie with this prefix to the exact address. It works only over https.
-            options.Cookie.Name = site.IsHttps ? $"__Host-{name}" : name;
+            options.Cookie.Name = site.Value.IsHttps ? $"__Host-{name}" : name;
         });
 
         var app = builder.Build();
@@ -63,9 +63,7 @@ internal static class GarageApp
 
         // These do not wait for the login, which reads the database.
         app.MapStaticAssets().ShortCircuit();
-        app.MapGet("/health/live", () => "ok").ShortCircuit();
-        app.MapGet("/health/ready", async (GarageDbContext db, CancellationToken cancellationToken) =>
-            await db.Database.CanConnectAsync(cancellationToken) ? Results.Ok("ok") : Results.Text("The database does not answer.", statusCode: StatusCodes.Status503ServiceUnavailable)).ShortCircuit();
+        app.MapHealth();
         app.MapControllerRoute("area", "{area:exists}/{controller=Vehicle}/{action=Index}/{id?}").WithStaticAssets();
         app.MapControllerRoute("default", "{controller=Home}/{action=Index}/{id?}").WithStaticAssets();
         return app;

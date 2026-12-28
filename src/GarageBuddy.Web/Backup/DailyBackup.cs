@@ -1,10 +1,11 @@
-using Microsoft.Extensions.Logging;
+using GarageBuddy.Infrastructure.Backup;
+using GarageBuddy.Web.Hosting;
 
-namespace GarageBuddy.Infrastructure.Backup;
+namespace GarageBuddy.Web.Backup;
 
 /// <summary>Makes one backup for each day. It has no fixed hour, so a computer that is off at night and a change of the clock do not matter.</summary>
 public sealed partial class DailyBackup(
-    GarageBackup backup, BackupFolder folder, string installation, string statusFile, TimeProvider clock, ILogger logger)
+    GarageBackup backup, BackupFolder folder, DataFolder data, TimeProvider clock, ILogger<DailyBackup> logger) : BackgroundService
 {
     private static readonly TimeSpan BetweenLooks = TimeSpan.FromMinutes(1);
 
@@ -14,7 +15,7 @@ public sealed partial class DailyBackup(
     private TimeSpan _pause;
     private string? _lastMade;
 
-    public async Task RunAsync(CancellationToken cancellationToken)
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         string? before = null;
         while (true)
@@ -23,9 +24,9 @@ public sealed partial class DailyBackup(
             string? problem = null;
             try
             {
-                var result = await MakeTodayAsync(cancellationToken);
+                var result = await MakeTodayAsync(stoppingToken);
                 problem = result.Succeeded ? null : result.Errors[0].Message;
-                BackupStatus.FromFolder(folder, problem, clock.GetUtcNow()).Write(statusFile);
+                BackupStatus.FromFolder(folder, problem, clock.GetUtcNow()).Write(data.BackupStatus);
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
@@ -39,7 +40,7 @@ public sealed partial class DailyBackup(
             }
 
             before = problem;
-            await Task.Delay(_pause, cancellationToken);
+            await Task.Delay(_pause, stoppingToken);
         }
     }
 
@@ -52,7 +53,7 @@ public sealed partial class DailyBackup(
             return garage;
         }
 
-        if (folder.Claim(installation) is { Succeeded: false } taken)
+        if (folder.Claim(data.GarageId) is { Succeeded: false } taken)
         {
             return taken;
         }

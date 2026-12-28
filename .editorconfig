@@ -5,6 +5,7 @@ charset = utf-8
 indent_style = space
 indent_size = 4
 insert_final_newline = true
+end_of_line = lf
 trim_trailing_whitespace = true
 
 [*.{csproj,props,targets,slnx,xml,json,yml,yaml,cshtml,js,css}]

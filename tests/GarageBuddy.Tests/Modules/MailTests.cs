@@ -58,12 +58,11 @@ public sealed class MailTests
         }
     }
 
-    [TestCase("mail.example.com", "garage@example.com", true)]
-    [TestCase("mail.example.com", "", false)]
-    [TestCase("", "garage@example.com", false)]
-    public async Task Mails_are_promised_only_with_a_server_and_a_sender(string host, string from, bool promised)
+    [TestCase("mail.example.com", true)]
+    [TestCase("", false)]
+    public async Task Mails_are_promised_only_with_a_server(string host, bool promised)
     {
-        await using var services = Services(new() { ["Mail:Host"] = host, ["Mail:From"] = from });
+        await using var services = Services(new() { ["Mail:Host"] = host, ["Mail:From"] = "garage@example.com" });
 
         Assert.That(services.GetRequiredService<IMailSender>().IsConfigured, Is.EqualTo(promised));
     }

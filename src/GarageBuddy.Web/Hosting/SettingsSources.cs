@@ -7,12 +7,15 @@ internal static class SettingsSources
     public const string SecretsFolder = "/run/secrets";
 
     /// <summary>ASP.NET Core has read the first and the last two. They are read again here, because the last word wins.</summary>
-    public static void AddGarageSettings(this ConfigurationManager configuration, DataFolder data, string[] args)
+    public static DataFolder AddGarageSettings(this IHostApplicationBuilder builder, string[] args)
     {
-        configuration
+        var data = new DataFolder(builder.Configuration, builder.Environment);
+        builder.Services.AddSingleton(data);
+        builder.Configuration
             .AddJsonFile(data.SettingsFile, optional: true)
             .AddKeyPerFile(SecretsFolder, optional: true)
             .AddEnvironmentVariables()
             .AddCommandLine(args);
+        return data;
     }
 }

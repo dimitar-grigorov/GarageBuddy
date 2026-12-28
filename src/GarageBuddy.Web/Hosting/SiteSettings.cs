@@ -1,5 +1,3 @@
-using System.ComponentModel.DataAnnotations;
-
 namespace GarageBuddy.Web.Hosting;
 
 /// <summary>How the site is reached from outside.</summary>
@@ -20,13 +18,4 @@ public sealed class SiteSettings
     internal bool IsHttps => PublicUrl?.StartsWith("https://", StringComparison.OrdinalIgnoreCase) == true;
 
     internal bool IsLocal => Uri.TryCreate(PublicUrl, UriKind.Absolute, out var address) && address.IsLoopback;
-
-    /// <summary>The form of the setup asks for the same, but this may come from a file or a variable.</summary>
-    internal void Check()
-    {
-        if (PublicUrl.TrimToNull() is { } url && !new RegularExpressionAttribute(UrlRule).IsValid(url))
-        {
-            throw SettingsCheck.Wrong($"{Section}:{nameof(PublicUrl)}", url, UrlExample);
-        }
-    }
 }

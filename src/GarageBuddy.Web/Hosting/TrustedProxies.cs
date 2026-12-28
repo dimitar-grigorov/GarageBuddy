@@ -6,6 +6,8 @@ namespace GarageBuddy.Web.Hosting;
 /// <summary>Behind a reverse proxy, takes the visitor's address and https from its headers, but only from a proxy named in the settings.</summary>
 internal static partial class TrustedProxies
 {
+    public static bool IsValid(string proxy) => IPAddress.TryParse(proxy, out _) || System.Net.IPNetwork.TryParse(proxy, out _);
+
     public static void UseTrustedProxies(this WebApplication app, SiteSettings site)
     {
         if (site.TrustedProxies is { Length: > 0 } proxies)
@@ -32,19 +34,15 @@ internal static partial class TrustedProxies
     private static ForwardedHeadersOptions Read(string[] proxies)
     {
         var options = new ForwardedHeadersOptions { ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto };
-        foreach (var (i, proxy) in proxies.Index())
+        foreach (var proxy in proxies)
         {
             if (IPAddress.TryParse(proxy, out var address))
             {
                 options.KnownProxies.Add(address);
             }
-            else if (System.Net.IPNetwork.TryParse(proxy, out var network))
-            {
-                options.KnownIPNetworks.Add(network);
-            }
             else
             {
-                throw SettingsCheck.Wrong($"Site:TrustedProxies:{i}", proxy, "Write an address such as 172.18.0.2 or a network such as 172.16.0.0/12.");
+                options.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(proxy));
             }
         }
 

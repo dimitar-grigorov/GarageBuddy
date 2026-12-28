@@ -79,7 +79,7 @@ public sealed class AccountController(AccountService accounts) : Controller
     [HttpPost]
     [AllowAnonymous]
     [EnableRateLimiting(WebDefaults.SecretLimit)]
-    public IActionResult ForgotPassword(ForgotPasswordInput input, [FromServices] PasswordResetMail mail)
+    public IActionResult ForgotPassword(ForgotPasswordInput input, [FromServices] PasswordResetMail mail, [FromServices] PasswordResetSender sender)
     {
         if (!mail.IsPossible)
         {
@@ -91,7 +91,7 @@ public sealed class AccountController(AccountService accounts) : Controller
             return View(input);
         }
 
-        _ = mail.SendAsync(input.Email);
+        sender.Enqueue(input.Email);
 
         // The same answer for every address, so that nobody can find out who has an account.
         return View("ResetMailSent");

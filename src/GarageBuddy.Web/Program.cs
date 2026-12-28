@@ -22,6 +22,6 @@ try
 }
 catch (OptionsValidationException mistake)
 {
-    Console.Error.WriteLine(mistake.Message);
+    Console.Error.WriteLine(string.Join(Environment.NewLine, mistake.Failures));
     return 1;
 }

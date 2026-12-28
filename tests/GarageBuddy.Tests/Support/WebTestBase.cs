@@ -88,10 +88,13 @@ public abstract class WebTestBase(DatabaseProvider provider)
         /// <summary>The mail server does not answer.</summary>
         public bool IsBroken { get; set; }
 
+        public int Failures { get; private set; }
+
         public Task SendAsync(MailMessage message, CancellationToken cancellationToken = default)
         {
             if (IsBroken)
             {
+                Failures++;
                 throw new IOException("The mail server does not answer.");
             }
 

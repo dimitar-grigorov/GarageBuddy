@@ -114,6 +114,11 @@ A database that does not answer, belongs to another program or was changed by a 
 
 Only someone who can read the log of the server can go through the setup, because the code is there.
 
+A new setting is a property of a `*Settings` class, and its check is `Validate` in the place that registers the class. Every command looks at all its settings first,
+and a mistake ends the program with one line that names the setting.
+
+`/health/live` answers as long as the program runs, `/health/ready` only when the garage is set up and its database answers.
+
 ## Backup
 
 - One image, three jobs. The services `app`, `backup` and `password` in `compose.yaml` are the same program with different commands, see `Program.cs`.
@@ -121,6 +126,7 @@ Only someone who can read the log of the server can go through the setup, becaus
   in `compose.yaml` and in the `Dockerfile` together.
 - A file gets its name only after it was restored in a second database. `TrialDatabase` does this and also the change of places during a restore.
   Its lock is in PostgreSQL, so a backup and a restore never meet, wherever they were started.
+- `backup every-day` is a small program without a site, and `DailyBackup` is its background service. Work in the background is always a `BackgroundService`, as the mails for a new password are.
 - The site does not see the backups. `DailyBackup` writes in `data/backup-status.json` how it goes, and `BackupMonitor` reads it for the pages.
 - Before an upgrade of the database `StartupPreparation` makes a backup in `data`. Without it nothing is changed. The command `migrate` and the environment `Development` do not ask for one.
 - The cookie keys and `settings.json` are not in a backup: with the keys, whoever finds one could log in as anybody.

@@ -18,11 +18,13 @@ public static class InfrastructureModule
     /// <summary>All modules of the application with their database. A new module is added here.</summary>
     public static IServiceCollection AddGarageBuddy(this IServiceCollection services, IConfiguration configuration)
     {
-        services.Configure<DatabaseSettings>(configuration.GetSection(DatabaseSettings.Section));
-        services.Configure<MailSettings>(configuration.GetSection(MailSettings.Section));
-        services.Configure<BackupSettings>(configuration.GetSection(BackupSettings.Section));
+        services.AddGarageBackup(configuration);
+        services.AddOptions<MailSettings>()
+            .Bind(configuration.GetSection(MailSettings.Section))
+            .Validate(mail => IsPort(mail.Port), "Mail__Port must be a number from 1 to 65535.")
+            .Validate(mail => mail.Host.TrimToNull() is null || mail.From.TrimToNull() is not null, "Mail__From is empty. Write the address from which the mails come, because Mail__Host is filled in.")
+            .ValidateOnStart();
 
-        services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<IMailSender>(provider =>
         {
             var mail = provider.GetRequiredService<IOptions<MailSettings>>().Value;
@@ -32,7 +34,6 @@ public static class InfrastructureModule
         });
         services.AddScoped<AuditInterceptor>();
         services.AddScoped<GarageInstaller>();
-        services.AddSingleton<GarageBackup>();
 
         // The only place that decides which database a request works with.
         services.AddDbContext<GarageDbContext>((provider, options) =>
@@ -49,4 +50,20 @@ public static class InfrastructureModule
         services.AddVehicles();
         return services;
     }
+
+    /// <summary>Only what a backup needs. The backup service has nothing else.</summary>
+    public static IServiceCollection AddGarageBackup(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddOptions<DatabaseSettings>()
+            .Bind(configuration.GetSection(DatabaseSettings.Section))
+            .Validate(database => database.Port is not { } port || IsPort(port), "Database__Port must be a number from 1 to 65535.")
+            .ValidateOnStart();
+        services.AddOptions<BackupSettings>().Bind(configuration.GetSection(BackupSettings.Section)).ValidateOnStart();
+
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddSingleton<GarageBackup>();
+        return services;
+    }
+
+    private static bool IsPort(int number) => number is > 0 and <= 65535;
 }

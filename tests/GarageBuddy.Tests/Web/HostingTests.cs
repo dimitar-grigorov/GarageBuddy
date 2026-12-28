@@ -1,6 +1,7 @@
 using System.Net;
 using GarageBuddy.Infrastructure.Database;
 using GarageBuddy.Tests.Support;
+using GarageBuddy.Web.Hosting;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
@@ -57,13 +58,23 @@ public sealed class HostingTests() : WebTestBase(DatabaseProvider.PostgreSql)
         Assert.That((await TryAsync(proxy, Code)).Status, Is.EqualTo(anotherVisitor));
     }
 
-    [TestCase("--Site:TrustedProxies:0", "my-proxy", "Site__TrustedProxies__0 cannot be \"my-proxy\".")]
-    [TestCase("--Site:PublicUrl", "garage.example.com", "Site__PublicUrl cannot be \"garage.example.com\".")]
-    [TestCase("--Backup:Reminder", "no", "Backup__Reminder cannot be \"no\".")]
-    [TestCase("--Mail:Port", "smtp", "Mail__Port cannot be \"smtp\".")]
-    [TestCase("--Mail:Host", "mail.example.com", "Mail__From cannot be empty.")]
-    public void A_wrong_setting_is_named_on_start_the_way_it_is_written(string setting, string mistake, string message) =>
-        Assert.That(() => BuildSetup(setting, mistake), Throws.TypeOf<OptionsValidationException>().With.Message.StartsWith(message));
+    [TestCase("--Site:TrustedProxies:0", "my-proxy", "Site__TrustedProxies__0")]
+    [TestCase("--Site:TrustedProxies", "172.16.0.0/12", "Site__TrustedProxies__0")]
+    [TestCase("--Site:PublicUrl", "garage.example.com", "Site__PublicUrl")]
+    [TestCase("--Backup:Reminder", "no", "'no' at 'Backup:Reminder'")]
+    [TestCase("--Mail:Port", "smtp", "'smtp' at 'Mail:Port'")]
+    [TestCase("--Mail:Port", "0", "Mail__Port")]
+    [TestCase("--Mail:Host", "mail.example.com", "Mail__From")]
+    public void A_wrong_setting_is_named_on_start(string setting, string mistake, string name)
+    {
+        Assert.That(CheckAsync, Throws.TypeOf<OptionsValidationException>().With.Message.Contains(name));
+
+        async Task CheckAsync()
+        {
+            await using var garage = BuildGarage(setting, mistake);
+            await garage.CheckSettingsAsync();
+        }
+    }
 
     [Test]
     public void One_home_is_one_place()

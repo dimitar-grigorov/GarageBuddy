@@ -12,7 +12,7 @@ internal static class Launcher
     {
         while (true)
         {
-            await using var app = GarageApp.Build(args);
+            await using var app = await BuildAsync(args);
             switch (await StartupPreparation.RunAsync(app.Services, StartupPreparation.DefaultTimeout))
             {
                 case StartState.Ready:
@@ -36,14 +36,14 @@ internal static class Launcher
     /// <summary>Only brings the database up to date. Whoever calls it has a backup of their own.</summary>
     public static async Task<int> MigrateAsync(string[] args)
     {
-        await using var app = GarageApp.Build([.. args, $"--{DatabaseSettings.Section}:{nameof(DatabaseSettings.MigrateOnStart)}=true"]);
+        await using var app = await BuildAsync([.. args, $"--{DatabaseSettings.Section}:{nameof(DatabaseSettings.MigrateOnStart)}=true"]);
         return HasDatabase(app) && await StartupPreparation.RunAsync(app.Services, StartupPreparation.DefaultTimeout, hasOwnBackup: true) != StartState.Failed ? 0 : 1;
     }
 
     /// <summary>Shows the link that a mail would bring, for a garage without a mail server.</summary>
     public static async Task<int> ResetPasswordAsync(string[] args, string email)
     {
-        await using var app = GarageApp.Build(args);
+        await using var app = await BuildAsync(args);
         if (!HasDatabase(app))
         {
             return 1;
@@ -88,6 +88,13 @@ internal static class Launcher
             Without a command the site is opened.
             """);
         return 1;
+    }
+
+    private static async Task<WebApplication> BuildAsync(string[] args)
+    {
+        var app = GarageApp.Build(args);
+        await app.CheckSettingsAsync();
+        return app;
     }
 
     private static bool HasDatabase(WebApplication app)

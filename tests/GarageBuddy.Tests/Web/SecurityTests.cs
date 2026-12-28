@@ -139,18 +139,30 @@ public sealed class SecurityTests() : SiteTestBase(DatabaseProvider.PostgreSql)
     public async Task A_second_mail_waits_five_minutes_unless_the_first_was_not_sent()
     {
         var email = await CreateUserAsync(Roles.Mechanic);
-        var mail = Site.Services.GetRequiredService<PasswordResetMail>();
+        var sender = Site.Services.GetRequiredService<PasswordResetSender>();
 
         Mails.IsBroken = true;
-        await mail.SendAsync(email);
+        sender.Enqueue(email);
+        Assert.That(() => Mails.Failures, Is.EqualTo(1).After(10_000, 50));
         Mails.IsBroken = false;
 
-        // Several times, because only sometimes two requests meet at the wrong moment.
-        for (var round = 1; round <= 20; round++)
+        await AskAsync(email, email.ToUpperInvariant(), email);
+        Assert.That(Mails.To(email), Has.Exactly(1).Items, "more would only fill the box");
+
+        Clock.Move(TimeSpan.FromMinutes(5));
+        await AskAsync(email);
+        Assert.That(Mails.To(email), Has.Exactly(2).Items);
+
+        // They are sent one after another, so when somebody else's has come, these are over too.
+        async Task AskAsync(params string[] emails)
         {
-            await Task.WhenAll(mail.SendAsync(email), mail.SendAsync(email.ToUpperInvariant()), mail.SendAsync(email));
-            Assert.That(Mails.To(email), Has.Exactly(round).Items, "more would only fill the box");
-            Clock.Move(TimeSpan.FromMinutes(5));
+            var last = await CreateUserAsync(Roles.Mechanic);
+            foreach (var next in emails.Append(last))
+            {
+                sender.Enqueue(next);
+            }
+
+            Assert.That(() => Mails.To(last).Count, Is.EqualTo(1).After(10_000, 50));
         }
     }
 
