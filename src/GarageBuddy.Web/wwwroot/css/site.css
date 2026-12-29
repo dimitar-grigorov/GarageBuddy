@@ -1,3 +1,5 @@
+/* ----- Corrections to the Mazer theme ----- */
+
 /* The theme has only the Latin letters of its font. */
 @font-face {
   font-display: swap;
@@ -57,7 +59,6 @@ html[data-bs-theme=dark] {
   color: var(--text-muted) !important;
 }
 
-.brand,
 #sidebar .submenu-item.active > a {
   color: var(--bs-link-color);
 }
@@ -73,11 +74,6 @@ html[data-bs-theme=dark] .dropdown-menu {
 
 html[data-bs-theme=dark] .form-select {
   background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23c2c2d9' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M2 5l6 6 6-6'/%3e%3c/svg%3e");
-}
-
-/* The map stays light, and its links with it. */
-.leaflet-container {
-  --bs-link-color: #0078a8;
 }
 
 /* On a phone the theme makes the menu of the public page light even when the page is dark. */
@@ -129,58 +125,12 @@ html[data-bs-theme=dark] :is(.form-control, .form-select, .form-check-input) {
   visibility: hidden;
 }
 
-.brand {
-  font-size: 1.4rem;
-  font-weight: 800;
-  white-space: nowrap;
-}
-
 .card-header {
   --bs-card-cap-padding-y: 1.5rem;
 }
 
-#sidebar .brand {
-  font-size: 1rem;
-}
-
-/* White, because a drawing in black without a background would not be seen on dark. */
-.thumbnail {
-  background: #fff;
-  max-height: 50px;
-  max-width: 50px;
-}
-
-.map {
-  border: 1px solid var(--bs-border-color);
-  height: 300px;
-  width: 100%;
-  z-index: 0;
-}
-
-.map-large {
-  height: 400px;
-}
-
 #error .img-error {
   max-width: 100%;
-}
-
-.form-dialog {
-  background: none;
-  border: 0;
-  /* Otherwise the browser writes in black in it, on every background. */
-  color: inherit;
-  max-width: 40rem;
-  padding: 0;
-  width: calc(100% - 1rem);
-}
-
-.form-dialog::backdrop {
-  background: rgb(0 0 0 / 50%);
-}
-
-.form-dialog .card {
-  margin: 0;
 }
 
 /* The button at the end of the row stays in sight while the rest moves under it. */
@@ -188,16 +138,6 @@ html .table-responsive .table tr > :last-child {
   background-color: var(--bs-card-bg);
   position: sticky;
   right: 0;
-}
-
-/* A long note must not push the other rows out of sight. The whole text shows under the mouse and in the form. */
-.note {
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  display: -webkit-box;
-  max-width: 25rem;
-  min-width: 10rem;
-  overflow: hidden;
 }
 
 /* In the middle of a wide table the message about an empty list is out of a small screen. */
@@ -242,4 +182,72 @@ html .table-responsive .table tr > :last-child {
   .burger-btn {
     padding: 0.625rem;
   }
+}
+
+/* ----- Our own parts ----- */
+
+.site-logo {
+  color: var(--bs-link-color);
+  font-size: 1.4rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+#sidebar .site-logo {
+  font-size: 1rem;
+}
+
+.theme-toggle {
+  cursor: pointer;
+}
+
+/* White, because a drawing in black without a background would not be seen on dark. */
+.thumbnail {
+  background: #fff;
+  max-height: 50px;
+  max-width: 50px;
+}
+
+/* A long note must not push the other rows out of sight. The whole text shows under the mouse and in the form. */
+.note {
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  display: -webkit-box;
+  max-width: 25rem;
+  min-width: 10rem;
+  overflow: hidden;
+}
+
+.map {
+  border: 1px solid var(--bs-border-color);
+  height: 300px;
+  width: 100%;
+  z-index: 0;
+}
+
+.map-large {
+  height: 400px;
+}
+
+/* The map stays light, and its links with it. */
+.leaflet-container {
+  --bs-link-color: #0078a8;
+}
+
+.form-dialog {
+  background: none;
+  border: 0;
+  /* Otherwise the browser writes in black in it, on every background. */
+  color: inherit;
+  max-width: 40rem;
+  padding: 0;
+  width: calc(100% - 1rem);
+}
+
+.form-dialog::backdrop {
+  background: rgb(0 0 0 / 50%);
+}
+
+.form-dialog .card {
+  margin: 0;
 }

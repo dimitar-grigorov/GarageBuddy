@@ -1,24 +1,65 @@
-using GarageBuddy.Vehicles.Catalogue;
+using GarageBuddy.Application.Vehicles.Models;
+using GarageBuddy.Application.Vehicles.Services;
+using GarageBuddy.Web.Areas.Admin.Controllers.Base;
+using GarageBuddy.Web.Controllers;
 
 namespace GarageBuddy.Web.Areas.Admin.Controllers;
 
-public sealed class BrandController(BrandService brands) : RecordController<BrandInput>("brand")
+public sealed class BrandController(BrandService brands) : AdminControllerBase
 {
     [HttpGet]
     public IActionResult Index() => View();
 
-    /// <summary>One page of the table, in the form that the table in the browser expects.</summary>
+    /// <summary>One page of the table, for tables.js.</summary>
     [HttpGet]
-    public async Task<IActionResult> List(int draw, int skip, int take, string? search, CancellationToken cancellationToken)
+    public async Task<IActionResult> List(int draw, int skip, int take, string? search, CancellationToken cancellationToken) =>
+        TableJson(draw, await brands.ListAsync(new PageRequest(skip, take, search), cancellationToken));
+
+    [HttpGet]
+    public IActionResult Create() => View(new BrandInput());
+
+    [HttpPost]
+    public async Task<IActionResult> Create(BrandInput input, CancellationToken cancellationToken)
     {
-        var page = await brands.ListAsync(new PageRequest(skip, take, search), cancellationToken);
-        return Json(new { draw, recordsTotal = page.Total, recordsFiltered = page.Total, data = page.Items });
+        if (!ModelState.IsValid)
+        {
+            return View(input);
+        }
+
+        var result = await brands.CreateAsync(input, cancellationToken);
+        if (!result.Succeeded)
+        {
+            this.AddErrors(result);
+            return View(input);
+        }
+
+        this.Notify("The brand was created.");
+        return RedirectToAction(nameof(Index));
     }
 
-    protected override Task<BrandInput?> FindAsync(Guid id, CancellationToken cancellationToken) => brands.FindAsync(id, cancellationToken);
+    [HttpGet]
+    public async Task<IActionResult> Edit(Guid id, CancellationToken cancellationToken)
+    {
+        var input = await brands.GetForEditAsync(id, cancellationToken);
+        return input is null ? NotFound() : View(input);
+    }
 
-    protected override Task<Result<Guid>> AddAsync(BrandInput input, CancellationToken cancellationToken) => brands.CreateAsync(input, cancellationToken);
+    [HttpPost]
+    public async Task<IActionResult> Edit(Guid id, BrandInput input, CancellationToken cancellationToken)
+    {
+        if (!ModelState.IsValid)
+        {
+            return View(input);
+        }
 
-    protected override Task<Result> UpdateAsync(Guid id, BrandInput input, CancellationToken cancellationToken) =>
-        brands.UpdateAsync(id, input, cancellationToken);
+        var result = await brands.UpdateAsync(id, input, cancellationToken);
+        if (!result.Succeeded)
+        {
+            this.AddErrors(result);
+            return View(input);
+        }
+
+        this.Notify("The brand was changed.");
+        return RedirectToAction(nameof(Index));
+    }
 }

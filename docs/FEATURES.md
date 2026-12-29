@@ -1,10 +1,10 @@
 # What GarageBuddy can do
 
-Everything here works today. What the server does has a test behind it; the windows over the lists, the map and the themes are checked by hand.
+Everything here works today. The main paths on the server have a test behind them, not everything. The windows over the lists, the map and the themes are checked by hand.
 A new feature adds its line in the same change.
 
 - **Vehicles**
-  - customer, brand, model, registration number, VIN, date of manufacture, fuel, gearbox, drive, engine capacity and power, notes
+  - customer, brand, model, registration number, VIN, date of manufacture, fuel, gearbox, drivetrain, engine capacity and power, notes
   - only the customer and the brand are required, the rest can come later
   - choosing a brand offers only its models
 - **Customers**
@@ -12,11 +12,11 @@ A new feature adds its line in the same change.
   - an account for the customer, if wanted; it sees nothing of the pages of the garage
 - **Catalogue**
   - 129 brands with 4166 models, ready to load during the setup; the list is American, so some European brands have to be added
-  - brands, models, fuel, gearbox and drive types can be added and changed
+  - brands, models, fuel, gearbox and drivetrain types can be added and changed
   - a model that is in use cannot move to another brand
 - **The garage**
-  - name, address, phone, e-mail, working hours, description, picture from a link
   - a public page with its name, address, phone, working hours and place, chosen on a map
+  - e-mail, description and picture from a link, which are kept but shown nowhere else
 - **Every list and record**
   - searching without regard for capital letters, and pages; most lists can be sorted
   - small forms open in a window over the list, and the list stays where it was
@@ -29,12 +29,11 @@ A new feature adds its line in the same change.
   - the last administrator cannot be removed by mistake
 - **Login and passwords**
   - a forgotten password with a link by mail, or with a command on the server when there is no mail
-  - changing the own password, which closes the other devices
-  - easy passwords are refused, and wrong ones are stopped after five tries from one place
+  - changing your own password, which closes the other devices
+  - easy passwords are refused; one place has ten tries a minute, and fifty wrong ones lock the account for ten minutes
 - **Mail**
   - through any mail server: your own or a service such as SendGrid, Brevo or Gmail
-  - only over an encrypted connection
-  - without a server: to a test mail box or to files in a folder
+  - only over an encrypted connection, unless a setting allows another one
 - **Installation**
   - one command with Docker, for ordinary and ARM processors, or as a program on Windows and Linux
   - PostgreSQL or SQL Server

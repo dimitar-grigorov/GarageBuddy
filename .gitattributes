@@ -1,7 +1,7 @@
 # The same line endings everywhere. With those of Windows the scripts would not run in Docker.
 * text=auto eol=lf
 
-# GitHub folds these in a change and does not count them as our code.
+# GitHub leaves all of these out of the languages of the project, and folds the generated ones in a change.
 **/Migrations/*.cs linguist-generated
 src/GarageBuddy.Web/wwwroot/lib/** linguist-vendored
 src/GarageBuddy.Web/wwwroot/themes/** linguist-vendored

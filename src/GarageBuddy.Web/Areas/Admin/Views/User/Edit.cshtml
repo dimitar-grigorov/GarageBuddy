@@ -1,0 +1,12 @@
+@model UserInput
+@{
+  Layout = "_FormLayout";
+  ViewData["Title"] = "Edit user";
+}
+<input type="hidden" asp-for="Version" />
+@Html.EditorFor(m => m.Email, "TextBox")
+@Html.EditorFor(m => m.Password, "TextBox", new { autocomplete = "new-password" })
+<div class="col-md-8 offset-md-4"><p class="text-muted">Leave the password empty to keep the current one. With a new one the user has to log in again everywhere.</p></div>
+<partial name="_Roles" />
+@Html.EditorFor(m => m.IsDeactivated, "CheckBox")
+<div class="col-12"><p class="text-muted">Nobody can log in with a deactivated account. Where it is open now, it closes with the next click.</p></div>

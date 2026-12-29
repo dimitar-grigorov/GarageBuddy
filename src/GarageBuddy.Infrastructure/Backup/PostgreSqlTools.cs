@@ -60,12 +60,12 @@ internal static class PostgreSqlTools
         using var process = Process.Start(start)!;
         try
         {
-            // To the end before waiting: a tool stops when nobody takes what it writes.
-            var said = await process.StandardError.ReadToEndAsync(cancellationToken);
+            // Read before waiting for the end, because a tool stops when nobody takes what it writes.
+            var errorOutput = await process.StandardError.ReadToEndAsync(cancellationToken);
             await process.WaitForExitAsync(cancellationToken);
 
             // Only the exit code tells how it ended. Warnings come the same way as errors.
-            return process.ExitCode == 0 ? Result.Success : new Error("backup_tool", Summarize(said));
+            return process.ExitCode == 0 ? Result.Success : new Error("backup_tool", Summarize(errorOutput));
         }
         finally
         {
@@ -78,11 +78,17 @@ internal static class PostgreSqlTools
         }
     }
 
-    // The first two lines say what and why. After them comes the whole command that has failed. What the server says begins with ERROR.
-    private static string Summarize(string said)
+    private static string Summarize(string errorOutput)
     {
-        return said.Contains("No space left on device", StringComparison.Ordinal)
-            ? said.Contains("ERROR:", StringComparison.Ordinal) ? "The disk of the database is full." : "The disk with the backups is full."
-            : string.Join(' ', said.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Take(2));
+        if (errorOutput.Contains("No space left on device", StringComparison.Ordinal))
+        {
+            // "ERROR:" stands before what the server says. Without it the tool speaks about its own file.
+            var isFromServer = errorOutput.Contains("ERROR:", StringComparison.Ordinal);
+            return isFromServer ? "The disk of the database is full." : "The disk with the backups is full.";
+        }
+
+        // The first two lines say what and why. After them comes the whole command that has failed.
+        var lines = errorOutput.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        return string.Join(' ', lines.Take(2));
     }
 }

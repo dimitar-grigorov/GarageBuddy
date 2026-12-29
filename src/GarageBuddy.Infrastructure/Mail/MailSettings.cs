@@ -1,14 +1,15 @@
-using MimeKit;
+using System.ComponentModel.DataAnnotations;
 
 namespace GarageBuddy.Infrastructure.Mail;
 
-/// <summary>The mail server. Examples for the popular ones are in docs/INSTALLATION.md.</summary>
+/// <summary>The mail server. Examples for the popular ones are in docs/CONFIGURATION.md.</summary>
 public sealed class MailSettings
 {
-    public const string Section = "Mail";
+    public const string SectionName = "Mail";
 
     public string? Host { get; set; }
 
+    [Range(1, 65535, ErrorMessage = "Mail__Port must be a number from 1 to 65535.")]
     public int Port { get; set; } = 587;
 
     public string? User { get; set; }
@@ -21,17 +22,4 @@ public sealed class MailSettings
 
     /// <summary>Only for a mail server on the same machine, because anyone on the way can read such mails.</summary>
     public bool AllowUnencrypted { get; set; }
-
-    /// <summary>For trying the program without a mail server: the mails are written here as files. A server above wins.</summary>
-    public string? Folder { get; set; }
-
-    internal MimeMessage Compose(MailMessage message, string from)
-    {
-        var mail = new MimeMessage();
-        mail.From.Add(new MailboxAddress(FromName, from));
-        mail.To.Add(MailboxAddress.Parse(message.To));
-        mail.Subject = message.Subject;
-        mail.Body = new BodyBuilder { HtmlBody = message.Html }.ToMessageBody();
-        return mail;
-    }
 }

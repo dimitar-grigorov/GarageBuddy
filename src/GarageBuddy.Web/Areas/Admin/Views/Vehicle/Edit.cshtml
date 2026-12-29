@@ -1,0 +1,11 @@
+@model VehicleInput
+@{
+  Layout = "_FormLayout";
+  ViewData["Title"] = "Edit vehicle";
+}
+<input type="hidden" asp-for="Version" />
+<partial name="_Fields" />
+@Html.EditorFor(m => m.IsDeactivated, "CheckBox")
+@section Scripts {
+  <script src="~/js/vehicleForm.js" data-models="@Url.Action("Models")"></script>
+}

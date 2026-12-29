@@ -1,0 +1,5 @@
+@* Hidden, because site.js shows it in the corner for a moment. *@
+@if (TempData[ControllerExtensions.SuccessKey] is string message)
+{
+  <div id="notification" data-text="@message" hidden></div>
+}

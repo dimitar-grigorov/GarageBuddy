@@ -1,7 +1,7 @@
 @* Only when there are no fresh backups, and only for those who can do something about it. *@
 @inject BackupMonitor Backups
 @inject IAuthorizationService Authorization
-@if (Backups.Warning is { } status && (await Authorization.AuthorizeAsync(User, Policies.ManageGarage)).Succeeded)
+@if (Backups.GetWarning() is { } status && (await Authorization.AuthorizeAsync(User, Policies.ManageGarage)).Succeeded)
 {
   <div class="alert alert-warning" role="alert">
     @if (status.Last is null)
@@ -11,7 +11,7 @@
     }
     else
     {
-      <strong>There is no new backup since <partial name="_Time" model="status.Last" /></strong>
+      <strong>There is no new backup since <partial name="_LocalTime" model="status.Last" /></strong>
       <div>If this computer breaks, everything written since then is lost.</div>
     }
     <div>Show this to the person who looks after the program.</div>

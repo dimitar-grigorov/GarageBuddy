@@ -29,12 +29,13 @@ function serverTable(selector, columns) {
   });
 }
 
+// How a value looks in its cell. For a time this is formatTime from site.js.
 const text = $.fn.dataTable.render.text();
 const active = value => `<span class="badge ${value ? 'bg-success' : 'bg-danger'}">${value ? 'Active' : 'Deactivated'}</span>`;
 
 serverTable('#brandTable', links => [
   { data: 'name', render: text },
-  { data: 'createdAt', render: time },
+  { data: 'createdAt', render: formatTime },
   { data: 'isActive', render: active },
   {
     data: 'id',
@@ -47,7 +48,7 @@ serverTable('#brandTable', links => [
 serverTable('#brandModelTable', links => [
   { data: 'brandName', render: text },
   { data: 'name', render: text },
-  { data: 'createdAt', render: time },
+  { data: 'createdAt', render: formatTime },
   { data: 'isActive', render: active },
   { data: 'id', render: id => `<a class="btn btn-primary" href="${links.edit}/${id}" data-dialog="true">Edit</a>` },
 ]);

@@ -1,0 +1,37 @@
+@{
+  Layout = "_AdminLayout";
+}
+<section>
+  <div class="row">
+    <div class="col-lg-8 col-12 mx-auto">
+      <div class="card">
+        <div class="card-header"><h1 class="card-title h4 mb-0">@ViewData["Title"]</h1></div>
+        <div class="card-body">
+          <form method="post" data-entity>
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <div class="row">
+              @RenderBody()
+            </div>
+            <div class="d-flex">
+              @if (ViewData["HideBack"] is not true)
+              {
+                <a class="btn btn-secondary" asp-action="Index" data-back>Back</a>
+              }
+              <button type="submit" class="btn btn-primary ms-auto">Save</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+    @if (IsSectionDefined("Aside"))
+    {
+      <div class="col-lg-4 col-12">
+        @await RenderSectionAsync("Aside")
+      </div>
+    }
+  </div>
+</section>
+@section Scripts {
+  <partial name="_ValidationScripts" />
+  @await RenderSectionAsync("Scripts", required: false)
+}

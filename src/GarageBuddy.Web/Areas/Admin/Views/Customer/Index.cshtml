@@ -1,6 +1,6 @@
 @model IReadOnlyList<CustomerListItem>
 @{
-  Layout = "_List";
+  Layout = "_ListLayout";
   ViewData["Title"] = "Customers";
   ViewData["New"] = "New customer";
 }
@@ -16,10 +16,10 @@
         <td class="text-nowrap">@customer.Phone</td>
         <td>@customer.Address</td>
         <td>@customer.CompanyName</td>
-        <td><partial name="_Active" model="@customer.IsActive" /></td>
+        <td><partial name="_StatusBadge" model="@customer.IsActive" /></td>
         <td><div class="note" title="@customer.Description">@customer.Description</div></td>
         <td>@customer.Email</td>
-        <td>@customer.UserName</td>
+        <td>@customer.AccountEmail</td>
         <td>
           @if (customer.ImageUrl is not null)
           {

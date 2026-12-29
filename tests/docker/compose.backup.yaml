@@ -1,0 +1,36 @@
+# For test-backup.sh: a garage that is ready after the start, with a disk for the backups that is easy to fill.
+services:
+  app:
+    env_file: !reset []
+    ports: !override
+      - 127.0.0.1:18082:8080
+    environment:
+      Setup__AdminEmail: admin@example.com
+      Setup__AdminPassword: lipa kamion reka 7
+      Setup__GarageName: Backup
+    # This disk is in memory and is emptied when nobody holds it, so all three services do.
+    volumes:
+      - backups:/backups:ro
+
+  backup:
+    env_file: !reset []
+    volumes: !override
+      - data:/data
+      - secrets:/run/secrets:ro
+      - backups:/backups
+
+  password:
+    env_file: !reset []
+
+  # Only here there is a shell, so the script looks at the files from here.
+  database:
+    volumes:
+      - data:/data
+      - backups:/backups
+
+volumes:
+  backups:
+    driver_opts:
+      type: tmpfs
+      device: tmpfs
+      o: size=3m

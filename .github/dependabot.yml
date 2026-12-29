@@ -28,6 +28,7 @@ updates:
     directories:
       - "/"
       - "/tests"
+      - "/tests/docker"
     schedule:
       interval: "monthly"
     ignore:

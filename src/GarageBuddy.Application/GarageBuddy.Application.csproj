@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <!-- The services use Entity Framework directly, but never know which database is behind it. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../GarageBuddy.Domain/GarageBuddy.Domain.csproj" />
+  </ItemGroup>
+
+</Project>

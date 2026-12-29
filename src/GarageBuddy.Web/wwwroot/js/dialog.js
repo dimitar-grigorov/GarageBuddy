@@ -8,7 +8,7 @@ let clicks = 0;
 
 // Shows the form of a page. False when there is none, for example because the login has expired.
 function show(html, address) {
-  const form = new DOMParser().parseFromString(html, 'text/html').querySelector('form[data-record]');
+  const form = new DOMParser().parseFromString(html, 'text/html').querySelector('form[data-entity]');
   const card = form?.closest('.card');
   if (!card) {
     return false;

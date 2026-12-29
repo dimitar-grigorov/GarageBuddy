@@ -42,7 +42,7 @@ document.querySelectorAll('.map').forEach(element => {
     });
   }
 
-  document.getElementById('whereAmI')?.addEventListener('click', () => {
+  document.getElementById('useMyLocation')?.addEventListener('click', () => {
     if (!navigator.geolocation) {
       explain();
       return;

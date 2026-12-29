@@ -14,22 +14,15 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="../GarageBuddy.Application/GarageBuddy.Application.csproj" />
     <ProjectReference Include="../GarageBuddy.Infrastructure/GarageBuddy.Infrastructure.csproj" />
     <ProjectReference Include="../GarageBuddy.Migrations.PostgreSql/GarageBuddy.Migrations.PostgreSql.csproj" />
     <ProjectReference Include="../GarageBuddy.Migrations.SqlServer/GarageBuddy.Migrations.SqlServer.csproj" />
   </ItemGroup>
 
   <ItemGroup>
-    <Using Include="GarageBuddy.Access" />
-    <Using Include="GarageBuddy.Kernel" />
-    <Using Include="GarageBuddy.Settings" />
-    <Using Include="GarageBuddy.Vehicles" />
-    <Using Include="Microsoft.AspNetCore.Authorization" />
-    <Using Include="Microsoft.AspNetCore.Mvc" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <InternalsVisibleTo Include="GarageBuddy.Tests" />
+    <InternalsVisibleTo Include="GarageBuddy.IntegrationTests" />
+    <InternalsVisibleTo Include="GarageBuddy.UnitTests" />
   </ItemGroup>
 
 </Project>

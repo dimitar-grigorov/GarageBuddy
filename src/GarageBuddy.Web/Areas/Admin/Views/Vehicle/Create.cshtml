@@ -1,0 +1,9 @@
+@model VehicleInput
+@{
+  Layout = "_FormLayout";
+  ViewData["Title"] = "New vehicle";
+}
+<partial name="_Fields" />
+@section Scripts {
+  <script src="~/js/vehicleForm.js" data-models="@Url.Action("Models")"></script>
+}

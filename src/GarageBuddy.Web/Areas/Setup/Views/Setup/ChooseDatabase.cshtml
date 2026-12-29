@@ -1,0 +1,29 @@
+@model SetupDatabaseInput
+@{
+  ViewData["Title"] = "Database";
+}
+<p>Where the garage keeps its data. A database that does not exist yet will be created.</p>
+<form asp-action="ChooseDatabase" method="post">
+  <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+  <div class="row">
+    <div class="col-md-4"><div class="form-group"><label asp-for="Provider"></label></div></div>
+    <div class="col-md-8">
+      <div class="form-group">
+        <select asp-for="Provider" class="form-select">
+          <option value="@DatabaseProvider.PostgreSql">PostgreSQL 18 or newer</option>
+          <option value="@DatabaseProvider.SqlServer">Microsoft SQL Server</option>
+        </select>
+      </div>
+    </div>
+    @Html.EditorFor(m => m.Host, "TextBox")
+    @Html.EditorFor(m => m.Port, "TextBox")
+    @Html.EditorFor(m => m.Name, "TextBox")
+    @Html.EditorFor(m => m.User, "TextBox")
+    @Html.EditorFor(m => m.Password, "TextBox", new { autocomplete = "new-password" })
+    @Html.EditorFor(m => m.TrustServerCertificate, "CheckBox")
+  </div>
+  <div class="d-flex justify-content-end"><button type="submit" class="btn btn-primary">Connect and continue</button></div>
+</form>
+@section Scripts {
+  <partial name="_ValidationScripts" />
+}

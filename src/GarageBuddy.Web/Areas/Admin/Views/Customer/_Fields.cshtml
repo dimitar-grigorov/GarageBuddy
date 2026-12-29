@@ -1,0 +1,9 @@
+@model CustomerInput
+@Html.EditorFor(m => m.Name, "TextBox")
+@Html.EditorFor(m => m.Address, "TextBox")
+@Html.EditorFor(m => m.Email, "TextBox")
+@Html.EditorFor(m => m.Phone, "TextBox")
+@Html.EditorFor(m => m.CompanyName, "TextBox")
+@Html.EditorFor(m => m.ImageUrl, "TextBox")
+@Html.EditorFor(m => m.Description, "TextArea")
+@Html.EditorFor(m => m.UserId, "DropDownList", new { options = ViewData["Users"] })

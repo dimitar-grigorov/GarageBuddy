@@ -1,6 +1,6 @@
 @model IReadOnlyList<VehicleListItem>
 @{
-  Layout = "_List";
+  Layout = "_ListLayout";
   ViewData["Title"] = "Vehicles";
   ViewData["New"] = "New vehicle";
 }
@@ -17,7 +17,7 @@
         <td>@vehicle.ModelName</td>
         <td>@vehicle.CustomerName</td>
         <td class="text-nowrap">@vehicle.DateOfManufacture?.ToString("yyyy-MM-dd")</td>
-        <td><partial name="_Active" model="@vehicle.IsActive" /></td>
+        <td><partial name="_StatusBadge" model="@vehicle.IsActive" /></td>
         <td><div class="note" title="@vehicle.Description">@vehicle.Description</div></td>
         <td>@vehicle.VehicleIdentificationNumber</td>
         <td><a class="btn btn-primary" asp-action="Edit" asp-route-id="@vehicle.Id">Edit</a></td>

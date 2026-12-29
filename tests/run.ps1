@@ -4,11 +4,11 @@ Runs the tests on a computer without Docker. The servers they need are started o
 .PARAMETER Server
 A machine with Docker, the way ssh knows it.
 .PARAMETER Filter
-Only the tests with this in their name, for example MailTests.
+Only the tests with this in their name, for example LoginTests.
 .EXAMPLE
 tests/run.ps1 me@192.168.1.10
 .EXAMPLE
-tests/run.ps1 me@192.168.1.10 -Filter MailTests
+tests/run.ps1 me@192.168.1.10 -Filter LoginTests
 #>
 param(
     [Parameter(Mandatory)] [string] $Server,

@@ -3,6 +3,7 @@ using MailKit.Net.Smtp;
 using MailKit.Security;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using MimeKit;
 
 namespace GarageBuddy.Infrastructure.Mail;
 
@@ -20,7 +21,12 @@ internal sealed partial class SmtpMailSender(IOptions<MailSettings> options, ILo
             throw new InvalidOperationException("No mail server is set up.");
         }
 
-        using var mail = _settings.Compose(message, from);
+        using var mail = new MimeMessage();
+        mail.From.Add(new MailboxAddress(_settings.FromName, from));
+        mail.To.Add(MailboxAddress.Parse(message.To));
+        mail.Subject = message.Subject;
+        mail.Body = new BodyBuilder { HtmlBody = message.Html }.ToMessageBody();
+
         using var client = new SmtpClient();
         var security = _settings.AllowUnencrypted ? SecureSocketOptions.Auto
             : _settings.Port == 465 ? SecureSocketOptions.SslOnConnect
@@ -35,9 +41,9 @@ internal sealed partial class SmtpMailSender(IOptions<MailSettings> options, ILo
         await client.DisconnectAsync(quit: true, cancellationToken);
 
         // Never the text: a mail may carry a link that opens an account.
-        LogSent(logger, message.Subject);
+        LogSent(message.Subject);
     }
 
     [LoggerMessage(LogLevel.Information, "A mail was sent: {Subject}")]
-    private static partial void LogSent(ILogger logger, string subject);
+    private partial void LogSent(string subject);
 }

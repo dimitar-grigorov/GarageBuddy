@@ -1,6 +1,6 @@
 // Times in the time zone of the browser. The Swedish format is year-month-day.
-const time = value => new Date(value).toLocaleString('sv-SE', { dateStyle: 'short', timeStyle: 'short' });
-document.querySelectorAll('time').forEach(element => { element.textContent = time(element.dateTime); });
+const formatTime = value => new Date(value).toLocaleString('sv-SE', { dateStyle: 'short', timeStyle: 'short' });
+document.querySelectorAll('time').forEach(element => { element.textContent = formatTime(element.dateTime); });
 
 // The short message after a saved form.
 const notification = document.getElementById('notification');

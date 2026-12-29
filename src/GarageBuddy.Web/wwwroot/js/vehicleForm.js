@@ -1,5 +1,5 @@
 // Another brand means another list of models.
-const modelsUrl = document.getElementById('vehicleForm').dataset.models;
+const modelsUrl = document.currentScript.dataset.models;
 const brand = document.getElementById('BrandId');
 const model = document.getElementById('BrandModelId');
 

@@ -1,6 +1,7 @@
-using GarageBuddy.Web.Hosting;
-using GarageBuddy.Web.Mail;
+using GarageBuddy.Web.Areas.Admin.Controllers;
+using GarageBuddy.Web.Infrastructure;
 using GarageBuddy.Web.Models;
+using GarageBuddy.Web.Services;
 using Microsoft.AspNetCore.RateLimiting;
 
 namespace GarageBuddy.Web.Controllers;
@@ -8,19 +9,20 @@ namespace GarageBuddy.Web.Controllers;
 /// <summary>Logging in and out, a forgotten password and changing your own.</summary>
 public sealed class AccountController(AccountService accounts) : Controller
 {
+    /// <summary>The page "My account". The password is all there is on it so far.</summary>
     [HttpGet]
-    public IActionResult Index() => View(new ChangePasswordInput());
+    public IActionResult ChangePassword() => View(new ChangePasswordInput());
 
     [HttpPost]
-    [EnableRateLimiting(WebDefaults.SecretLimit)]
-    public async Task<IActionResult> Index(ChangePasswordInput input, [FromServices] ICurrentUser user)
+    [EnableRateLimiting(RateLimitPolicies.Credentials)]
+    public async Task<IActionResult> ChangePassword(ChangePasswordInput input, [FromServices] ICurrentUser user)
     {
-        if (!ModelState.IsValid || user.Id is not { } id)
+        if (!ModelState.IsValid || user.Id is null)
         {
             return View(input);
         }
 
-        var result = await accounts.ChangePasswordAsync(id, input.CurrentPassword, input.Password);
+        var result = await accounts.ChangePasswordAsync(user.Id.Value, input);
         if (!result.Succeeded)
         {
             this.AddErrors(result);
@@ -28,17 +30,17 @@ public sealed class AccountController(AccountService accounts) : Controller
         }
 
         this.Notify("The password was changed. Other devices have to log in again.");
-        return RedirectToAction(nameof(Index));
+        return RedirectToAction(nameof(ChangePassword));
     }
 
     [HttpGet]
     [AllowAnonymous]
     public IActionResult Login(string? returnUrl) =>
-        User.Identity?.IsAuthenticated == true ? Leave(returnUrl) : View(new LoginInput());
+        User.Identity?.IsAuthenticated == true ? RedirectToLocal(returnUrl) : View(new LoginInput());
 
     [HttpPost]
     [AllowAnonymous]
-    [EnableRateLimiting(WebDefaults.SecretLimit)]
+    [EnableRateLimiting(RateLimitPolicies.Credentials)]
     public async Task<IActionResult> Login(LoginInput input, string? returnUrl)
     {
         if (!ModelState.IsValid)
@@ -48,20 +50,21 @@ public sealed class AccountController(AccountService accounts) : Controller
 
         if (await accounts.SignInAsync(input.Email, input.Password, input.RememberMe))
         {
-            return Leave(returnUrl);
+            return RedirectToLocal(returnUrl);
         }
 
         ModelState.AddModelError(
-            string.Empty, $"The e-mail or the password is wrong. After {AccessLimits.MaxFailuresPerClient} wrong tries, wait {AccessLimits.LockoutMinutes} minutes.");
+            string.Empty, $"The e-mail or the password is wrong. After {AccountLimits.MaxFailedLogins} wrong tries the account is locked for {AccountLimits.LockoutMinutes} minutes.");
         return View(input);
     }
 
-    /// <summary>Where a person goes after logging in: to work or, a customer, to the public page.</summary>
+    /// <summary>Leads whoever works here to the vehicles, and a customer to the public page.</summary>
     [HttpGet]
-    public async Task<IActionResult> Start([FromServices] IAuthorizationService rights)
+    public async Task<IActionResult> AfterLogin([FromServices] IAuthorizationService authorization)
     {
-        return (await rights.AuthorizeAsync(User, Policies.Work)).Succeeded
-            ? RedirectToAction("Index", "Vehicle", new { area = "Admin" })
+        var worksHere = await authorization.AuthorizeAsync(User, Policies.WorkInGarage);
+        return worksHere.Succeeded
+            ? RedirectToAction(nameof(VehicleController.Index), "Vehicle", new { area = "Admin" })
             : RedirectToAction(nameof(HomeController.Index), "Home");
     }
 
@@ -74,16 +77,16 @@ public sealed class AccountController(AccountService accounts) : Controller
 
     [HttpGet]
     [AllowAnonymous]
-    public IActionResult ForgotPassword([FromServices] PasswordResetMail mail) => View(mail.IsPossible ? nameof(ForgotPassword) : "NoMail");
+    public IActionResult ForgotPassword([FromServices] PasswordResetMailer mailer) => View(mailer.CanSend ? nameof(ForgotPassword) : "ForgotPasswordUnavailable");
 
     [HttpPost]
     [AllowAnonymous]
-    [EnableRateLimiting(WebDefaults.SecretLimit)]
-    public IActionResult ForgotPassword(ForgotPasswordInput input, [FromServices] PasswordResetMail mail, [FromServices] PasswordResetSender sender)
+    [EnableRateLimiting(RateLimitPolicies.Credentials)]
+    public IActionResult ForgotPassword(ForgotPasswordInput input, [FromServices] PasswordResetMailer mailer, [FromServices] PasswordResetWorker worker)
     {
-        if (!mail.IsPossible)
+        if (!mailer.CanSend)
         {
-            return View("NoMail");
+            return View("ForgotPasswordUnavailable");
         }
 
         if (!ModelState.IsValid)
@@ -91,10 +94,10 @@ public sealed class AccountController(AccountService accounts) : Controller
             return View(input);
         }
 
-        sender.Enqueue(input.Email);
+        worker.Enqueue(input.Email);
 
         // The same answer for every address, so that nobody can find out who has an account.
-        return View("ResetMailSent");
+        return View("ForgotPasswordConfirmation");
     }
 
     [HttpGet]
@@ -108,7 +111,7 @@ public sealed class AccountController(AccountService accounts) : Controller
 
     [HttpPost]
     [AllowAnonymous]
-    [EnableRateLimiting(WebDefaults.SecretLimit)]
+    [EnableRateLimiting(RateLimitPolicies.Credentials)]
     public async Task<IActionResult> ResetPassword(ResetPasswordInput input)
     {
         if (!ModelState.IsValid)
@@ -127,8 +130,14 @@ public sealed class AccountController(AccountService accounts) : Controller
         return RedirectToAction(nameof(Login));
     }
 
-    // Only addresses of this site, otherwise a link could lead a person from our login page to a false one.
-    // Not a page of the setup either: refreshed at its very end, it asks for a login and is already gone.
-    private RedirectResult Leave(string? returnUrl) =>
-        Redirect(Url.IsLocalUrl(returnUrl) && !returnUrl!.StartsWith("/Setup", StringComparison.OrdinalIgnoreCase) ? returnUrl : Url.Action(nameof(Start))!);
+    // Never to another site. Also not to the setup: when its last page is refreshed, it asks for a login and is already gone.
+    private IActionResult RedirectToLocal(string? returnUrl)
+    {
+        if (Url.IsLocalUrl(returnUrl) && !returnUrl.StartsWith("/Setup", StringComparison.OrdinalIgnoreCase))
+        {
+            return Redirect(returnUrl);
+        }
+
+        return RedirectToAction(nameof(AfterLogin));
+    }
 }

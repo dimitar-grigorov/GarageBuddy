@@ -1,4 +1,5 @@
-using GarageBuddy.Vehicles.Catalogue;
+using GarageBuddy.Application.Garages.Services;
+using GarageBuddy.Application.Vehicles.Services;
 using GarageBuddy.Web.Models;
 using Microsoft.AspNetCore.WebUtilities;
 
@@ -13,7 +14,7 @@ public sealed class HomeController : Controller
     [HttpGet]
     public async Task<IActionResult> Index(
         [FromServices] BrandService brands, [FromServices] GarageService garages, CancellationToken cancellationToken) =>
-        View(new HomeViewModel(await brands.GetLargestAsync(BrandsInChart, cancellationToken), await garages.FindAsync(cancellationToken) ?? new GarageInput()));
+        View(new HomeViewModel(await brands.GetTopByModelCountAsync(BrandsInChart, cancellationToken), await garages.GetDetailsAsync(cancellationToken)));
 
     [HttpGet]
     public IActionResult Privacy() => View();
@@ -29,7 +30,7 @@ public sealed class HomeController : Controller
             StatusCodes.Status403Forbidden => "Your account is not allowed to open this page.",
             StatusCodes.Status404NotFound => "There is no such page or record.",
             StatusCodes.Status429TooManyRequests => "Too many tries. Wait a minute and try again.",
-            _ => "Something went wrong. It is written in the log of the program.",
+            _ => "Something went wrong. The details are in the program's log.",
         };
 
         var title = ReasonPhrases.GetReasonPhrase(id);

@@ -57,14 +57,19 @@ dotnet_naming_rule.static_readonly_fields.symbols = static_readonly_fields
 dotnet_naming_rule.static_readonly_fields.style = pascal_case
 dotnet_naming_rule.static_readonly_fields.severity = warning
 
-# Shorter, but not always clearer, so these only advise.
+# [] for a new collection is shorter, but with arguments, as [with(...)], not always clearer, so this only advises.
 dotnet_diagnostic.IDE0028.severity = suggestion
-dotnet_diagnostic.IDE0032.severity = suggestion
-dotnet_diagnostic.IDE0046.severity = suggestion
 
-# Names that clash only with Visual Basic, and factory methods on generic types. Off in dotnet/runtime too.
+# "condition ? a : b" in place of an "if" that returns early reads worse when the condition or the values are long.
+dotnet_diagnostic.IDE0046.severity = silent
+
+# Names that clash only with Visual Basic. Off in dotnet/runtime too.
 dotnet_diagnostic.CA1716.severity = none
-dotnet_diagnostic.CA1000.severity = none
+
+# Tests are named Method_Scenario_ExpectedBehavior, and a list that is expected stands where it is compared.
+[tests/**.cs]
+dotnet_diagnostic.CA1707.severity = none
+dotnet_diagnostic.CA1861.severity = none
 
 # Migrations are generated.
 [**/Migrations/**.cs]

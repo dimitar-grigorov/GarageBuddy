@@ -1,4 +1,5 @@
 using System.Text.Json;
+using GarageBuddy.Infrastructure.Files;
 
 namespace GarageBuddy.Infrastructure.Backup;
 
@@ -9,12 +10,11 @@ public sealed record BackupStatus(DateTimeOffset? Last, DateTimeOffset? Oldest, 
 
     public static BackupStatus FromFolder(BackupFolder folder, string? problem, DateTimeOffset now)
     {
-        // A file from the future was made while the clock was wrong and says nothing about today.
-        var times = folder.Times.Where(time => time <= now.AddHours(1)).OrderDescending().ToList();
+        var times = folder.GetCreationTimes().OrderDescending().ToList();
         return times.Count == 0 ? new(null, null, 0, problem, now) : new(times[0], times[^1], times.Count, problem, now);
     }
 
-    /// <summary>It looks at the last good backup and not at a message, so it is right also when the service is dead.</summary>
+    /// <summary>By the last good backup and not by the problem, so it is right also when the service is dead.</summary>
     public bool IsLate(DateTimeOffset now) => Last is null || now - Last > MaxAge;
 
     /// <summary>Null when the service has never written anything.</summary>
@@ -30,16 +30,6 @@ public sealed record BackupStatus(DateTimeOffset? Last, DateTimeOffset? Oldest, 
         }
     }
 
-    public void Write(string file)
-    {
-        // The folder belongs to the site and the service may write everywhere, so it must not follow a link that was left there.
-        var temporary = file + ".new";
-        File.Delete(temporary);
-        using (var writer = new StreamWriter(temporary, new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.Write }))
-        {
-            writer.Write(JsonSerializer.Serialize(this));
-        }
-
-        File.Move(temporary, file, overwrite: true);
-    }
+    /// <summary>The folder belongs to the site and the service may write everywhere, so no link in it may be followed.</summary>
+    public void Write(string file) => SafeFile.Write(file, JsonSerializer.Serialize(this));
 }

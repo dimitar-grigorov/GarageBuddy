@@ -1,6 +1,6 @@
 @model IReadOnlyList<UserListItem>
 @{
-  Layout = "_List";
+  Layout = "_ListLayout";
   ViewData["Title"] = "Users";
   ViewData["New"] = "New user";
 }
@@ -14,7 +14,7 @@
       <tr>
         <td>@user.Email</td>
         <td>@string.Join(", ", user.Roles)</td>
-        <td><partial name="_Active" model="@user.IsActive" /></td>
+        <td><partial name="_StatusBadge" model="@user.IsActive" /></td>
         <td><a class="btn btn-primary" asp-action="Edit" asp-route-id="@user.Id">Edit</a></td>
       </tr>
     }

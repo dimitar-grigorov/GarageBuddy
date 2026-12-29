@@ -1,28 +1,84 @@
-using GarageBuddy.Vehicles.Catalogue;
+using GarageBuddy.Application.Vehicles.Models;
+using GarageBuddy.Application.Vehicles.Services;
+using GarageBuddy.Web.Areas.Admin.Controllers.Base;
+using GarageBuddy.Web.Controllers;
 
 namespace GarageBuddy.Web.Areas.Admin.Controllers;
 
-public sealed class BrandModelController(BrandModelService models, BrandService brands) : RecordController<BrandModelInput>("model")
+public sealed class BrandModelController(BrandModelService models, BrandService brands) : AdminControllerBase
 {
     [HttpGet]
     public IActionResult Index(Guid? brandId) => View(brandId);
 
-    /// <summary>One page of the table, in the form that the table in the browser expects.</summary>
+    /// <summary>One page of the table, for tables.js.</summary>
     [HttpGet]
-    public async Task<IActionResult> List(int draw, int skip, int take, string? search, Guid? brandId, CancellationToken cancellationToken)
+    public async Task<IActionResult> List(int draw, int skip, int take, string? search, Guid? brandId, CancellationToken cancellationToken) =>
+        TableJson(draw, await models.ListAsync(new PageRequest(skip, take, search), brandId, cancellationToken));
+
+    [HttpGet]
+    public async Task<IActionResult> Create(CancellationToken cancellationToken)
     {
-        var page = await models.ListAsync(new PageRequest(skip, take, search), brandId, cancellationToken);
-        return Json(new { draw, recordsTotal = page.Total, recordsFiltered = page.Total, data = page.Items });
+        var input = new BrandModelInput();
+        await LoadOptionsAsync(input, cancellationToken);
+        return View(input);
     }
 
-    protected override Task<BrandModelInput?> FindAsync(Guid id, CancellationToken cancellationToken) => models.FindAsync(id, cancellationToken);
+    [HttpPost]
+    public async Task<IActionResult> Create(BrandModelInput input, CancellationToken cancellationToken)
+    {
+        if (!ModelState.IsValid)
+        {
+            await LoadOptionsAsync(input, cancellationToken);
+            return View(input);
+        }
 
-    protected override Task<Result<Guid>> AddAsync(BrandModelInput input, CancellationToken cancellationToken) =>
-        models.CreateAsync(input, cancellationToken);
+        var result = await models.CreateAsync(input, cancellationToken);
+        if (!result.Succeeded)
+        {
+            this.AddErrors(result);
+            await LoadOptionsAsync(input, cancellationToken);
+            return View(input);
+        }
 
-    protected override Task<Result> UpdateAsync(Guid id, BrandModelInput input, CancellationToken cancellationToken) =>
-        models.UpdateAsync(id, input, cancellationToken);
+        this.Notify("The model was created.");
+        return RedirectToAction(nameof(Index));
+    }
 
-    protected override async Task FillListsAsync(BrandModelInput input, CancellationToken cancellationToken) =>
-        ViewBag.Brands = await brands.GetOptionsAsync(input.BrandId, cancellationToken);
+    [HttpGet]
+    public async Task<IActionResult> Edit(Guid id, CancellationToken cancellationToken)
+    {
+        var input = await models.GetForEditAsync(id, cancellationToken);
+        if (input is null)
+        {
+            return NotFound();
+        }
+
+        await LoadOptionsAsync(input, cancellationToken);
+        return View(input);
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Edit(Guid id, BrandModelInput input, CancellationToken cancellationToken)
+    {
+        if (!ModelState.IsValid)
+        {
+            await LoadOptionsAsync(input, cancellationToken);
+            return View(input);
+        }
+
+        var result = await models.UpdateAsync(id, input, cancellationToken);
+        if (!result.Succeeded)
+        {
+            this.AddErrors(result);
+            await LoadOptionsAsync(input, cancellationToken);
+            return View(input);
+        }
+
+        this.Notify("The model was changed.");
+        return RedirectToAction(nameof(Index));
+    }
+
+    /// <summary>What the drop-down lists of the form offer.</summary>
+    private async Task LoadOptionsAsync(BrandModelInput input, CancellationToken cancellationToken) =>
+        ViewData["Brands"] = await brands.GetOptionsAsync(input.BrandId, cancellationToken);
 }

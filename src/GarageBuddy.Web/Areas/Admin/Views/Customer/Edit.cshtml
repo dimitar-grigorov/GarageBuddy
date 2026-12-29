@@ -1,0 +1,8 @@
+@model CustomerInput
+@{
+  Layout = "_FormLayout";
+  ViewData["Title"] = "Edit customer";
+}
+<input type="hidden" asp-for="Version" />
+<partial name="_Fields" />
+@Html.EditorFor(m => m.IsDeactivated, "CheckBox")

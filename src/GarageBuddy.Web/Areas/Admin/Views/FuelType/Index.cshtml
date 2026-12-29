@@ -1,0 +1,8 @@
+@model IReadOnlyList<NamedEntityListItem>
+@{
+  Layout = "_ListLayout";
+  ViewData["Title"] = "Fuel types";
+  ViewData["New"] = "New fuel type";
+  ViewData["Dialog"] = true;
+}
+<partial name="_NamedEntityTable" />

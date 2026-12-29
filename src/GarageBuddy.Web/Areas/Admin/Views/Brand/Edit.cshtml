@@ -1,0 +1,8 @@
+@model BrandInput
+@{
+  Layout = "_FormLayout";
+  ViewData["Title"] = "Edit brand";
+}
+<input type="hidden" asp-for="Version" />
+@Html.EditorFor(m => m.Name, "TextBox")
+@Html.EditorFor(m => m.IsDeactivated, "CheckBox")

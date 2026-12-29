@@ -1,9 +1,9 @@
 namespace GarageBuddy.Infrastructure.Backup;
 
-/// <summary>Where the backups are, and whether somebody has to be told when there are none.</summary>
+/// <summary>Where the backups are, and whether the pages warn when there are none.</summary>
 public sealed class BackupSettings
 {
-    public const string Section = "Backup";
+    public const string SectionName = "Backup";
 
     public string Folder { get; set; } = "backups";
 

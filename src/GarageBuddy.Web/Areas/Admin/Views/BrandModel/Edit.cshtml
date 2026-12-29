@@ -1,0 +1,9 @@
+@model BrandModelInput
+@{
+  Layout = "_FormLayout";
+  ViewData["Title"] = "Edit model";
+}
+<input type="hidden" asp-for="Version" />
+@Html.EditorFor(m => m.BrandId, "DropDownList", new { options = ViewData["Brands"] })
+@Html.EditorFor(m => m.Name, "TextBox")
+@Html.EditorFor(m => m.IsDeactivated, "CheckBox")

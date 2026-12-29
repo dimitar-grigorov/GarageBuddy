@@ -7,7 +7,7 @@ public sealed class LoginInput
     [Required]
     [EmailAddress]
     [Display(Name = "E-mail")]
-    public string Email { get; set; } = string.Empty;
+    public string Email { get; set => field = value?.Trim() ?? string.Empty; } = string.Empty;
 
     [Required]
     [DataType(DataType.Password)]

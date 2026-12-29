@@ -1,5 +1,6 @@
-using GarageBuddy.Vehicles.Catalogue;
+using GarageBuddy.Application.Garages.Models;
+using GarageBuddy.Application.Vehicles.Models;
 
 namespace GarageBuddy.Web.Models;
 
-public sealed record HomeViewModel(IReadOnlyList<BrandModelCount> Brands, GarageInput Garage);
+public sealed record HomeViewModel(IReadOnlyList<BrandWithModelCount> Brands, GarageDetails? Garage);

@@ -1,14 +1,20 @@
+using GarageBuddy.Application.Garages.Models;
+using GarageBuddy.Application.Garages.Services;
+using GarageBuddy.Web.Areas.Admin.Controllers.Base;
 using GarageBuddy.Web.Controllers;
 
 namespace GarageBuddy.Web.Areas.Admin.Controllers;
 
 /// <summary>The details of the garage, on one page.</summary>
 [Authorize(Policies.ManageGarage)]
-public sealed class GarageController(GarageService garages) : AdminController
+public sealed class GarageController(GarageService garages) : AdminControllerBase
 {
     [HttpGet]
-    public async Task<IActionResult> Index(CancellationToken cancellationToken) =>
-        await garages.FindAsync(cancellationToken) is { } garage ? View(garage) : NotFound();
+    public async Task<IActionResult> Index(CancellationToken cancellationToken)
+    {
+        var garage = await garages.GetForEditAsync(cancellationToken);
+        return garage is null ? NotFound() : View(garage);
+    }
 
     [HttpPost]
     public async Task<IActionResult> Index(GarageInput input, CancellationToken cancellationToken)

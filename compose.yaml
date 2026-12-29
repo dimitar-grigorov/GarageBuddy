@@ -9,7 +9,7 @@ x-program: &program
     context: .
     dockerfile: src/GarageBuddy.Web/Dockerfile
   restart: unless-stopped
-  # Your own settings, see docs/INSTALLATION.md.
+  # Your own settings, see docs/CONFIGURATION.md.
   env_file:
     - path: .env
       required: false
@@ -41,7 +41,7 @@ services:
       - data:/data
       - secrets:/run/secrets:ro
 
-  # Once a day, also when the computer was off at night. How to restore is in docs/INSTALLATION.md.
+  # Once a day, also when the computer was off at night. How to restore is in docs/BACKUP.md.
   backup:
     <<: *program
     command: ["backup", "every-day"]

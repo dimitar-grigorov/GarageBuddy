@@ -1,0 +1,8 @@
+@model IReadOnlyList<NamedEntityListItem>
+@{
+  Layout = "_ListLayout";
+  ViewData["Title"] = "Drivetrain types";
+  ViewData["New"] = "New drivetrain type";
+  ViewData["Dialog"] = true;
+}
+<partial name="_NamedEntityTable" />

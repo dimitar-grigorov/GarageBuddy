@@ -3,9 +3,17 @@
 There are two ways: with Docker, where one command starts everything, or as a program next to your own database server.
 In both cases the rest is asked in the browser.
 
+- [With Docker](#with-docker)
+- [Without Docker](#without-docker)
+- [On the internet](#on-the-internet)
+- [A new version](#a-new-version)
+- [When something does not work](#when-something-does-not-work)
+
+All settings are in [Configuration](CONFIGURATION.md). How the data is kept safe and brought back is in [Backup](BACKUP.md).
+
 ## With Docker
 
-You need [Docker](https://www.docker.com/get-started) 25 or newer with Compose 2.24 or newer.
+You need [Docker](https://www.docker.com/get-started) 25 or newer with Compose 2.24 or newer, and [git](https://git-scm.com/downloads).
 
 ```bash
 git clone https://github.com/dimitar-grigorov/GarageBuddy
@@ -14,32 +22,53 @@ docker compose up -d --build --wait
 docker compose logs app
 ```
 
-The last command shows the **setup code**. Open <http://localhost:8080>, enter the code, then the name of the garage and
-your own e-mail and password. That is all: the database is created by itself and nobody has to invent a password for it.
+The first start takes a few minutes, because it builds the program. The last command shows the **setup code**. Open <http://localhost:8080>, enter the code,
+then the name of the garage and your own e-mail and password. That is all: the database is created by itself and nobody has to invent a password for it.
 
-- From another computer or a phone write the address of this one, such as `http://192.168.1.20:8080`.
-- Without `--build` Docker takes the published program, which may be of another version than this folder.
+From another computer or a phone write the address of this one, such as `http://192.168.1.20:8080`.
 
-To use another port, write `GARAGEBUDDY_PORT=80` in a file `.env` next to `compose.yaml`. The settings below go to the same file, one on a line.
-Put a value with `$` in it in single quotes. After a change run `docker compose up -d --wait`. It ends with an error when the site cannot start
-with the new settings, and `docker compose logs app` says why.
+To use another port, write `GARAGEBUDDY_PORT=80` in a file `.env` next to `compose.yaml` and run `docker compose up -d --wait`.
+The [other settings](CONFIGURATION.md) go to the same file.
 
-A second garage on the same computer needs a folder of its own with everything from the repository, and in the `.env` there another name and another port:
+### From a release, without git
+
+**There is no release yet.** Until the first one, use the way above.
+
+A release needs one file and builds nothing. Make a folder, download
+[compose.yaml](https://github.com/dimitar-grigorov/GarageBuddy/releases/latest/download/compose.yaml) into it, and run there:
+
+```bash
+docker compose up -d --wait
+docker compose logs app
+```
+
+The rest is the same as above. Where this guide says `git` or `docker compose build`, it also says what to do with a release.
+
+### A second garage on the same computer
+
+Make a new folder for it in the same way as for the first one: `git clone https://github.com/dimitar-grigorov/GarageBuddy second`, or a new download of `compose.yaml`.
+Do not copy the first folder: the `backups` in it belong to the first garage, and the second one refuses to write there.
+
+In the new folder write another name and another port in the file `.env`, before the first start:
 
 ```
 COMPOSE_PROJECT_NAME=second
 GARAGEBUDDY_PORT=8081
 ```
 
-Write them before the first start. Without the name the second folder takes over the first garage.
+Without the name the second folder takes over the first garage.
 
 ## Without Docker
 
-You need the [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0) to build it, the ASP.NET Core 11 runtime to run it,
+This way is for trying the program. For a real garage use [Docker](#with-docker), which keeps the program running and makes the backups by itself.
+
+You need the [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0) to build the program, the ASP.NET Core 11 runtime from the same page to run it,
 and one of these database servers:
 
 - PostgreSQL 18 or newer, recommended;
 - SQL Server 2022 or newer, the free Express edition is enough.
+
+In the folder with the source code:
 
 ```bash
 dotnet publish src/GarageBuddy.Web -c Release -o publish
@@ -50,71 +79,21 @@ dotnet GarageBuddy.Web.dll --urls http://localhost:8080
 The setup code is in the window of the program. The setup asks for the address of the database server, a user and a password.
 If the database does not exist, it is created, provided that the user is allowed to do so.
 
-The settings and the keys that sign the login cookies go to the folder `data`, and the backups to `backups`. Keep both when you install a new version.
-The password of the database is inside, so on Windows only the account that started the program first, the system and the administrators can open it.
+This address opens only on the same computer. For the local network write `--urls "http://*:8080"`.
+The program stops with its window. To keep it running, and `backup every-day` [beside it](BACKUP.md#without-docker), is left to systemd on Linux
+or to the Task Scheduler on Windows.
+
+The program makes two folders beside itself. In `data` are the settings and the keys that sign the login cookies, in `backups` the backups. Keep both when you install a new version.
+The password of the database is in `data`, so on Windows only the account that started the program first, the system and the administrators can open it.
 If another account starts it later, give that account rights on `data`.
 
 A PostgreSQL server on another machine should be used only over an encrypted and verified connection. The setup in the browser does not ask for that,
-so give it a whole connection string with `SSL Mode=VerifyFull` in the setting `Database__ConnectionString`.
-
-## Settings
-
-Everything can also be given from outside: as an environment variable (`Site__PublicUrl`), which with Docker means a line in `.env`,
-as a file in `/run/secrets` with the same name, or in `data/settings.json`. The environment wins over the files.
-
-| Setting | Meaning |
-| --- | --- |
-| `Database__Provider` | `PostgreSql` or `SqlServer` |
-| `Database__Host`, `Database__Port`, `Database__Name`, `Database__User`, `Database__Password` | Where the database is. With Docker see [below](#another-database-server-with-docker) |
-| `Database__TrustServerCertificate` | `true` accepts a self-signed certificate of SQL Server. Only for a server of your own |
-| `Database__ConnectionString` | A whole connection string instead of the separate fields |
-| `Database__MigrateOnStart` | `false` if you want to update the database yourself, see below |
-| `Site__PublicUrl` | The address people type, with `http://` or `https://` in front. Links in mails are made from it |
-| `Site__TrustedProxies__0` | The address or the network of a reverse proxy in front of the program. For a second one `Site__TrustedProxies__1` |
-| `Mail__Host`, `Mail__Port`, `Mail__User`, `Mail__Password`, `Mail__From`, `Mail__FromName` | Mail server for the link after a forgotten password. The connection has to be encrypted, with a certificate that can be checked |
-| `Mail__Folder` | Instead of a mail server: every mail is written in this folder as a file |
-| `DataFolder` | Another place for the folder `data`. Only as an environment variable or on the command line |
-| `Backup__Reminder` | `false` if you make backups in another way. Otherwise the pages warn when there are none |
-| `Backup__Folder` | Where the backups are without Docker, otherwise the folder `backups` beside the program. With Docker it is `GARAGEBUDDY_BACKUPS`, see below |
-| `Setup__Code` | A setup code of your own instead of a random one, at least 12 letters and digits |
-| `Setup__AdminEmail`, `Setup__AdminPassword`, `Setup__GarageName` | Setup without a browser: the garage is ready after the first start |
-| `Setup__LoadCatalogue`, `Setup__LoadDemoCustomers` | For such a setup: `false` leaves out the list of brands and models, `true` adds a few made-up customers |
-
-### Another database server with Docker
-
-`compose.yaml` says where the database is and wins over `.env`, so `Database__Host` there does nothing. For a PostgreSQL server of your own write the whole
-connection in `.env`, in one line. The server has to be of version 18, like the tools for the backups in the image:
-
-```
-Database__ConnectionString=Host=db.example.com;Database=garagebuddy;Username=garagebuddy;Password=its-password;SSL Mode=VerifyFull
-```
-
-The daily backups go on if this user may create databases. The database from `compose.yaml` stays beside it, empty.
-
-### Mail
-
-Any mail server works, also one of a service. With the usual port 587 only these differ:
-
-| | `Mail__Host` | `Mail__User` | `Mail__Password` |
-| --- | --- | --- | --- |
-| SendGrid | `smtp.sendgrid.net` | the word `apikey` | an API key |
-| Brevo | `smtp-relay.brevo.com` | the login from its page for SMTP | an SMTP key |
-| Gmail | `smtp.gmail.com` | your address | an app password, not the usual one |
-
-`Mail__From` has to be an address that the service allows you to send from. Microsoft 365 no longer accepts a password by default.
-
-To see the mails before you have a mail server, start the program with a mail box that takes every mail and delivers none:
-
-```bash
-docker compose -f compose.yaml -f tests/compose.testmail.yaml up -d
-```
-
-The mails are on <http://localhost:8025>, only on this machine. The way back is `docker compose up -d --remove-orphans`.
-Without Docker set `Mail__Folder` to a folder: every mail is written there as a file that any mail program opens.
+so give a whole connection string with `SSL Mode=VerifyFull` in the setting [`Database__ConnectionString`](CONFIGURATION.md#all-settings).
 
 ## On the internet
 
-Put a reverse proxy with https in front of the program. [Caddy](https://caddyserver.com) needs only this and gets a certificate by itself:
+Put a reverse proxy with https in front of the program: a server that takes the visitors and passes them on.
+[Caddy](https://caddyserver.com) needs only this and gets a certificate by itself:
 
 ```
 garage.example.com {
@@ -145,11 +124,15 @@ docker compose build --pull
 docker compose up -d --wait
 ```
 
+With a release download the new `compose.yaml` over the old one and run `docker compose pull` instead of the first three lines. Your settings are in `.env`, so nothing is lost.
+Without Docker stop the program, run `git pull` and publish it again in the same folder: `data` and `backups` stay there.
+
 The database is updated on start. Before that the program makes a backup of it. If the backup fails, nothing is changed and `docker compose logs app` says why.
 The images of the old version stay on the disk without a name. `docker image prune` removes them.
 
-To go back, for example after an upgrade that has failed, put the previous version in place and restore the backup from before the upgrade.
-Instead of `v0.1.0` write the version that you had:
+### Going back
+
+After an upgrade that has failed, put the previous version in place and restore the backup from before the upgrade. Instead of `v0.1.0` write the version that you had:
 
 ```bash
 docker compose stop app
@@ -160,87 +143,25 @@ docker compose run --rm backup restore before-upgrade-20261227182029_Deactivated
 docker compose up -d --wait
 ```
 
+With a release write `GARAGEBUDDY_VERSION=0.1.0` in `.env`, without the "v", instead of the lines with `git` and `build`.
+Until the first release `git reflog` shows what you had: take the first word of the line below the last `pull`. Before the next upgrade run `git checkout main`.
+
 The first `restore` only shows the backups. Take the one from the day of the upgrade whose name begins with `before-upgrade`. If there are several from that day,
 take the oldest: the others were made when a part of the upgrade was already done. Without the restore the old program refuses the database, because a newer one has changed it.
 
-If you prefer to update the database yourself, set `Database__MigrateOnStart` to `false` and run `docker compose run --rm app migrate`,
+### Updating the database yourself
+
+Set `Database__MigrateOnStart` to `false`. When a new version needs changes in the database, the program stops and says so. Then run `docker compose run --rm app migrate`,
 or `dotnet GarageBuddy.Web.dll migrate` without Docker. This command makes no backup, so have one of your own.
-
-## Backup and restore
-
-With Docker a backup of the database is made every day in the folder `backups` next to `compose.yaml`. A computer that is off at night makes it when it starts.
-Each one is tried out at once by restoring it in a second database, which is then removed. The last thirty days are kept, and the first day of each month for a year.
-
-One more by hand is made with this command. The program never removes it, and neither those that it makes before a restore or before an upgrade:
-
-```bash
-docker compose run --rm backup backup
-```
-
-- **Another disk.** Copies on the same disk are lost together with it. Write `GARAGEBUDDY_BACKUPS=/mnt/nas/garage` in `.env`, with a folder on another disk or in the network.
-  Each garage needs a folder of its own. Everything about your customers is inside, so never use a public place.
-  A network disk has to be connected before Docker starts. Otherwise the backups go to the local disk and all looks well.
-  The page "Garage" shows how many there are and from when: suddenly only a few means that this has happened.
-- **When it fails.** The page "Garage" says what is wrong at once, and after two days without a good backup every page tells those who manage the garage.
-  `docker compose ps` shows `backup` as unhealthy, but it looks only every five minutes. `docker compose logs backup` says why.
-- **What is not inside.** The file `.env` and the keys for the login cookies. Keep a copy of `.env` in a safe place. Without the keys people only log in again.
-- **Copying the files on Linux.** Only `root` can read them. With `sudo chown $USER backups && chmod 700 backups` the next ones can be read by you too.
-
-### Restore
-
-The first command shows the backups, the second brings the garage back:
-
-```bash
-docker compose run --rm backup restore
-docker compose run --rm backup restore garage-2026-12-27.dump
-```
-
-The site may go on working, but what is written in it during the restore is lost. The backup is first restored in a second database and takes the place of the real one only when it is ready, so a damaged file changes nothing.
-Before every restore the garage as it is at that moment is kept in one more backup by hand, and the command says its name. To go back to the state before the restore,
-restore that one. This works also after several restores in a row, because each has its own.
-
-If it cannot be kept in a file, for example because the disk is full, the command says why and leaves it in the database `garagebuddy_before_restore`.
-The program never removes this database, and while it is there, does not make another such restore. To bring that garage back:
-
-```bash
-docker compose stop app backup
-docker compose exec database psql -U postgres -c "ALTER DATABASE garagebuddy RENAME TO garagebuddy_wrong"
-docker compose exec database psql -U postgres -c "ALTER DATABASE garagebuddy_before_restore RENAME TO garagebuddy"
-docker compose up -d --wait
-```
-
-When nobody needs it, `docker compose exec database dropdb -U postgres garagebuddy_before_restore` removes it.
-
-### Moving to another machine
-
-First run `docker compose down` on the old machine, so that two garages do not go on side by side.
-Copy the whole folder, with `.env` and `backups`. On Linux do it with `sudo cp -a`, for example to a USB disk, and on the new machine with `sudo cp -a` again:
-the backups belong to `root`, and an ordinary copy leaves them out. Then restore first and start afterwards:
-
-```bash
-docker compose build
-docker compose run --rm backup restore garage-2026-12-27.dump
-docker compose up -d --wait
-```
-
-If the garage was started before the restore, it shows the setup. `docker compose restart app` after the restore ends that.
-The address of the site is not in the backup. If the garage sends mails, write it in `.env` as `Site__PublicUrl`.
-
-### Without Docker
-
-With PostgreSQL the same commands exist: `dotnet GarageBuddy.Web.dll backup`, `restore` and `backup every-day`, which has to run all the time next to the site.
-They need `pg_dump` and `pg_restore` of the same version as the server in the `PATH`, and a database user who may create databases.
-
-With SQL Server use the tools of the server and set `Backup__Reminder` to `false`. When a new version has to change the database, it stops and says so.
-Make a backup and run the command `migrate`.
 
 ## When something does not work
 
 - **The site asks for a setup code again.** The program does not see your database or your folder `data`. Nothing is lost, check the settings.
-- **The program stops right after the start.** The last line of the log says why. When the database does not answer, it waits a minute and stops,
+- **The program stops right after the start.** The last line of the log says why. When the database does not answer or refuses the password, it waits a minute and stops,
   and never opens the setup.
 - **"The connection details cannot be read."** In a connection string a password with `;` in it has to be in quotes.
 - **The mail for a new password does not come.** The reason is in the log: `docker compose logs app`.
 - **Nobody remembers the password of the administrator and there is no mail server.** Run
   `docker compose exec app dotnet GarageBuddy.Web.dll reset-password you@example.com`. It prints a link that works for two hours.
-- **The right password is refused.** After five wrong ones the account cannot be opened from the same place for ten minutes. From another network it can.
+- **The right password is refused.** After fifty wrong ones the account is locked for ten minutes. A link for a new password opens it at once.
+- **Something is wrong with the backups.** See [Backup](BACKUP.md#when-it-fails).

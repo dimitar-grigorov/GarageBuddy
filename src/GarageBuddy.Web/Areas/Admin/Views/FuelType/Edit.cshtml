@@ -1,0 +1,8 @@
+@model NamedEntityInput
+@{
+  Layout = "_FormLayout";
+  ViewData["Title"] = "Edit fuel type";
+}
+<input type="hidden" asp-for="Version" />
+@Html.EditorFor(m => m.Name, "TextBox")
+@Html.EditorFor(m => m.IsDeactivated, "CheckBox")

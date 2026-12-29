@@ -1,0 +1,8 @@
+@model UserInput
+@{
+  Layout = "_FormLayout";
+  ViewData["Title"] = "New user";
+}
+@Html.EditorFor(m => m.Email, "TextBox")
+@Html.EditorFor(m => m.Password, "TextBox", new { autocomplete = "new-password" })
+<partial name="_Roles" />

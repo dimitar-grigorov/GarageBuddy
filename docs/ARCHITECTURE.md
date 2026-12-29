@@ -1,135 +1,205 @@
 # How GarageBuddy is built
 
-One program, one database, one garage. The code is divided by what the garage does, not by technical layers: to change something
-about vehicles you open `GarageBuddy.Vehicles` and find there the tables, the rules and the queries for vehicles.
+One program, one database, one garage. GarageBuddy is an ASP.NET Core MVC application: the server makes finished pages (HTML) and the browser shows them.
+There is no API yet. When a mobile application needs one, it is a few more controllers over the same services.
+
+This document says how the program is divided and why. How to build, test and release it is in [Contributing](../.github/CONTRIBUTING.md).
 
 ## Projects
 
-An arrow means "knows about". It never points the other way.
+The code is divided into layers. An arrow means "knows about", and the compiler refuses the opposite direction.
 
 ```mermaid
-flowchart BT
-    Kernel
-    Access --> Kernel
-    Settings --> Kernel
-    Vehicles --> Access
-    Infrastructure --> Access & Settings & Vehicles
-    PostgreSql[Migrations.PostgreSql] --> Infrastructure
-    SqlServer[Migrations.SqlServer] --> Infrastructure
-    Web --> PostgreSql & SqlServer
+flowchart TD
+    Web --> PostgreSql[Migrations.PostgreSql] & SqlServer[Migrations.SqlServer]
+    Web --> Infrastructure & Application
+    PostgreSql --> Infrastructure
+    SqlServer --> Infrastructure
+    Infrastructure --> Application
+    Application --> Domain
 ```
 
-| Project | Type | What is in it |
-| --- | --- | --- |
-| `Kernel` | class library | The few things everybody needs: the base of a record, `Result`, a page of a list, sending mail, who the current user is |
-| `Access` | class library | Users, roles, login, passwords. The only module that works with ASP.NET Core Identity |
-| `Settings` | class library | The garage itself |
-| `Vehicles` | class library | Customers, vehicles, brands, models |
-| `Infrastructure` | class library | The database context, the rules for all tables, sending mail, the first installation, the backups |
-| `Migrations.*` | class library | The history of the database, separately for each kind of server |
-| `Web` | ASP.NET Core MVC application | Pages, the setup, the start of the program |
-| `GarageBuddy.Tests` | NUnit test project | The tests of everything above |
+| Project | What it is for |
+| --- | --- |
+| `GarageBuddy.Domain` | What is stored. Here are the entities, such as `Vehicle`: classes that have a table in the database. No library is used |
+| `GarageBuddy.Application` | What can be done with it: the services with the rules, and the shapes of data that go in and out of them |
+| `GarageBuddy.Infrastructure` | The outside world: the database, accounts, mail, files, backups and the setup of a new garage |
+| `GarageBuddy.Migrations.PostgreSql`, `GarageBuddy.Migrations.SqlServer` | The steps that create and change the tables, for each kind of server |
+| `GarageBuddy.Web` | The pages, the commands and the start of the program |
 
-Only `Web` can be started, all the rest becomes `.dll` files next to it. It answers with finished pages (HTML). There is no API yet; when a
-mobile application needs one, it is a few more controllers in `Web` over the same services.
+Only `Web` can be started. The others are class libraries, and each becomes a `.dll` file beside it.
 
-Every type is in a file with its name, and a namespace follows the folder. The style is the one that Microsoft recommends. What we chose where it leaves a choice is
-in `.editorconfig`, and the build checks it.
+## What is in a layer
 
-`tests/GarageBuddy.Tests/ArchitectureTests.cs` fails when one of these agreements is broken.
+`Domain` and `Application` have the same folders, one for each area of the garage: `Vehicles` with their brands, models and types, `Customers`, and `Garages` for the
+details of the garage itself. `Common` is what all areas share. This is where everything about the vehicles is:
 
-## Files in the root folder
+```
+src/
+  GarageBuddy.Domain/
+    Vehicles/                    entities: Vehicle, Brand, BrandModel, FuelType, GearboxType, DrivetrainType
+  GarageBuddy.Application/
+    Vehicles/
+      Models/                    what a form sends (VehicleInput) and what a list shows (VehicleListItem)
+      Services/                  what can be done: VehicleService, BrandService, BrandModelService, NamedEntityService
+  GarageBuddy.Infrastructure/
+    Data/Configurations/         the table of each entity: VehicleConfiguration, BrandConfiguration and so on
+  GarageBuddy.Web/
+    Areas/Admin/Controllers/     what answers the browser: VehicleController, BrandController and so on
+    Areas/Admin/Views/Vehicle/   the pages: Index is the list, Create and Edit the forms, _FormFieldsPartial the fields of both
+```
 
-They are here because the tools look for them in this place or in the folders above a project.
+So an entity in `Domain` has a table, and a class in a folder `Models` never does.
 
-| File | Who reads it | What it is for |
-| --- | --- | --- |
-| `GarageBuddy.slnx` | Visual Studio, `dotnet` | The list of projects, like a project group. The new, shorter format of `.sln` |
-| `Directory.Build.props` | every project | Settings common to all projects, such as the version of .NET, written once instead of nine times |
-| `Directory.Packages.props` | every project | The versions of all libraries. A project says only which one it needs |
-| `global.json` | `dotnet` | Which SDK builds the program |
-| `.editorconfig` | the editor, the compiler | How the code is formatted |
-| `.gitattributes`, `.gitignore` | git | Line ends that work on Linux too, and what is not kept |
-| `compose.yaml` | Docker | The whole installation |
+The other folders of `Infrastructure`:
+
+| Folder | What is in it |
+| --- | --- |
+| `Data` | `GarageDbContext`, which is the whole database for Entity Framework, the library that turns C# into SQL. In `Configurations` are the tables, in `Conventions` what is the same for all of them, in `Connection` how both kinds of servers are reached, in `Interceptors` what happens on every save, in `Seeding` the data that a new garage starts with |
+| `Identity` | Users, roles, login and passwords. `User` and `Role`, in `Entities`, are the only entities outside `Domain`, because they come from ASP.NET Core Identity, the library of Microsoft for accounts |
+| `Mail` | Sending through a mail server |
+| `Files` | The folder `data`, where the program keeps its settings and keys |
+| `Backup` | Making, checking and restoring backups |
+| `Setup` | What happens to the database before the site opens, and how a new garage is made |
+
+And of `Web`:
+
+| Folder | What is in it |
+| --- | --- |
+| `Areas/Admin` | The pages for the people who work in the garage |
+| `Areas/Setup` | The pages of the first setup |
+| `Controllers`, `Models`, `Views` | The public page, the login and one's own account, and the layouts that all pages share |
+| `Commands` | What the program does from the command line: `backup`, `restore`, `migrate` and the others |
+| `Infrastructure` | The extension methods with which `Program.cs` puts the site together: settings, cookies, security headers, proxies, error pages. Also what comes before the site: the database and the setup |
+| `Services` | The link for a new password and the mail with it |
+| `wwwroot` | Styles, scripts and pictures, sent to the browser as they are |
+
+In `Web` the word "area" is a term of ASP.NET Core and means a part of the site with its own controllers and pages.
+
+## Why it is divided so
+
+- This is a common division, usually called Clean Architecture. A C# developer who has seen it once knows where to look.
+- The first two questions about unknown code have one answer each: what is stored is in `Domain`, which rule applies is in `Application`.
+- The services know neither the pages, nor the kind of database, nor the mail server. Tests call them directly, and so can another kind of client.
+- The price is that one new field touches four projects, and both projects with migrations. The compiler guards the borders between the layers but not those between
+  the areas. That `Customers` does not use `Vehicles` is seen only by a test.
+
+`ArchitectureTests.cs` checks what the compiler cannot. An entity is in `Domain` and has a table, an area has the same name in both projects and uses only the areas that the
+test allows it, a controller asks a service and never the database, and a page never gets an entity. When a test there fails, its message says where the class belongs.
+
+Some usual parts of this division are left out, because here they would only add files. There are no repositories, because the services use Entity Framework directly and it already
+is one. There is no mediator between the controllers and the services. An interface is written only where there really are two sides. There are four,
+declared in `Application` and answered in `Infrastructure`. The services in `Application` ask for `IGarageDbContext` and `IIdentityService`, the outer layers ask for
+`ICurrentUser` and `IMailSender`.
 
 ## How a change travels
 
-1. A controller receives a form as an input class, for example `VehicleInput`. The rules for single fields are attributes on it.
-2. It calls a service of the module, `VehicleService.UpdateAsync`. The service repeats the rules of the input, because not every caller is a form,
-   and checks what needs the database.
-3. The service changes the record and saves. A record can be read everywhere but changed only inside its module: its setters are `internal`.
-4. An expected failure comes back as a `Result` with a stable code and the field it is about. Exceptions are only for what nobody expects.
+Somebody edits a vehicle and clicks "Save":
 
-Services work directly with `DbContext`. It already is a repository and a unit of work, and another layer over it would only hide what the query does.
+1. ASP.NET Core puts the fields of the form in a `VehicleInput` and checks the rules that are written on it as attributes, such as `[Required]`.
+   The spaces around a text are dropped there, so what is checked is what is saved.
+2. `VehicleController.Edit` calls `VehicleService.UpdateAsync`. The controller only decides which page comes next.
+3. The service reads the vehicle. In `ValidateAsync` it checks the same attributes again, because not every caller is a form, and then the rules that need the database.
+   `Apply` copies the fields to the entity.
+4. `SaveIfUnchangedAsync` saves only if nobody else has changed the vehicle in the meantime. This method of `GarageDbContext` is the one place where an exception of the
+   database becomes an answer, so there is no `try` in the services. On the way `AuditInterceptor`, which Entity Framework calls before every save,
+   writes who did it and when.
+5. The answer is a `Result`. An expected failure is in it as an `Error` with a fixed code, a message and the name of the field, and the page shows it next to that field.
+   Exceptions are only for what nobody expects.
 
-## A new business area
+## Where a new thing goes
 
-1. A project `src/GarageBuddy.<Area>` that knows `Kernel` and the areas it is built upon. Add it to `GarageBuddy.slnx`, to the references in
-   `GarageBuddy.Infrastructure.csproj`, and its namespace to `GarageBuddy.Web.csproj`, `_ViewImports.cshtml` and `GarageBuddy.Tests.csproj`.
-2. A `<Area>Module.cs` with the name of the schema and one method that registers the services. Copy it from `VehiclesModule.cs`.
-3. One line, and its `using`, in `InfrastructureModule.cs` and in `GarageDbContext.cs`.
-4. A migration for both databases, see below.
-5. What the area may know, in `ArchitectureTests.cs`.
-6. Pages: a controller, a list and a form. `RecordController` and `_Form.cshtml` are for simple records with one form. A page with more on it, such as
-   photos or lines, gets a controller of its own.
+**A new field**, for example the colour of a vehicle:
 
-A new area is worth it when it can be explained in one sentence without the word "and". Otherwise it is a folder in an existing one.
+1. `Vehicle.cs` in `Domain`: the property, and a constant for its maximum length.
+2. `VehicleConfiguration.cs` in `Infrastructure`: that length for the table.
+3. `VehicleInput.cs` in `Application`, and `VehicleListItem.cs` if the list shows it.
+4. `VehicleService.cs`: reading it in `GetForEditAsync`, writing it in `Apply`, and in `ListAsync` for the list.
+5. `_FormFieldsPartial.cshtml` in `Web`, or `Create.cshtml` and `Edit.cshtml` where the form is short, and `Index.cshtml` for the list.
+6. A [migration](../.github/CONTRIBUTING.md#migrations) for both servers.
+7. A value in `Samples.cs` in the tests, which then check by themselves that nothing entered is lost.
+
+**A new list of names** to choose from, as the fuel types are:
+
+1. A class of one line in `Domain/Vehicles` that inherits `NamedEntity`.
+2. A `DbSet` for it, which is how Entity Framework calls a table, in `IGarageDbContext.cs` and in `GarageDbContext.cs`.
+3. A configuration, after `FuelTypeConfiguration.cs`.
+4. A controller and three short pages, after `FuelTypeController.cs` and `Views/FuelType`, and a line in the menu, `_SidebarPartial.cshtml`. The service is ready.
+5. A migration for both servers, a value in `Samples.cs`, and the controller in the list of the manager in `AuthorizationTests.cs`.
+
+**A new area**, for example repairs:
+
+1. A folder `Repairs` in `Domain` with the entities.
+2. A folder `Repairs` in `Application` with `Models` and `Services`. The service is registered in `DependencyInjection.cs` there: a controller names it in its
+   constructor, and ASP.NET Core creates it and hands it over.
+3. A `DbSet` for each entity in `IGarageDbContext.cs` and in `GarageDbContext.cs`, a configuration for each, and a name in `Schemas.cs`.
+4. A migration for both servers.
+5. In `Web/Areas/Admin` a controller and a folder with pages, the new namespace in `_ViewImports.cshtml`, and a line in the menu.
+   `Views/Customer` shows how a list and a form are written.
+6. Tests of the service and values in `Samples.cs`. The new namespaces go to `tests/Directory.Build.props`, the area to `ArchitectureTests.cs`, which says what it may use,
+   and the controller to the roles in `AuthorizationTests.cs` that may open it.
+
+An area is worth a folder of its own when it can be explained in one sentence without the word "and".
+
+**The rest:**
+
+| New | Where |
+| --- | --- |
+| A page | A method in a controller and a `.cshtml` file with its name. A controller in `Areas/Admin` inherits `AdminControllerBase`, which lets in everybody who works in the garage. `[Authorize(Policies.ManageGarage)]` narrows it. `[AllowAnonymous]` opens a page to all, and `AuthorizationTests.cs` has to name it |
+| A setting | A property in one of the `*Settings` classes. Its check is an attribute on it, such as `[Range]`. A rule over two settings is a `Validate` where the class is registered, in `DependencyInjection.cs` of its project. Describe it in [Configuration](CONFIGURATION.md) |
+| A command | A class in `Web/Commands`, and a line for it in `CommandLine.cs` and in the help there |
+| Work in the background | A `BackgroundService`, a class that ASP.NET Core starts and stops together with the program, after `PasswordResetWorker`. It is registered in `DependencyInjection.cs` of `Web` |
+| A service from outside, such as SMS | An interface in `Application/Common/Interfaces` and its class in a folder of `Infrastructure`, as `IMailSender` and `Mail` are |
 
 ## Database
 
 - **Two kinds of servers, one model.** PostgreSQL gets `vehicles.vehicles.customer_id`, SQL Server gets `Vehicles.Vehicles.CustomerId`.
-  The code writes neither of them: `ModelConventions.cs` does it for every table.
-- **Each area has its schema.** Relations between areas are ordinary foreign keys.
-- **Identifiers** are UUID version 7, made by the program. They are ordered by time, so indexes stay compact, and one day a phone without a connection can make them too.
+  The code writes neither of them: `SnakeCaseConvention.cs` does it for every table. A column that has a name in its configuration keeps it.
+- **Three schemas**, named in `Schemas.cs`: `Access` for the accounts, `Settings` for the garage, `Vehicles` for the customers, the vehicles and the catalogue.
+- **Identifiers** are UUID version 7, made by the program, so one day a phone without a connection can make them too. They begin with the time. PostgreSQL sorts them by it and
+  adds new rows at the end of an index. SQL Server sorts such values by their last bytes, which are random, so there they are in no order. Sort by a date, never by `Id`,
+  except as the last key, so that pages do not overlap.
 - **Time** is UTC (`DateTimeOffset`), shown in the time zone of the browser. A day without an hour is `DateOnly`.
 - **Text** ignores the letter case when it is compared, on both servers, and always has a maximum length.
-- **Money**, when it comes: `decimal(18,2)` for amounts, `decimal(18,4)` for unit prices, `decimal(12,3)` for quantities. Never a floating point number.
-- **What can be deactivated is not deleted.** It stays in the history and is no longer offered for choice. A save that would delete it is refused.
-  Queries say `.Active()` themselves, there is no hidden filter. Lines inside a record are really removed, with `db.Remove`.
-- **Two people at once.** Every record has a `Version`. A save with an old one is refused instead of overwriting the change of the other.
-- **Traces.** Who and when are filled in on save by `AuditInterceptor`.
+- **Amounts**, when they come, are `decimal` with a fixed precision and never a floating point number: `decimal(18,2)` for money, `decimal(18,4)` for unit prices,
+  `decimal(12,3)` for quantities. A test refuses a column without a precision.
+- **Nothing that can be deactivated is deleted.** Such an entity inherits `DeactivatableEntity`. It stays in the history and is no longer offered for choice, and a save that would delete it
+  is refused. Queries say `WhereActive()` themselves, there is no hidden filter. The database also refuses to delete a row that another one refers to.
+- **Two people at once.** Every entity has a `Version`, a number that grows with each save. The form of a user carries a hash of the security stamp, the e-mail and the roles
+  instead, because the `ConcurrencyStamp` of Identity changes with every wrong password too. The form sends back the one it was opened with. When it is old, the save is refused
+  and the change of the other person stays.
+- **The same new thing at once.** Two people who save the same new name or e-mail in the same instant are stopped by the unique index, and one of them sees the error page.
+  This is not handled further on purpose.
+- **Traces.** Who created and changed an entity, and when, is filled in on save and never by hand.
+- **The tables of the accounts** follow ASP.NET Core Identity. What is said above of texts, of deleting and of `Version` holds for the entities in `Domain`, which inherit `Entity`.
 
-After a change in the model:
+## The start and the setup
 
-```bash
-dotnet tool restore
-dotnet ef migrations add <Name> -p src/GarageBuddy.Migrations.PostgreSql -o Migrations
-dotnet ef migrations add <Name> -p src/GarageBuddy.Migrations.SqlServer -o Migrations
-```
+`Program.cs` shows the whole start. With a command, such as `backup`, the program does only that and ends. Without one:
 
-A test fails if one of them is forgotten. The last one is taken back with `dotnet ef migrations remove --offline -p <project>`.
+1. `DatabaseStartup` checks all settings. A mistake ends the program with one line that names the setting.
+2. `DatabaseInitializer` waits up to a minute for a database that does not answer yet, makes a backup if the tables have to change, and changes them. It adds the roles that are missing, because a new version may bring one. If the settings hold an administrator, it also sets up the garage.
+3. When there is no database in the settings or no administrator in it, `SetupApp` opens: another small application that has nothing but the setup pages.
+   When the setup is finished, it ends, and everything begins again from the first step on the same address.
+4. Then the site is built and opens. This is the usual part of every ASP.NET Core application: the services, what every request passes through, and the routes.
 
-Every migration brings a thousand generated lines, so from time to time they are put together. Do it right before a release, when the last release already
-has them all: delete the folder `Migrations` in both projects and add one named after that release. Two things have to come
-with it. The program replaces the old names in the table `__EFMigrationsHistory` with the new one, otherwise `DatabaseCheck` takes such a database for a
-newer one and refuses it. And the release says that a database older than the previous version goes through that version first.
-
-## Start and first setup
-
-`Launcher` starts the garage only when there is a database, it is up to date and there is an administrator. Otherwise it starts another small application that has
-nothing but the setup pages. When the setup is finished, that application ends and the real one takes its place on the same address, so the setup cannot be reached
-afterwards at all.
-
-A database that does not answer, belongs to another program or was changed by a newer version never opens the setup. The program says why in the log and stops.
+So the pages of the setup do not exist while the site works. A database that does not answer, belongs to another program or was changed by a newer version never opens the setup,
+because then a stranger could take over the garage. The program says why in the log and stops.
 
 Only someone who can read the log of the server can go through the setup, because the code is there.
-
-A new setting is a property of a `*Settings` class, and its check is `Validate` in the place that registers the class. Every command looks at all its settings first,
-and a mistake ends the program with one line that names the setting.
 
 `/health/live` answers as long as the program runs, `/health/ready` only when the garage is set up and its database answers.
 
 ## Backup
 
-- One image, three jobs. The services `app`, `backup` and `password` in `compose.yaml` are the same program with different commands, see `Program.cs`.
-- `GarageBackup` runs `pg_dump` and `pg_restore`, which are in the image. Their version has to be that of the server, so a new version of PostgreSQL is changed
-  in `compose.yaml` and in the `Dockerfile` together.
-- A file gets its name only after it was restored in a second database. `TrialDatabase` does this and also the change of places during a restore.
-  Its lock is in PostgreSQL, so a backup and a restore never meet, wherever they were started.
-- `backup every-day` is a small program without a site, and `DailyBackup` is its background service. Work in the background is always a `BackgroundService`, as the mails for a new password are.
-- The site does not see the backups. `DailyBackup` writes in `data/backup-status.json` how it goes, and `BackupMonitor` reads it for the pages.
-- Before an upgrade of the database `StartupPreparation` makes a backup in `data`. Without it nothing is changed. The command `migrate` and the environment `Development` do not ask for one.
-- The cookie keys and `settings.json` are not in a backup: with the keys, whoever finds one could log in as anybody.
+- One image, three jobs. The services `app`, `backup` and `password` in `compose.yaml` are the same program with different commands.
+- `BackupService` works with `pg_dump` and `pg_restore`, the tools of PostgreSQL, which are in the image. Their version has to be that of the server.
+- A file gets its name only after it was restored in a second database, the `StagingDatabase`. In a restore that database takes the place of the real one.
+  The lock for this is in PostgreSQL, so a backup and a restore never meet, wherever they were started.
+- `backup every-day` is a program without a site, and `DailyBackupWorker` is its work in the background.
+- The site does not see the backups. The service writes in `data/backup-status.json` how it goes, and `BackupMonitor` reads it for the pages.
+- Before an upgrade `DatabaseInitializer` makes a backup in `data`. Without it nothing is changed. Only the command `migrate` and the environment `Development` do not ask for one.
+- The keys of the cookies and `settings.json` are not in a backup: with the keys, whoever finds one could log in as anybody.
 - A folder with backups belongs to one installation. `BackupFolder` keeps the identifier from `data/garage-id` there, in the file `belongs-to`, and refuses another one.
   A restore takes the folder over, so after a move the old computer no longer writes in it.
 - Before a restore the garage is kept in a file. When that is impossible, its database stays under the name `<database>_before_restore`, which the program never removes.
@@ -138,67 +208,20 @@ and a mistake ends the program with one line that names the setting.
 ## Security
 
 - Every page asks for a login unless it is marked as open. A test lists the open ones.
+- A page asks for a policy from `Policies.cs`, such as `ManageGarage`, and never for a role. Which roles have it is in one place, `DependencyInjection.cs` of `Infrastructure`.
+- The account is checked with every click, so a changed role or a deactivated account works at once.
 - The browser runs scripts only from our own files. An entered text can never become a program.
-- Passwords: at least twelve characters, not a known or repeated word, no demands for special signs.
-- Five wrong tries stop only the place they come from, for ten minutes, so a stranger does not lock the owner out with a few guesses. Fifty tries from
-  anywhere lock the account itself, also for ten minutes.
+- Passwords have at least twelve characters and are not easy to guess. There are no demands for capital letters or special signs.
+- One place may send a form with a password ten times a minute. Fifty wrong passwords, from anywhere, lock the account for ten minutes: too few to guess one,
+  and too many for a stranger to lock the owner out with a handful of tries.
 - The answer to a failed login is always the same. It does not tell whether there is such an account.
 - A login belongs to one garage. The cookie is signed with the keys in the folder `data` and named after the random `garage-id` there.
   A new garage starts with an empty `data`: a copy of another one would share its logins.
 - Links in mails are made from the configured address and never from the request.
 
+A security problem is reported as [Security](../.github/SECURITY.md) says.
+
 ## Several garages on one server
 
 Each garage has its own database, so data can never mix, and one program serves one garage. Several garages are several programs with different settings.
 The login, the mail settings, the setup and the update of the database count on that.
-
-## Tests
-
-The tests run against real PostgreSQL and SQL Server, because a substitute in memory hides exactly the mistakes worth finding.
-Mails go to [Mailpit](https://mailpit.axllent.org), a real mail server that keeps every mail and delivers none.
-
-```bash
-dotnet test
-```
-
-They need only Docker and start the servers by themselves. Every group of tests makes its own database and removes it.
-
-| A test about | goes to | and runs on |
-| --- | --- | --- |
-| the rules and the queries of an area | `Modules/<Area>Tests.cs`, copied from `VehicleTests.cs` | both databases |
-| a page and its form | nowhere: `PageTests` finds every page by itself. Only a new kind of record is added to `Samples.cs` | both databases |
-| what a person does on several pages | a class in `Web/` after `SiteTestBase`, which opens a garage and logs people in | both databases |
-| who may open a page | the list of each role in `SecurityTests.cs` | PostgreSQL, because the rights do not depend on it |
-
-Without Docker on your computer, but with it on another machine that you reach over SSH, this starts the servers there, runs the tests here and
-removes the servers at the end:
-
-```powershell
-tests/run.ps1 me@192.168.1.10
-tests/run.ps1 me@192.168.1.10 -Filter MailTests
-```
-
-To use servers that already run, set `GARAGEBUDDY_TEST_POSTGRESQL` and `GARAGEBUDDY_TEST_SQLSERVER` to connection strings of a user who may create
-databases, and `GARAGEBUDDY_TEST_MAIL` to the host and the two ports of a Mailpit that accepts any login, for example `127.0.0.1:1025:8025`.
-`tests/compose.servers.yaml` shows how to start all three.
-
-One more check goes through the whole installation the way a person does: `tests/smoke.sh` builds the image, sets up a garage through
-the pages, changes a forgotten password with the link from the mail and brings a garage back from its backup. `tests/backup.sh` tries what can go wrong with a
-backup: a full disk, a damaged file, a database that is down, an empty machine. Both need Docker and Bash, and run beside a real installation without touching it.
-
-## Checks and releases
-
-GitHub runs the same for every change and once a week, because a new version of a server or a newly found weakness breaks things without a change here:
-
-- `test.yml`: the code with its format and tests, and the installation from the image on both kinds of processors. The page of each run shows how much of the code the tests reach.
-- `codeql.yml`: a search for security mistakes in the code.
-- `dependabot.yml`: once a month, pull requests with the new versions of what we use.
-
-A release is a tag. `release.yml` runs the tests, publishes the image for ordinary and ARM processors with a signed record of how it was built, and
-prepares the release on GitHub. It waits there for a few words about what is new and for the button "Publish".
-Only after the button the image becomes `latest`, which an installation takes by itself:
-
-```bash
-git tag v0.1.0
-git push origin v0.1.0
-```

@@ -1,0 +1,8 @@
+@model IReadOnlyList<NamedEntityListItem>
+@{
+  Layout = "_ListLayout";
+  ViewData["Title"] = "Gearbox types";
+  ViewData["New"] = "New gearbox type";
+  ViewData["Dialog"] = true;
+}
+<partial name="_NamedEntityTable" />

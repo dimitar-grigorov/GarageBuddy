@@ -10,41 +10,40 @@ public sealed class BackupFolder(string path)
 
     private readonly string _ownerFile = Path.Combine(path, "belongs-to");
 
-    /// <summary>The finished ones, the newest first. Never a link, because one in the data of the site could lead anywhere.</summary>
-    public IReadOnlyList<FileInfo> All => !Directory.Exists(path)
-        ? []
-        : [.. new DirectoryInfo(path).EnumerateFiles("*.dump").Where(file => file.LinkTarget is null).OrderByDescending(file => file.LastWriteTimeUtc)];
+    /// <summary>The finished ones, the newest first. Never a link, because one in the data folder of the site could lead anywhere.</summary>
+    public IReadOnlyList<FileInfo> GetFiles()
+    {
+        var folder = new DirectoryInfo(path);
+        return folder.Exists
+            ? [.. folder.EnumerateFiles("*.dump").Where(file => file.LinkTarget is null).OrderByDescending(file => file.LastWriteTimeUtc)]
+            : [];
+    }
 
-    /// <summary>When each of them was made. Only for those that the program has made, without a stray or an empty file.</summary>
-    public IEnumerable<DateTimeOffset> Times => All.Where(file => file.Length > 0).Select(GetTime).OfType<DateTimeOffset>();
+    /// <summary>When each backup was created, without the files that are empty or have another name.</summary>
+    public IEnumerable<DateTimeOffset> GetCreationTimes() =>
+        GetFiles().Where(file => file.Length > 0).Select(GetCreationTime).OfType<DateTimeOffset>();
 
-    /// <summary>The first installation takes the folder. A second one would find the backup of the day already there and never make its own.
-    /// It is not known by its garage, because after a move the old computer and the new one have the same.</summary>
-    /// <param name="installation">Whose the folder should be.</param>
-    /// <param name="takeOver">After a restore: from now on the backups are made here and not where the restored one comes from.</param>
-    public Result Claim(string installation, bool takeOver = false)
+    /// <summary>The first installation takes the folder. A second one would find the backup of the day already there and never create its own.</summary>
+    /// <param name="installationId">Whose the folder should be. Not the garage, because after a move the old computer and the new one have the same.</param>
+    /// <param name="takeOver">After a restore: from now on the backups are created here and not where the restored one comes from.</param>
+    public Result EnsureOwnedBy(string installationId, bool takeOver = false)
     {
         try
         {
-            var current = File.Exists(_ownerFile) ? File.ReadAllText(_ownerFile).Trim() : string.Empty;
-            if (current == installation)
+            var owner = File.Exists(_ownerFile) ? File.ReadAllText(_ownerFile).Trim() : string.Empty;
+            if (owner == installationId)
             {
                 return Result.Success;
             }
 
-            if (current.Length > 0 && !takeOver)
+            if (owner.Length > 0 && !takeOver)
             {
                 return new Error("backup_folder_taken", "This folder holds the backups of another garage or another computer. Restore one of them, or give this garage a folder of its own.");
             }
 
             Directory.CreateDirectory(path);
-            File.WriteAllText(_ownerFile, installation);
+            File.WriteAllText(_ownerFile, installationId);
             return Result.Success;
-        }
-        catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
-        {
-            // Docker still holds the deleted one.
-            return new Error("backup_folder", "The folder for the backups is gone. Run docker compose restart backup.");
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
@@ -57,14 +56,11 @@ public sealed class BackupFolder(string path)
     /// <summary>The program never removes these by itself.</summary>
     public string GetManualPath(DateTimeOffset now) => GetPath(now, "yyyy-MM-dd-HHmmss'-by-hand.dump'");
 
-    /// <summary>Is there one from after today. It was made while the clock was wrong.</summary>
-    public bool HasLaterThan(DateTimeOffset now) => All.Any(file => GetDay(file.Name) > ToDay(now));
-
-    /// <summary>One that cannot be removed does not keep the others.</summary>
-    public Result RemoveOld(DateTimeOffset now)
+    /// <summary>Goes on when one file cannot be deleted, and reports it at the end.</summary>
+    public Result DeleteExpired()
     {
         var result = Result.Success;
-        foreach (var name in GetExpired(All.Select(file => file.Name), ToDay(now)))
+        foreach (var name in GetExpired(GetFiles().Select(file => file.Name)))
         {
             try
             {
@@ -80,29 +76,32 @@ public sealed class BackupFolder(string path)
     }
 
     /// <summary>All but the newest thirty days and the first day of each of the newest twelve months. It counts files and not their age,
-    /// so a long pause costs nothing. Those from after today are left alone, otherwise they would push out every new one.</summary>
-    internal static IReadOnlyList<string> GetExpired(IEnumerable<string> names, DateOnly today)
+    /// so a long pause costs nothing.</summary>
+    internal static IReadOnlyList<string> GetExpired(IEnumerable<string> names)
     {
-        var days = names.Select(name => (Name: name, Day: GetDay(name))).Where(backup => backup.Day <= today).OrderByDescending(backup => backup.Day).ToList();
+        var days = names.Select(name => (Name: name, Day: GetDay(name))).Where(backup => backup.Day is not null).OrderByDescending(backup => backup.Day).ToList();
         var months = days.GroupBy(backup => (backup.Day!.Value.Year, backup.Day.Value.Month)).Take(MonthsKept).Select(month => month.Last());
         return [.. days.Skip(DaysKept).Except(months).Select(backup => backup.Name)];
     }
 
-    private static DateOnly ToDay(DateTimeOffset now) => DateOnly.FromDateTime(now.UtcDateTime);
-
     private static DateOnly? GetDay(string name) =>
         DateOnly.TryParseExact(name, "'garage-'yyyy-MM-dd'.dump'", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day) ? day : null;
 
-    // From the name, because a file copied to another computer has the time of the copy. The one of the day has only the day in it.
-    private static DateTimeOffset? GetTime(FileInfo file)
+    // From the name, because a file that was copied has the time of the copy. The name of a daily backup has only the day in it.
+    private static DateTimeOffset? GetCreationTime(FileInfo file)
     {
         if (DateTimeOffset.TryParseExact(file.Name, "'garage-'yyyy-MM-dd-HHmmss'-by-hand.dump'", CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var time))
         {
             return time;
         }
 
-        var written = new DateTimeOffset(file.LastWriteTimeUtc);
-        return GetDay(file.Name) is not { } day ? null : day == ToDay(written) ? written : new DateTimeOffset(day, TimeOnly.MinValue, TimeSpan.Zero);
+        if (GetDay(file.Name) is not { } day)
+        {
+            return null;
+        }
+
+        var written = file.LastWriteTimeUtc;
+        return day == DateOnly.FromDateTime(written) ? written : new DateTimeOffset(day, TimeOnly.MinValue, TimeSpan.Zero);
     }
 
     private string GetPath(DateTimeOffset now, string format) =>

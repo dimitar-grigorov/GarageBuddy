@@ -1,15 +1,25 @@
 <Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+    <File Path=".gitignore" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="README.md" />
+    <File Path="compose.yaml" />
+    <File Path="global.json" />
+  </Folder>
   <Folder Name="/src/">
-    <Project Path="src/GarageBuddy.Access/GarageBuddy.Access.csproj" />
+    <Project Path="src/GarageBuddy.Application/GarageBuddy.Application.csproj" />
+    <Project Path="src/GarageBuddy.Domain/GarageBuddy.Domain.csproj" />
     <Project Path="src/GarageBuddy.Infrastructure/GarageBuddy.Infrastructure.csproj" />
-    <Project Path="src/GarageBuddy.Kernel/GarageBuddy.Kernel.csproj" />
-    <Project Path="src/GarageBuddy.Migrations.PostgreSql/GarageBuddy.Migrations.PostgreSql.csproj" />
-    <Project Path="src/GarageBuddy.Migrations.SqlServer/GarageBuddy.Migrations.SqlServer.csproj" />
-    <Project Path="src/GarageBuddy.Settings/GarageBuddy.Settings.csproj" />
-    <Project Path="src/GarageBuddy.Vehicles/GarageBuddy.Vehicles.csproj" />
     <Project Path="src/GarageBuddy.Web/GarageBuddy.Web.csproj" DefaultStartup="true" />
   </Folder>
+  <Folder Name="/src/Migrations/">
+    <Project Path="src/GarageBuddy.Migrations.PostgreSql/GarageBuddy.Migrations.PostgreSql.csproj" />
+    <Project Path="src/GarageBuddy.Migrations.SqlServer/GarageBuddy.Migrations.SqlServer.csproj" />
+  </Folder>
   <Folder Name="/tests/">
-    <Project Path="tests/GarageBuddy.Tests/GarageBuddy.Tests.csproj" />
+    <Project Path="tests/GarageBuddy.IntegrationTests/GarageBuddy.IntegrationTests.csproj" />
+    <Project Path="tests/GarageBuddy.UnitTests/GarageBuddy.UnitTests.csproj" />
   </Folder>
 </Solution>

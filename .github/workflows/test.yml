@@ -57,7 +57,7 @@ jobs:
         run: |
           dotnet tool restore
           dotnet reportgenerator "-reports:results/**/*.cobertura.xml" -targetdir:results/coverage "-reporttypes:MarkdownSummaryGithub;Html" \
-            "-assemblyfilters:+GarageBuddy.*;-GarageBuddy.Tests;-GarageBuddy.Migrations.*"
+            "-assemblyfilters:+GarageBuddy.*;-GarageBuddy.*Tests;-GarageBuddy.Migrations.*"
           cat results/coverage/SummaryGithub.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Keep the results
@@ -82,7 +82,7 @@ jobs:
           persist-credentials: false
 
       - name: Build the image, install it and use it like a person would
-        run: tests/smoke.sh
+        run: tests/docker/test-installation.sh
 
       - name: Try everything that can go wrong with a backup
-        run: tests/backup.sh
+        run: tests/docker/test-backup.sh

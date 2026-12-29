@@ -1,23 +1,25 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="MailKit" />
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../GarageBuddy.Access/GarageBuddy.Access.csproj" />
-    <ProjectReference Include="../GarageBuddy.Settings/GarageBuddy.Settings.csproj" />
-    <ProjectReference Include="../GarageBuddy.Vehicles/GarageBuddy.Vehicles.csproj" />
+    <ProjectReference Include="../GarageBuddy.Application/GarageBuddy.Application.csproj" />
   </ItemGroup>
 
   <ItemGroup>
-    <Using Include="GarageBuddy.Kernel" />
+    <EmbeddedResource Include="Data/Seeding/*.json" />
+    <EmbeddedResource Include="Identity/Validators/*.txt" />
   </ItemGroup>
 
   <ItemGroup>
-    <InternalsVisibleTo Include="GarageBuddy.Tests" />
+    <InternalsVisibleTo Include="GarageBuddy.IntegrationTests" />
+    <InternalsVisibleTo Include="GarageBuddy.UnitTests" />
   </ItemGroup>
 
 </Project>
