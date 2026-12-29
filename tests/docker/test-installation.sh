@@ -61,9 +61,9 @@ log_in "zelena kotva 19 mart"
 step "A backup brings back what was changed after it, while the site works"
 file=$(compose run --rm -T backup backup | sed -n 's|.*/\(garage-.*\.dump\)$|\1|p')
 sql() { compose exec -T database psql -U postgres -d garagebuddy -Atc "$1"; }
-sql "UPDATE settings.garages SET name = 'Changed'" > /dev/null
+sql "UPDATE garages SET name = 'Changed'" > /dev/null
 compose run --rm -T backup restore "$file"
-[ "$(sql 'SELECT name FROM settings.garages')" = "Сервиз Проба" ]
+[ "$(sql 'SELECT name FROM garages')" = "Сервиз Проба" ]
 wait_for curl --silent --fail "$site/health/ready"
 log_in "zelena kotva 19 mart"
 

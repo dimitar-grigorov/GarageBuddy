@@ -48,7 +48,7 @@ public abstract class DatabaseTestBase(DatabaseProvider provider)
     {
         var db = CreateDbContext();
         var migrations = db.Database.GetMigrations().ToList();
-        Assume.That(migrations, Has.Count.GreaterThan(1), "after the migrations are joined there is no older version to start from");
+        Assume.That(migrations, Has.Count.GreaterThan(1), "there is only one migration, so there is no older version to start from");
         await db.Database.MigrateAsync(migrations[0]);
         return db;
     }

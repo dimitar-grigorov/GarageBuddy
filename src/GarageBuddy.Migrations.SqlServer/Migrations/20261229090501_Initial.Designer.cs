@@ -12,8 +12,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace GarageBuddy.Migrations.SqlServer.Migrations;
 
 [DbContext(typeof(GarageDbContext))]
-[Migration("20261227181933_OneGarage")]
-partial class _20261227181933_OneGarage
+[Migration("20261229090501_Initial")]
+partial class _20261229090501_Initial
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -25,7 +25,415 @@ partial class _20261227181933_OneGarage
 
         SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-        modelBuilder.Entity("GarageBuddy.Access.Role", b =>
+        modelBuilder.Entity("GarageBuddy.Domain.Customers.Customer", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<string>("Address")
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)")
+                    .UseCollation("Latin1_General_100_CI_AS");
+
+                b.Property<string>("CompanyName")
+                    .HasMaxLength(80)
+                    .HasColumnType("nvarchar(80)")
+                    .UseCollation("Latin1_General_100_CI_AS");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<Guid?>("CreatedBy")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTimeOffset?>("DeactivatedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<string>("Description")
+                    .HasMaxLength(2000)
+                    .HasColumnType("nvarchar(2000)");
+
+                b.Property<string>("Email")
+                    .HasMaxLength(256)
+                    .HasColumnType("nvarchar(256)")
+                    .UseCollation("Latin1_General_100_CI_AS");
+
+                b.Property<string>("ImageUrl")
+                    .HasMaxLength(2048)
+                    .HasColumnType("nvarchar(2048)");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(150)
+                    .HasColumnType("nvarchar(150)")
+                    .UseCollation("Latin1_General_100_CI_AS");
+
+                b.Property<string>("Phone")
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)")
+                    .UseCollation("Latin1_General_100_CI_AS");
+
+                b.Property<DateTimeOffset?>("UpdatedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<Guid?>("UpdatedBy")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<Guid?>("UserId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<int>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("int");
+
+                b.HasKey("Id");
+
+                b.HasIndex("UserId");
+
+                b.ToTable("Customers");
+            });
+
+        modelBuilder.Entity("GarageBuddy.Domain.Garages.Garage", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<string>("Address")
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)")
+                    .UseCollation("Latin1_General_100_CI_AS");
+
+                b.Property<string>("Coordinates")
+                    .HasMaxLength(40)
+                    .HasColumnType("nvarchar(40)")
+                    .UseCollation("Latin1_General_100_CI_AS");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<Guid?>("CreatedBy")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<string>("Description")
+                    .HasMaxLength(2000)
+                    .HasColumnType("nvarchar(2000)");
+
+                b.Property<string>("Email")
+                    .HasMaxLength(256)
+                    .HasColumnType("nvarchar(256)")
+                    .UseCollation("Latin1_General_100_CI_AS");
+
+                b.Property<string>("ImageUrl")
+                    .HasMaxLength(2048)
+                    .HasColumnType("nvarchar(2048)");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)")
+                    .UseCollation("Latin1_General_100_CI_AS");
+
+                b.Property<string>("Phone")
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)")
+                    .UseCollation("Latin1_General_100_CI_AS");
+
+                b.Property<DateTimeOffset?>("UpdatedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<Guid?>("UpdatedBy")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<int>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("int");
+
+                b.Property<string>("WorkingHours")
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)")
+                    .UseCollation("Latin1_General_100_CI_AS");
+
+                b.HasKey("Id");
+
+                b.ToTable("Garages");
+            });
+
+        modelBuilder.Entity("GarageBuddy.Domain.Vehicles.Brand", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<Guid?>("CreatedBy")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTimeOffset?>("DeactivatedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(60)
+                    .HasColumnType("nvarchar(60)")
+                    .UseCollation("Latin1_General_100_CI_AS");
+
+                b.Property<DateTimeOffset?>("UpdatedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<Guid?>("UpdatedBy")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<int>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("int");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Name")
+                    .IsUnique();
+
+                b.ToTable("Brands");
+            });
+
+        modelBuilder.Entity("GarageBuddy.Domain.Vehicles.BrandModel", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<Guid>("BrandId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<Guid?>("CreatedBy")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTimeOffset?>("DeactivatedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(60)
+                    .HasColumnType("nvarchar(60)")
+                    .UseCollation("Latin1_General_100_CI_AS");
+
+                b.Property<DateTimeOffset?>("UpdatedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<Guid?>("UpdatedBy")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<int>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("int");
+
+                b.HasKey("Id");
+
+                b.HasIndex("BrandId", "Name")
+                    .IsUnique();
+
+                b.ToTable("BrandModels");
+            });
+
+        modelBuilder.Entity("GarageBuddy.Domain.Vehicles.DrivetrainType", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<Guid?>("CreatedBy")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTimeOffset?>("DeactivatedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(60)
+                    .HasColumnType("nvarchar(60)")
+                    .UseCollation("Latin1_General_100_CI_AS");
+
+                b.Property<DateTimeOffset?>("UpdatedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<Guid?>("UpdatedBy")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<int>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("int");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Name")
+                    .IsUnique();
+
+                b.ToTable("DrivetrainTypes");
+            });
+
+        modelBuilder.Entity("GarageBuddy.Domain.Vehicles.FuelType", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<Guid?>("CreatedBy")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTimeOffset?>("DeactivatedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(60)
+                    .HasColumnType("nvarchar(60)")
+                    .UseCollation("Latin1_General_100_CI_AS");
+
+                b.Property<DateTimeOffset?>("UpdatedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<Guid?>("UpdatedBy")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<int>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("int");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Name")
+                    .IsUnique();
+
+                b.ToTable("FuelTypes");
+            });
+
+        modelBuilder.Entity("GarageBuddy.Domain.Vehicles.GearboxType", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<Guid?>("CreatedBy")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTimeOffset?>("DeactivatedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(60)
+                    .HasColumnType("nvarchar(60)")
+                    .UseCollation("Latin1_General_100_CI_AS");
+
+                b.Property<DateTimeOffset?>("UpdatedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<Guid?>("UpdatedBy")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<int>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("int");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Name")
+                    .IsUnique();
+
+                b.ToTable("GearboxTypes");
+            });
+
+        modelBuilder.Entity("GarageBuddy.Domain.Vehicles.Vehicle", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<Guid>("BrandId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<Guid?>("BrandModelId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<Guid?>("CreatedBy")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<Guid>("CustomerId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateOnly?>("DateOfManufacture")
+                    .HasColumnType("date");
+
+                b.Property<DateTimeOffset?>("DeactivatedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<string>("Description")
+                    .HasMaxLength(2000)
+                    .HasColumnType("nvarchar(2000)");
+
+                b.Property<Guid?>("DrivetrainTypeId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<int?>("EngineCapacity")
+                    .HasColumnType("int");
+
+                b.Property<int?>("EngineHorsepower")
+                    .HasColumnType("int");
+
+                b.Property<Guid?>("FuelTypeId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<Guid?>("GearboxTypeId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<string>("RegistrationNumber")
+                    .HasMaxLength(15)
+                    .HasColumnType("nvarchar(15)")
+                    .UseCollation("Latin1_General_100_CI_AS");
+
+                b.Property<DateTimeOffset?>("UpdatedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<Guid?>("UpdatedBy")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<string>("VehicleIdentificationNumber")
+                    .HasMaxLength(17)
+                    .HasColumnType("nvarchar(17)")
+                    .UseCollation("Latin1_General_100_CI_AS");
+
+                b.Property<int>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("int");
+
+                b.HasKey("Id");
+
+                b.HasIndex("BrandId");
+
+                b.HasIndex("BrandModelId");
+
+                b.HasIndex("CustomerId");
+
+                b.HasIndex("DrivetrainTypeId");
+
+                b.HasIndex("FuelTypeId");
+
+                b.HasIndex("GearboxTypeId");
+
+                b.ToTable("Vehicles");
+            });
+
+        modelBuilder.Entity("GarageBuddy.Infrastructure.Identity.Entities.Role", b =>
             {
                 b.Property<Guid>("Id")
                     .ValueGeneratedOnAdd()
@@ -50,10 +458,10 @@ partial class _20261227181933_OneGarage
                     .HasDatabaseName("RoleNameIndex")
                     .HasFilter("[NormalizedName] IS NOT NULL");
 
-                b.ToTable("Roles", "Access");
+                b.ToTable("Roles");
             });
 
-        modelBuilder.Entity("GarageBuddy.Access.User", b =>
+        modelBuilder.Entity("GarageBuddy.Infrastructure.Identity.Entities.User", b =>
             {
                 b.Property<Guid>("Id")
                     .ValueGeneratedOnAdd()
@@ -71,6 +479,9 @@ partial class _20261227181933_OneGarage
 
                 b.Property<Guid?>("CreatedBy")
                     .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTimeOffset?>("DeactivatedAt")
+                    .HasColumnType("datetimeoffset");
 
                 b.Property<string>("Email")
                     .HasMaxLength(256)
@@ -131,420 +542,7 @@ partial class _20261227181933_OneGarage
                     .HasDatabaseName("UserNameIndex")
                     .HasFilter("[NormalizedUserName] IS NOT NULL");
 
-                b.ToTable("Users", "Access");
-            });
-
-        modelBuilder.Entity("GarageBuddy.Settings.Garage", b =>
-            {
-                b.Property<Guid>("Id")
-                    .HasColumnType("uniqueidentifier");
-
-                b.Property<string>("Address")
-                    .HasMaxLength(200)
-                    .HasColumnType("nvarchar(200)")
-                    .UseCollation("Latin1_General_100_CI_AS");
-
-                b.Property<string>("Coordinates")
-                    .HasMaxLength(40)
-                    .HasColumnType("nvarchar(40)")
-                    .UseCollation("Latin1_General_100_CI_AS");
-
-                b.Property<DateTimeOffset>("CreatedAt")
-                    .HasColumnType("datetimeoffset");
-
-                b.Property<Guid?>("CreatedBy")
-                    .HasColumnType("uniqueidentifier");
-
-                b.Property<string>("Description")
-                    .HasMaxLength(2000)
-                    .HasColumnType("nvarchar(2000)")
-                    .UseCollation("Latin1_General_100_CI_AS");
-
-                b.Property<string>("Email")
-                    .HasMaxLength(150)
-                    .HasColumnType("nvarchar(150)")
-                    .UseCollation("Latin1_General_100_CI_AS");
-
-                b.Property<string>("ImageUrl")
-                    .HasMaxLength(2048)
-                    .HasColumnType("nvarchar(2048)")
-                    .UseCollation("Latin1_General_100_CI_AS");
-
-                b.Property<string>("Name")
-                    .IsRequired()
-                    .HasMaxLength(100)
-                    .HasColumnType("nvarchar(100)")
-                    .UseCollation("Latin1_General_100_CI_AS");
-
-                b.Property<string>("Phone")
-                    .HasMaxLength(30)
-                    .HasColumnType("nvarchar(30)")
-                    .UseCollation("Latin1_General_100_CI_AS");
-
-                b.Property<DateTimeOffset?>("UpdatedAt")
-                    .HasColumnType("datetimeoffset");
-
-                b.Property<Guid?>("UpdatedBy")
-                    .HasColumnType("uniqueidentifier");
-
-                b.Property<int>("Version")
-                    .IsConcurrencyToken()
-                    .HasColumnType("int");
-
-                b.Property<string>("WorkingHours")
-                    .HasMaxLength(100)
-                    .HasColumnType("nvarchar(100)")
-                    .UseCollation("Latin1_General_100_CI_AS");
-
-                b.HasKey("Id");
-
-                b.ToTable("Garages", "Settings");
-            });
-
-        modelBuilder.Entity("GarageBuddy.Vehicles.Catalogue.Brand", b =>
-            {
-                b.Property<Guid>("Id")
-                    .HasColumnType("uniqueidentifier");
-
-                b.Property<DateTimeOffset>("CreatedAt")
-                    .HasColumnType("datetimeoffset");
-
-                b.Property<Guid?>("CreatedBy")
-                    .HasColumnType("uniqueidentifier");
-
-                b.Property<DateTimeOffset?>("DeactivatedAt")
-                    .HasColumnType("datetimeoffset");
-
-                b.Property<string>("Name")
-                    .IsRequired()
-                    .HasMaxLength(60)
-                    .HasColumnType("nvarchar(60)")
-                    .UseCollation("Latin1_General_100_CI_AS");
-
-                b.Property<DateTimeOffset?>("UpdatedAt")
-                    .HasColumnType("datetimeoffset");
-
-                b.Property<Guid?>("UpdatedBy")
-                    .HasColumnType("uniqueidentifier");
-
-                b.Property<int>("Version")
-                    .IsConcurrencyToken()
-                    .HasColumnType("int");
-
-                b.HasKey("Id");
-
-                b.HasIndex("Name")
-                    .IsUnique();
-
-                b.ToTable("Brands", "Vehicles");
-            });
-
-        modelBuilder.Entity("GarageBuddy.Vehicles.Catalogue.BrandModel", b =>
-            {
-                b.Property<Guid>("Id")
-                    .HasColumnType("uniqueidentifier");
-
-                b.Property<Guid>("BrandId")
-                    .HasColumnType("uniqueidentifier");
-
-                b.Property<DateTimeOffset>("CreatedAt")
-                    .HasColumnType("datetimeoffset");
-
-                b.Property<Guid?>("CreatedBy")
-                    .HasColumnType("uniqueidentifier");
-
-                b.Property<DateTimeOffset?>("DeactivatedAt")
-                    .HasColumnType("datetimeoffset");
-
-                b.Property<string>("Name")
-                    .IsRequired()
-                    .HasMaxLength(50)
-                    .HasColumnType("nvarchar(50)")
-                    .UseCollation("Latin1_General_100_CI_AS");
-
-                b.Property<DateTimeOffset?>("UpdatedAt")
-                    .HasColumnType("datetimeoffset");
-
-                b.Property<Guid?>("UpdatedBy")
-                    .HasColumnType("uniqueidentifier");
-
-                b.Property<int>("Version")
-                    .IsConcurrencyToken()
-                    .HasColumnType("int");
-
-                b.HasKey("Id");
-
-                b.HasIndex("BrandId", "Name")
-                    .IsUnique();
-
-                b.ToTable("BrandModels", "Vehicles");
-            });
-
-        modelBuilder.Entity("GarageBuddy.Vehicles.Customers.Customer", b =>
-            {
-                b.Property<Guid>("Id")
-                    .HasColumnType("uniqueidentifier");
-
-                b.Property<string>("Address")
-                    .HasMaxLength(200)
-                    .HasColumnType("nvarchar(200)")
-                    .UseCollation("Latin1_General_100_CI_AS");
-
-                b.Property<string>("CompanyName")
-                    .HasMaxLength(80)
-                    .HasColumnType("nvarchar(80)")
-                    .UseCollation("Latin1_General_100_CI_AS");
-
-                b.Property<DateTimeOffset>("CreatedAt")
-                    .HasColumnType("datetimeoffset");
-
-                b.Property<Guid?>("CreatedBy")
-                    .HasColumnType("uniqueidentifier");
-
-                b.Property<DateTimeOffset?>("DeactivatedAt")
-                    .HasColumnType("datetimeoffset");
-
-                b.Property<string>("Description")
-                    .HasMaxLength(2000)
-                    .HasColumnType("nvarchar(2000)")
-                    .UseCollation("Latin1_General_100_CI_AS");
-
-                b.Property<string>("Email")
-                    .HasMaxLength(150)
-                    .HasColumnType("nvarchar(150)")
-                    .UseCollation("Latin1_General_100_CI_AS");
-
-                b.Property<string>("ImageUrl")
-                    .HasMaxLength(2048)
-                    .HasColumnType("nvarchar(2048)")
-                    .UseCollation("Latin1_General_100_CI_AS");
-
-                b.Property<string>("Name")
-                    .IsRequired()
-                    .HasMaxLength(150)
-                    .HasColumnType("nvarchar(150)")
-                    .UseCollation("Latin1_General_100_CI_AS");
-
-                b.Property<string>("Phone")
-                    .HasMaxLength(80)
-                    .HasColumnType("nvarchar(80)")
-                    .UseCollation("Latin1_General_100_CI_AS");
-
-                b.Property<DateTimeOffset?>("UpdatedAt")
-                    .HasColumnType("datetimeoffset");
-
-                b.Property<Guid?>("UpdatedBy")
-                    .HasColumnType("uniqueidentifier");
-
-                b.Property<Guid?>("UserId")
-                    .HasColumnType("uniqueidentifier");
-
-                b.Property<int>("Version")
-                    .IsConcurrencyToken()
-                    .HasColumnType("int");
-
-                b.HasKey("Id");
-
-                b.HasIndex("UserId");
-
-                b.ToTable("Customers", "Vehicles");
-            });
-
-        modelBuilder.Entity("GarageBuddy.Vehicles.Catalogue.DriveType", b =>
-            {
-                b.Property<Guid>("Id")
-                    .HasColumnType("uniqueidentifier");
-
-                b.Property<DateTimeOffset>("CreatedAt")
-                    .HasColumnType("datetimeoffset");
-
-                b.Property<Guid?>("CreatedBy")
-                    .HasColumnType("uniqueidentifier");
-
-                b.Property<DateTimeOffset?>("DeactivatedAt")
-                    .HasColumnType("datetimeoffset");
-
-                b.Property<string>("Name")
-                    .IsRequired()
-                    .HasMaxLength(50)
-                    .HasColumnType("nvarchar(50)")
-                    .UseCollation("Latin1_General_100_CI_AS");
-
-                b.Property<DateTimeOffset?>("UpdatedAt")
-                    .HasColumnType("datetimeoffset");
-
-                b.Property<Guid?>("UpdatedBy")
-                    .HasColumnType("uniqueidentifier");
-
-                b.Property<int>("Version")
-                    .IsConcurrencyToken()
-                    .HasColumnType("int");
-
-                b.HasKey("Id");
-
-                b.HasIndex("Name")
-                    .IsUnique();
-
-                b.ToTable("DriveTypes", "Vehicles");
-            });
-
-        modelBuilder.Entity("GarageBuddy.Vehicles.Catalogue.FuelType", b =>
-            {
-                b.Property<Guid>("Id")
-                    .HasColumnType("uniqueidentifier");
-
-                b.Property<DateTimeOffset>("CreatedAt")
-                    .HasColumnType("datetimeoffset");
-
-                b.Property<Guid?>("CreatedBy")
-                    .HasColumnType("uniqueidentifier");
-
-                b.Property<DateTimeOffset?>("DeactivatedAt")
-                    .HasColumnType("datetimeoffset");
-
-                b.Property<string>("Name")
-                    .IsRequired()
-                    .HasMaxLength(50)
-                    .HasColumnType("nvarchar(50)")
-                    .UseCollation("Latin1_General_100_CI_AS");
-
-                b.Property<DateTimeOffset?>("UpdatedAt")
-                    .HasColumnType("datetimeoffset");
-
-                b.Property<Guid?>("UpdatedBy")
-                    .HasColumnType("uniqueidentifier");
-
-                b.Property<int>("Version")
-                    .IsConcurrencyToken()
-                    .HasColumnType("int");
-
-                b.HasKey("Id");
-
-                b.HasIndex("Name")
-                    .IsUnique();
-
-                b.ToTable("FuelTypes", "Vehicles");
-            });
-
-        modelBuilder.Entity("GarageBuddy.Vehicles.Catalogue.GearboxType", b =>
-            {
-                b.Property<Guid>("Id")
-                    .HasColumnType("uniqueidentifier");
-
-                b.Property<DateTimeOffset>("CreatedAt")
-                    .HasColumnType("datetimeoffset");
-
-                b.Property<Guid?>("CreatedBy")
-                    .HasColumnType("uniqueidentifier");
-
-                b.Property<DateTimeOffset?>("DeactivatedAt")
-                    .HasColumnType("datetimeoffset");
-
-                b.Property<string>("Name")
-                    .IsRequired()
-                    .HasMaxLength(50)
-                    .HasColumnType("nvarchar(50)")
-                    .UseCollation("Latin1_General_100_CI_AS");
-
-                b.Property<DateTimeOffset?>("UpdatedAt")
-                    .HasColumnType("datetimeoffset");
-
-                b.Property<Guid?>("UpdatedBy")
-                    .HasColumnType("uniqueidentifier");
-
-                b.Property<int>("Version")
-                    .IsConcurrencyToken()
-                    .HasColumnType("int");
-
-                b.HasKey("Id");
-
-                b.HasIndex("Name")
-                    .IsUnique();
-
-                b.ToTable("GearboxTypes", "Vehicles");
-            });
-
-        modelBuilder.Entity("GarageBuddy.Vehicles.Vehicle", b =>
-            {
-                b.Property<Guid>("Id")
-                    .HasColumnType("uniqueidentifier");
-
-                b.Property<Guid>("BrandId")
-                    .HasColumnType("uniqueidentifier");
-
-                b.Property<Guid?>("BrandModelId")
-                    .HasColumnType("uniqueidentifier");
-
-                b.Property<DateTimeOffset>("CreatedAt")
-                    .HasColumnType("datetimeoffset");
-
-                b.Property<Guid?>("CreatedBy")
-                    .HasColumnType("uniqueidentifier");
-
-                b.Property<Guid>("CustomerId")
-                    .HasColumnType("uniqueidentifier");
-
-                b.Property<DateOnly?>("DateOfManufacture")
-                    .HasColumnType("date");
-
-                b.Property<DateTimeOffset?>("DeactivatedAt")
-                    .HasColumnType("datetimeoffset");
-
-                b.Property<string>("Description")
-                    .HasMaxLength(2000)
-                    .HasColumnType("nvarchar(2000)")
-                    .UseCollation("Latin1_General_100_CI_AS");
-
-                b.Property<Guid?>("DriveTypeId")
-                    .HasColumnType("uniqueidentifier");
-
-                b.Property<int?>("EngineCapacity")
-                    .HasColumnType("int");
-
-                b.Property<int?>("EngineHorsePower")
-                    .HasColumnType("int");
-
-                b.Property<Guid?>("FuelTypeId")
-                    .HasColumnType("uniqueidentifier");
-
-                b.Property<Guid?>("GearboxTypeId")
-                    .HasColumnType("uniqueidentifier");
-
-                b.Property<string>("RegistrationNumber")
-                    .HasMaxLength(15)
-                    .HasColumnType("nvarchar(15)")
-                    .UseCollation("Latin1_General_100_CI_AS");
-
-                b.Property<DateTimeOffset?>("UpdatedAt")
-                    .HasColumnType("datetimeoffset");
-
-                b.Property<Guid?>("UpdatedBy")
-                    .HasColumnType("uniqueidentifier");
-
-                b.Property<string>("VehicleIdentificationNumber")
-                    .HasMaxLength(17)
-                    .HasColumnType("nvarchar(17)")
-                    .UseCollation("Latin1_General_100_CI_AS");
-
-                b.Property<int>("Version")
-                    .IsConcurrencyToken()
-                    .HasColumnType("int");
-
-                b.HasKey("Id");
-
-                b.HasIndex("BrandId");
-
-                b.HasIndex("BrandModelId");
-
-                b.HasIndex("CustomerId");
-
-                b.HasIndex("DriveTypeId");
-
-                b.HasIndex("FuelTypeId");
-
-                b.HasIndex("GearboxTypeId");
-
-                b.ToTable("Vehicles", "Vehicles");
+                b.ToTable("Users");
             });
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>
@@ -568,7 +566,7 @@ partial class _20261227181933_OneGarage
 
                 b.HasIndex("RoleId");
 
-                b.ToTable("RoleClaims", "Access");
+                b.ToTable("RoleClaims");
             });
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<System.Guid>", b =>
@@ -592,18 +590,16 @@ partial class _20261227181933_OneGarage
 
                 b.HasIndex("UserId");
 
-                b.ToTable("UserClaims", "Access");
+                b.ToTable("UserClaims");
             });
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserLogin<System.Guid>", b =>
             {
                 b.Property<string>("LoginProvider")
-                    .HasMaxLength(128)
-                    .HasColumnType("nvarchar(128)");
+                    .HasColumnType("nvarchar(450)");
 
                 b.Property<string>("ProviderKey")
-                    .HasMaxLength(128)
-                    .HasColumnType("nvarchar(128)");
+                    .HasColumnType("nvarchar(450)");
 
                 b.Property<string>("ProviderDisplayName")
                     .HasColumnType("nvarchar(max)");
@@ -615,7 +611,7 @@ partial class _20261227181933_OneGarage
 
                 b.HasIndex("UserId");
 
-                b.ToTable("UserLogins", "Access");
+                b.ToTable("UserLogins");
             });
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserRole<System.Guid>", b =>
@@ -630,7 +626,7 @@ partial class _20261227181933_OneGarage
 
                 b.HasIndex("RoleId");
 
-                b.ToTable("UserRoles", "Access");
+                b.ToTable("UserRoles");
             });
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserToken<System.Guid>", b =>
@@ -639,25 +635,31 @@ partial class _20261227181933_OneGarage
                     .HasColumnType("uniqueidentifier");
 
                 b.Property<string>("LoginProvider")
-                    .HasMaxLength(128)
-                    .HasColumnType("nvarchar(128)");
+                    .HasColumnType("nvarchar(450)");
 
                 b.Property<string>("Name")
-                    .HasMaxLength(128)
-                    .HasColumnType("nvarchar(128)");
+                    .HasColumnType("nvarchar(450)");
 
                 b.Property<string>("Value")
                     .HasColumnType("nvarchar(max)");
 
                 b.HasKey("UserId", "LoginProvider", "Name");
 
-                b.ToTable("UserTokens", "Access");
+                b.ToTable("UserTokens");
             });
 
-        modelBuilder.Entity("GarageBuddy.Vehicles.Catalogue.BrandModel", b =>
+        modelBuilder.Entity("GarageBuddy.Domain.Customers.Customer", b =>
             {
-                b.HasOne("GarageBuddy.Vehicles.Catalogue.Brand", "Brand")
+                b.HasOne("GarageBuddy.Infrastructure.Identity.Entities.User", null)
                     .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+        modelBuilder.Entity("GarageBuddy.Domain.Vehicles.BrandModel", b =>
+            {
+                b.HasOne("GarageBuddy.Domain.Vehicles.Brand", "Brand")
+                    .WithMany("BrandModels")
                     .HasForeignKey("BrandId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
@@ -665,44 +667,36 @@ partial class _20261227181933_OneGarage
                 b.Navigation("Brand");
             });
 
-        modelBuilder.Entity("GarageBuddy.Vehicles.Customers.Customer", b =>
+        modelBuilder.Entity("GarageBuddy.Domain.Vehicles.Vehicle", b =>
             {
-                b.HasOne("GarageBuddy.Access.User", null)
-                    .WithMany()
-                    .HasForeignKey("UserId")
-                    .OnDelete(DeleteBehavior.Restrict);
-            });
-
-        modelBuilder.Entity("GarageBuddy.Vehicles.Vehicle", b =>
-            {
-                b.HasOne("GarageBuddy.Vehicles.Catalogue.Brand", "Brand")
+                b.HasOne("GarageBuddy.Domain.Vehicles.Brand", "Brand")
                     .WithMany()
                     .HasForeignKey("BrandId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
 
-                b.HasOne("GarageBuddy.Vehicles.Catalogue.BrandModel", "BrandModel")
+                b.HasOne("GarageBuddy.Domain.Vehicles.BrandModel", "BrandModel")
                     .WithMany()
                     .HasForeignKey("BrandModelId")
                     .OnDelete(DeleteBehavior.Restrict);
 
-                b.HasOne("GarageBuddy.Vehicles.Customers.Customer", "Customer")
+                b.HasOne("GarageBuddy.Domain.Customers.Customer", "Customer")
                     .WithMany()
                     .HasForeignKey("CustomerId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
 
-                b.HasOne("GarageBuddy.Vehicles.Catalogue.DriveType", "DriveType")
+                b.HasOne("GarageBuddy.Domain.Vehicles.DrivetrainType", "DrivetrainType")
                     .WithMany()
-                    .HasForeignKey("DriveTypeId")
+                    .HasForeignKey("DrivetrainTypeId")
                     .OnDelete(DeleteBehavior.Restrict);
 
-                b.HasOne("GarageBuddy.Vehicles.Catalogue.FuelType", "FuelType")
+                b.HasOne("GarageBuddy.Domain.Vehicles.FuelType", "FuelType")
                     .WithMany()
                     .HasForeignKey("FuelTypeId")
                     .OnDelete(DeleteBehavior.Restrict);
 
-                b.HasOne("GarageBuddy.Vehicles.Catalogue.GearboxType", "GearboxType")
+                b.HasOne("GarageBuddy.Domain.Vehicles.GearboxType", "GearboxType")
                     .WithMany()
                     .HasForeignKey("GearboxTypeId")
                     .OnDelete(DeleteBehavior.Restrict);
@@ -713,7 +707,7 @@ partial class _20261227181933_OneGarage
 
                 b.Navigation("Customer");
 
-                b.Navigation("DriveType");
+                b.Navigation("DrivetrainType");
 
                 b.Navigation("FuelType");
 
@@ -722,7 +716,7 @@ partial class _20261227181933_OneGarage
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>
             {
-                b.HasOne("GarageBuddy.Access.Role", null)
+                b.HasOne("GarageBuddy.Infrastructure.Identity.Entities.Role", null)
                     .WithMany()
                     .HasForeignKey("RoleId")
                     .OnDelete(DeleteBehavior.Cascade)
@@ -731,7 +725,7 @@ partial class _20261227181933_OneGarage
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<System.Guid>", b =>
             {
-                b.HasOne("GarageBuddy.Access.User", null)
+                b.HasOne("GarageBuddy.Infrastructure.Identity.Entities.User", null)
                     .WithMany()
                     .HasForeignKey("UserId")
                     .OnDelete(DeleteBehavior.Cascade)
@@ -740,7 +734,7 @@ partial class _20261227181933_OneGarage
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserLogin<System.Guid>", b =>
             {
-                b.HasOne("GarageBuddy.Access.User", null)
+                b.HasOne("GarageBuddy.Infrastructure.Identity.Entities.User", null)
                     .WithMany()
                     .HasForeignKey("UserId")
                     .OnDelete(DeleteBehavior.Cascade)
@@ -749,13 +743,13 @@ partial class _20261227181933_OneGarage
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserRole<System.Guid>", b =>
             {
-                b.HasOne("GarageBuddy.Access.Role", null)
+                b.HasOne("GarageBuddy.Infrastructure.Identity.Entities.Role", null)
                     .WithMany()
                     .HasForeignKey("RoleId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
 
-                b.HasOne("GarageBuddy.Access.User", null)
+                b.HasOne("GarageBuddy.Infrastructure.Identity.Entities.User", null)
                     .WithMany()
                     .HasForeignKey("UserId")
                     .OnDelete(DeleteBehavior.Cascade)
@@ -764,11 +758,16 @@ partial class _20261227181933_OneGarage
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserToken<System.Guid>", b =>
             {
-                b.HasOne("GarageBuddy.Access.User", null)
+                b.HasOne("GarageBuddy.Infrastructure.Identity.Entities.User", null)
                     .WithMany()
                     .HasForeignKey("UserId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
+            });
+
+        modelBuilder.Entity("GarageBuddy.Domain.Vehicles.Brand", b =>
+            {
+                b.Navigation("BrandModels");
             });
 #pragma warning restore 612, 618
     }

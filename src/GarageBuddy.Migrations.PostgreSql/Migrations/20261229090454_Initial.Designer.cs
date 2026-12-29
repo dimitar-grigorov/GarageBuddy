@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace GarageBuddy.Migrations.PostgreSql.Migrations;
 
 [DbContext(typeof(GarageDbContext))]
-[Migration("20261227181931_OneGarage")]
-partial class _20261227181931_OneGarage
+[Migration("20261229090454_Initial")]
+partial class _20261229090454_Initial
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -26,7 +26,524 @@ partial class _20261227181931_OneGarage
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-        modelBuilder.Entity("GarageBuddy.Access.Role", b =>
+        modelBuilder.Entity("GarageBuddy.Domain.Customers.Customer", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<string>("Address")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("address")
+                    .UseCollation("ci");
+
+                b.Property<string>("CompanyName")
+                    .HasMaxLength(80)
+                    .HasColumnType("character varying(80)")
+                    .HasColumnName("company_name")
+                    .UseCollation("ci");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<Guid?>("CreatedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("created_by");
+
+                b.Property<DateTimeOffset?>("DeactivatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("deactivated_at");
+
+                b.Property<string>("Description")
+                    .HasMaxLength(2000)
+                    .HasColumnType("character varying(2000)")
+                    .HasColumnName("description");
+
+                b.Property<string>("Email")
+                    .HasMaxLength(256)
+                    .HasColumnType("character varying(256)")
+                    .HasColumnName("email")
+                    .UseCollation("ci");
+
+                b.Property<string>("ImageUrl")
+                    .HasMaxLength(2048)
+                    .HasColumnType("character varying(2048)")
+                    .HasColumnName("image_url");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(150)
+                    .HasColumnType("character varying(150)")
+                    .HasColumnName("name")
+                    .UseCollation("ci");
+
+                b.Property<string>("Phone")
+                    .HasMaxLength(50)
+                    .HasColumnType("character varying(50)")
+                    .HasColumnName("phone")
+                    .UseCollation("ci");
+
+                b.Property<DateTimeOffset?>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.Property<Guid?>("UpdatedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("updated_by");
+
+                b.Property<Guid?>("UserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("user_id");
+
+                b.Property<int>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("integer")
+                    .HasColumnName("version");
+
+                b.HasKey("Id")
+                    .HasName("pk_customers");
+
+                b.HasIndex("UserId")
+                    .HasDatabaseName("ix_customers_user_id");
+
+                b.ToTable("customers");
+            });
+
+        modelBuilder.Entity("GarageBuddy.Domain.Garages.Garage", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<string>("Address")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("address")
+                    .UseCollation("ci");
+
+                b.Property<string>("Coordinates")
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("coordinates")
+                    .UseCollation("ci");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<Guid?>("CreatedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("created_by");
+
+                b.Property<string>("Description")
+                    .HasMaxLength(2000)
+                    .HasColumnType("character varying(2000)")
+                    .HasColumnName("description");
+
+                b.Property<string>("Email")
+                    .HasMaxLength(256)
+                    .HasColumnType("character varying(256)")
+                    .HasColumnName("email")
+                    .UseCollation("ci");
+
+                b.Property<string>("ImageUrl")
+                    .HasMaxLength(2048)
+                    .HasColumnType("character varying(2048)")
+                    .HasColumnName("image_url");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("name")
+                    .UseCollation("ci");
+
+                b.Property<string>("Phone")
+                    .HasMaxLength(50)
+                    .HasColumnType("character varying(50)")
+                    .HasColumnName("phone")
+                    .UseCollation("ci");
+
+                b.Property<DateTimeOffset?>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.Property<Guid?>("UpdatedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("updated_by");
+
+                b.Property<int>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("integer")
+                    .HasColumnName("version");
+
+                b.Property<string>("WorkingHours")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("working_hours")
+                    .UseCollation("ci");
+
+                b.HasKey("Id")
+                    .HasName("pk_garages");
+
+                b.ToTable("garages");
+            });
+
+        modelBuilder.Entity("GarageBuddy.Domain.Vehicles.Brand", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<Guid?>("CreatedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("created_by");
+
+                b.Property<DateTimeOffset?>("DeactivatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("deactivated_at");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(60)
+                    .HasColumnType("character varying(60)")
+                    .HasColumnName("name")
+                    .UseCollation("ci");
+
+                b.Property<DateTimeOffset?>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.Property<Guid?>("UpdatedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("updated_by");
+
+                b.Property<int>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("integer")
+                    .HasColumnName("version");
+
+                b.HasKey("Id")
+                    .HasName("pk_brands");
+
+                b.HasIndex("Name")
+                    .IsUnique()
+                    .HasDatabaseName("ix_brands_name");
+
+                b.ToTable("brands");
+            });
+
+        modelBuilder.Entity("GarageBuddy.Domain.Vehicles.BrandModel", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<Guid>("BrandId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("brand_id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<Guid?>("CreatedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("created_by");
+
+                b.Property<DateTimeOffset?>("DeactivatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("deactivated_at");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(60)
+                    .HasColumnType("character varying(60)")
+                    .HasColumnName("name")
+                    .UseCollation("ci");
+
+                b.Property<DateTimeOffset?>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.Property<Guid?>("UpdatedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("updated_by");
+
+                b.Property<int>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("integer")
+                    .HasColumnName("version");
+
+                b.HasKey("Id")
+                    .HasName("pk_brand_models");
+
+                b.HasIndex("BrandId", "Name")
+                    .IsUnique()
+                    .HasDatabaseName("ix_brand_models_brand_id_name");
+
+                b.ToTable("brand_models");
+            });
+
+        modelBuilder.Entity("GarageBuddy.Domain.Vehicles.DrivetrainType", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<Guid?>("CreatedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("created_by");
+
+                b.Property<DateTimeOffset?>("DeactivatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("deactivated_at");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(60)
+                    .HasColumnType("character varying(60)")
+                    .HasColumnName("name")
+                    .UseCollation("ci");
+
+                b.Property<DateTimeOffset?>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.Property<Guid?>("UpdatedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("updated_by");
+
+                b.Property<int>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("integer")
+                    .HasColumnName("version");
+
+                b.HasKey("Id")
+                    .HasName("pk_drivetrain_types");
+
+                b.HasIndex("Name")
+                    .IsUnique()
+                    .HasDatabaseName("ix_drivetrain_types_name");
+
+                b.ToTable("drivetrain_types");
+            });
+
+        modelBuilder.Entity("GarageBuddy.Domain.Vehicles.FuelType", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<Guid?>("CreatedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("created_by");
+
+                b.Property<DateTimeOffset?>("DeactivatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("deactivated_at");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(60)
+                    .HasColumnType("character varying(60)")
+                    .HasColumnName("name")
+                    .UseCollation("ci");
+
+                b.Property<DateTimeOffset?>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.Property<Guid?>("UpdatedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("updated_by");
+
+                b.Property<int>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("integer")
+                    .HasColumnName("version");
+
+                b.HasKey("Id")
+                    .HasName("pk_fuel_types");
+
+                b.HasIndex("Name")
+                    .IsUnique()
+                    .HasDatabaseName("ix_fuel_types_name");
+
+                b.ToTable("fuel_types");
+            });
+
+        modelBuilder.Entity("GarageBuddy.Domain.Vehicles.GearboxType", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<Guid?>("CreatedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("created_by");
+
+                b.Property<DateTimeOffset?>("DeactivatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("deactivated_at");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(60)
+                    .HasColumnType("character varying(60)")
+                    .HasColumnName("name")
+                    .UseCollation("ci");
+
+                b.Property<DateTimeOffset?>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.Property<Guid?>("UpdatedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("updated_by");
+
+                b.Property<int>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("integer")
+                    .HasColumnName("version");
+
+                b.HasKey("Id")
+                    .HasName("pk_gearbox_types");
+
+                b.HasIndex("Name")
+                    .IsUnique()
+                    .HasDatabaseName("ix_gearbox_types_name");
+
+                b.ToTable("gearbox_types");
+            });
+
+        modelBuilder.Entity("GarageBuddy.Domain.Vehicles.Vehicle", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<Guid>("BrandId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("brand_id");
+
+                b.Property<Guid?>("BrandModelId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("brand_model_id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<Guid?>("CreatedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("created_by");
+
+                b.Property<Guid>("CustomerId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("customer_id");
+
+                b.Property<DateOnly?>("DateOfManufacture")
+                    .HasColumnType("date")
+                    .HasColumnName("date_of_manufacture");
+
+                b.Property<DateTimeOffset?>("DeactivatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("deactivated_at");
+
+                b.Property<string>("Description")
+                    .HasMaxLength(2000)
+                    .HasColumnType("character varying(2000)")
+                    .HasColumnName("description");
+
+                b.Property<Guid?>("DrivetrainTypeId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("drivetrain_type_id");
+
+                b.Property<int?>("EngineCapacity")
+                    .HasColumnType("integer")
+                    .HasColumnName("engine_capacity");
+
+                b.Property<int?>("EngineHorsepower")
+                    .HasColumnType("integer")
+                    .HasColumnName("engine_horsepower");
+
+                b.Property<Guid?>("FuelTypeId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("fuel_type_id");
+
+                b.Property<Guid?>("GearboxTypeId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("gearbox_type_id");
+
+                b.Property<string>("RegistrationNumber")
+                    .HasMaxLength(15)
+                    .HasColumnType("character varying(15)")
+                    .HasColumnName("registration_number")
+                    .UseCollation("ci");
+
+                b.Property<DateTimeOffset?>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.Property<Guid?>("UpdatedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("updated_by");
+
+                b.Property<string>("VehicleIdentificationNumber")
+                    .HasMaxLength(17)
+                    .HasColumnType("character varying(17)")
+                    .HasColumnName("vehicle_identification_number")
+                    .UseCollation("ci");
+
+                b.Property<int>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("integer")
+                    .HasColumnName("version");
+
+                b.HasKey("Id")
+                    .HasName("pk_vehicles");
+
+                b.HasIndex("BrandId")
+                    .HasDatabaseName("ix_vehicles_brand_id");
+
+                b.HasIndex("BrandModelId")
+                    .HasDatabaseName("ix_vehicles_brand_model_id");
+
+                b.HasIndex("CustomerId")
+                    .HasDatabaseName("ix_vehicles_customer_id");
+
+                b.HasIndex("DrivetrainTypeId")
+                    .HasDatabaseName("ix_vehicles_drivetrain_type_id");
+
+                b.HasIndex("FuelTypeId")
+                    .HasDatabaseName("ix_vehicles_fuel_type_id");
+
+                b.HasIndex("GearboxTypeId")
+                    .HasDatabaseName("ix_vehicles_gearbox_type_id");
+
+                b.ToTable("vehicles");
+            });
+
+        modelBuilder.Entity("GarageBuddy.Infrastructure.Identity.Entities.Role", b =>
             {
                 b.Property<Guid>("Id")
                     .ValueGeneratedOnAdd()
@@ -53,12 +570,12 @@ partial class _20261227181931_OneGarage
 
                 b.HasIndex("NormalizedName")
                     .IsUnique()
-                    .HasDatabaseName("ix_roles_normalized_name");
+                    .HasDatabaseName("RoleNameIndex");
 
-                b.ToTable("roles", "access");
+                b.ToTable("roles");
             });
 
-        modelBuilder.Entity("GarageBuddy.Access.User", b =>
+        modelBuilder.Entity("GarageBuddy.Infrastructure.Identity.Entities.User", b =>
             {
                 b.Property<Guid>("Id")
                     .ValueGeneratedOnAdd()
@@ -81,6 +598,10 @@ partial class _20261227181931_OneGarage
                 b.Property<Guid?>("CreatedBy")
                     .HasColumnType("uuid")
                     .HasColumnName("created_by");
+
+                b.Property<DateTimeOffset?>("DeactivatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("deactivated_at");
 
                 b.Property<string>("Email")
                     .HasMaxLength(256)
@@ -148,535 +669,13 @@ partial class _20261227181931_OneGarage
 
                 b.HasIndex("NormalizedEmail")
                     .IsUnique()
-                    .HasDatabaseName("ix_users_normalized_email");
+                    .HasDatabaseName("EmailIndex");
 
                 b.HasIndex("NormalizedUserName")
                     .IsUnique()
-                    .HasDatabaseName("ix_users_normalized_user_name");
+                    .HasDatabaseName("UserNameIndex");
 
-                b.ToTable("users", "access");
-            });
-
-        modelBuilder.Entity("GarageBuddy.Settings.Garage", b =>
-            {
-                b.Property<Guid>("Id")
-                    .HasColumnType("uuid")
-                    .HasColumnName("id");
-
-                b.Property<string>("Address")
-                    .HasMaxLength(200)
-                    .HasColumnType("character varying(200)")
-                    .HasColumnName("address")
-                    .UseCollation("ci");
-
-                b.Property<string>("Coordinates")
-                    .HasMaxLength(40)
-                    .HasColumnType("character varying(40)")
-                    .HasColumnName("coordinates")
-                    .UseCollation("ci");
-
-                b.Property<DateTimeOffset>("CreatedAt")
-                    .HasColumnType("timestamp with time zone")
-                    .HasColumnName("created_at");
-
-                b.Property<Guid?>("CreatedBy")
-                    .HasColumnType("uuid")
-                    .HasColumnName("created_by");
-
-                b.Property<string>("Description")
-                    .HasMaxLength(2000)
-                    .HasColumnType("character varying(2000)")
-                    .HasColumnName("description")
-                    .UseCollation("ci");
-
-                b.Property<string>("Email")
-                    .HasMaxLength(150)
-                    .HasColumnType("character varying(150)")
-                    .HasColumnName("email")
-                    .UseCollation("ci");
-
-                b.Property<string>("ImageUrl")
-                    .HasMaxLength(2048)
-                    .HasColumnType("character varying(2048)")
-                    .HasColumnName("image_url")
-                    .UseCollation("ci");
-
-                b.Property<string>("Name")
-                    .IsRequired()
-                    .HasMaxLength(100)
-                    .HasColumnType("character varying(100)")
-                    .HasColumnName("name")
-                    .UseCollation("ci");
-
-                b.Property<string>("Phone")
-                    .HasMaxLength(30)
-                    .HasColumnType("character varying(30)")
-                    .HasColumnName("phone")
-                    .UseCollation("ci");
-
-                b.Property<DateTimeOffset?>("UpdatedAt")
-                    .HasColumnType("timestamp with time zone")
-                    .HasColumnName("updated_at");
-
-                b.Property<Guid?>("UpdatedBy")
-                    .HasColumnType("uuid")
-                    .HasColumnName("updated_by");
-
-                b.Property<int>("Version")
-                    .IsConcurrencyToken()
-                    .HasColumnType("integer")
-                    .HasColumnName("version");
-
-                b.Property<string>("WorkingHours")
-                    .HasMaxLength(100)
-                    .HasColumnType("character varying(100)")
-                    .HasColumnName("working_hours")
-                    .UseCollation("ci");
-
-                b.HasKey("Id")
-                    .HasName("pk_garages");
-
-                b.ToTable("garages", "settings");
-            });
-
-        modelBuilder.Entity("GarageBuddy.Vehicles.Catalogue.Brand", b =>
-            {
-                b.Property<Guid>("Id")
-                    .HasColumnType("uuid")
-                    .HasColumnName("id");
-
-                b.Property<DateTimeOffset>("CreatedAt")
-                    .HasColumnType("timestamp with time zone")
-                    .HasColumnName("created_at");
-
-                b.Property<Guid?>("CreatedBy")
-                    .HasColumnType("uuid")
-                    .HasColumnName("created_by");
-
-                b.Property<DateTimeOffset?>("DeactivatedAt")
-                    .HasColumnType("timestamp with time zone")
-                    .HasColumnName("deactivated_at");
-
-                b.Property<string>("Name")
-                    .IsRequired()
-                    .HasMaxLength(60)
-                    .HasColumnType("character varying(60)")
-                    .HasColumnName("name")
-                    .UseCollation("ci");
-
-                b.Property<DateTimeOffset?>("UpdatedAt")
-                    .HasColumnType("timestamp with time zone")
-                    .HasColumnName("updated_at");
-
-                b.Property<Guid?>("UpdatedBy")
-                    .HasColumnType("uuid")
-                    .HasColumnName("updated_by");
-
-                b.Property<int>("Version")
-                    .IsConcurrencyToken()
-                    .HasColumnType("integer")
-                    .HasColumnName("version");
-
-                b.HasKey("Id")
-                    .HasName("pk_brands");
-
-                b.HasIndex("Name")
-                    .IsUnique()
-                    .HasDatabaseName("ix_brands_name");
-
-                b.ToTable("brands", "vehicles");
-            });
-
-        modelBuilder.Entity("GarageBuddy.Vehicles.Catalogue.BrandModel", b =>
-            {
-                b.Property<Guid>("Id")
-                    .HasColumnType("uuid")
-                    .HasColumnName("id");
-
-                b.Property<Guid>("BrandId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("brand_id");
-
-                b.Property<DateTimeOffset>("CreatedAt")
-                    .HasColumnType("timestamp with time zone")
-                    .HasColumnName("created_at");
-
-                b.Property<Guid?>("CreatedBy")
-                    .HasColumnType("uuid")
-                    .HasColumnName("created_by");
-
-                b.Property<DateTimeOffset?>("DeactivatedAt")
-                    .HasColumnType("timestamp with time zone")
-                    .HasColumnName("deactivated_at");
-
-                b.Property<string>("Name")
-                    .IsRequired()
-                    .HasMaxLength(50)
-                    .HasColumnType("character varying(50)")
-                    .HasColumnName("name")
-                    .UseCollation("ci");
-
-                b.Property<DateTimeOffset?>("UpdatedAt")
-                    .HasColumnType("timestamp with time zone")
-                    .HasColumnName("updated_at");
-
-                b.Property<Guid?>("UpdatedBy")
-                    .HasColumnType("uuid")
-                    .HasColumnName("updated_by");
-
-                b.Property<int>("Version")
-                    .IsConcurrencyToken()
-                    .HasColumnType("integer")
-                    .HasColumnName("version");
-
-                b.HasKey("Id")
-                    .HasName("pk_brand_models");
-
-                b.HasIndex("BrandId", "Name")
-                    .IsUnique()
-                    .HasDatabaseName("ix_brand_models_brand_id_name");
-
-                b.ToTable("brand_models", "vehicles");
-            });
-
-        modelBuilder.Entity("GarageBuddy.Vehicles.Customers.Customer", b =>
-            {
-                b.Property<Guid>("Id")
-                    .HasColumnType("uuid")
-                    .HasColumnName("id");
-
-                b.Property<string>("Address")
-                    .HasMaxLength(200)
-                    .HasColumnType("character varying(200)")
-                    .HasColumnName("address")
-                    .UseCollation("ci");
-
-                b.Property<string>("CompanyName")
-                    .HasMaxLength(80)
-                    .HasColumnType("character varying(80)")
-                    .HasColumnName("company_name")
-                    .UseCollation("ci");
-
-                b.Property<DateTimeOffset>("CreatedAt")
-                    .HasColumnType("timestamp with time zone")
-                    .HasColumnName("created_at");
-
-                b.Property<Guid?>("CreatedBy")
-                    .HasColumnType("uuid")
-                    .HasColumnName("created_by");
-
-                b.Property<DateTimeOffset?>("DeactivatedAt")
-                    .HasColumnType("timestamp with time zone")
-                    .HasColumnName("deactivated_at");
-
-                b.Property<string>("Description")
-                    .HasMaxLength(2000)
-                    .HasColumnType("character varying(2000)")
-                    .HasColumnName("description")
-                    .UseCollation("ci");
-
-                b.Property<string>("Email")
-                    .HasMaxLength(150)
-                    .HasColumnType("character varying(150)")
-                    .HasColumnName("email")
-                    .UseCollation("ci");
-
-                b.Property<string>("ImageUrl")
-                    .HasMaxLength(2048)
-                    .HasColumnType("character varying(2048)")
-                    .HasColumnName("image_url")
-                    .UseCollation("ci");
-
-                b.Property<string>("Name")
-                    .IsRequired()
-                    .HasMaxLength(150)
-                    .HasColumnType("character varying(150)")
-                    .HasColumnName("name")
-                    .UseCollation("ci");
-
-                b.Property<string>("Phone")
-                    .HasMaxLength(80)
-                    .HasColumnType("character varying(80)")
-                    .HasColumnName("phone")
-                    .UseCollation("ci");
-
-                b.Property<DateTimeOffset?>("UpdatedAt")
-                    .HasColumnType("timestamp with time zone")
-                    .HasColumnName("updated_at");
-
-                b.Property<Guid?>("UpdatedBy")
-                    .HasColumnType("uuid")
-                    .HasColumnName("updated_by");
-
-                b.Property<Guid?>("UserId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("user_id");
-
-                b.Property<int>("Version")
-                    .IsConcurrencyToken()
-                    .HasColumnType("integer")
-                    .HasColumnName("version");
-
-                b.HasKey("Id")
-                    .HasName("pk_customers");
-
-                b.HasIndex("UserId")
-                    .HasDatabaseName("ix_customers_user_id");
-
-                b.ToTable("customers", "vehicles");
-            });
-
-        modelBuilder.Entity("GarageBuddy.Vehicles.Catalogue.DriveType", b =>
-            {
-                b.Property<Guid>("Id")
-                    .HasColumnType("uuid")
-                    .HasColumnName("id");
-
-                b.Property<DateTimeOffset>("CreatedAt")
-                    .HasColumnType("timestamp with time zone")
-                    .HasColumnName("created_at");
-
-                b.Property<Guid?>("CreatedBy")
-                    .HasColumnType("uuid")
-                    .HasColumnName("created_by");
-
-                b.Property<DateTimeOffset?>("DeactivatedAt")
-                    .HasColumnType("timestamp with time zone")
-                    .HasColumnName("deactivated_at");
-
-                b.Property<string>("Name")
-                    .IsRequired()
-                    .HasMaxLength(50)
-                    .HasColumnType("character varying(50)")
-                    .HasColumnName("name")
-                    .UseCollation("ci");
-
-                b.Property<DateTimeOffset?>("UpdatedAt")
-                    .HasColumnType("timestamp with time zone")
-                    .HasColumnName("updated_at");
-
-                b.Property<Guid?>("UpdatedBy")
-                    .HasColumnType("uuid")
-                    .HasColumnName("updated_by");
-
-                b.Property<int>("Version")
-                    .IsConcurrencyToken()
-                    .HasColumnType("integer")
-                    .HasColumnName("version");
-
-                b.HasKey("Id")
-                    .HasName("pk_drive_types");
-
-                b.HasIndex("Name")
-                    .IsUnique()
-                    .HasDatabaseName("ix_drive_types_name");
-
-                b.ToTable("drive_types", "vehicles");
-            });
-
-        modelBuilder.Entity("GarageBuddy.Vehicles.Catalogue.FuelType", b =>
-            {
-                b.Property<Guid>("Id")
-                    .HasColumnType("uuid")
-                    .HasColumnName("id");
-
-                b.Property<DateTimeOffset>("CreatedAt")
-                    .HasColumnType("timestamp with time zone")
-                    .HasColumnName("created_at");
-
-                b.Property<Guid?>("CreatedBy")
-                    .HasColumnType("uuid")
-                    .HasColumnName("created_by");
-
-                b.Property<DateTimeOffset?>("DeactivatedAt")
-                    .HasColumnType("timestamp with time zone")
-                    .HasColumnName("deactivated_at");
-
-                b.Property<string>("Name")
-                    .IsRequired()
-                    .HasMaxLength(50)
-                    .HasColumnType("character varying(50)")
-                    .HasColumnName("name")
-                    .UseCollation("ci");
-
-                b.Property<DateTimeOffset?>("UpdatedAt")
-                    .HasColumnType("timestamp with time zone")
-                    .HasColumnName("updated_at");
-
-                b.Property<Guid?>("UpdatedBy")
-                    .HasColumnType("uuid")
-                    .HasColumnName("updated_by");
-
-                b.Property<int>("Version")
-                    .IsConcurrencyToken()
-                    .HasColumnType("integer")
-                    .HasColumnName("version");
-
-                b.HasKey("Id")
-                    .HasName("pk_fuel_types");
-
-                b.HasIndex("Name")
-                    .IsUnique()
-                    .HasDatabaseName("ix_fuel_types_name");
-
-                b.ToTable("fuel_types", "vehicles");
-            });
-
-        modelBuilder.Entity("GarageBuddy.Vehicles.Catalogue.GearboxType", b =>
-            {
-                b.Property<Guid>("Id")
-                    .HasColumnType("uuid")
-                    .HasColumnName("id");
-
-                b.Property<DateTimeOffset>("CreatedAt")
-                    .HasColumnType("timestamp with time zone")
-                    .HasColumnName("created_at");
-
-                b.Property<Guid?>("CreatedBy")
-                    .HasColumnType("uuid")
-                    .HasColumnName("created_by");
-
-                b.Property<DateTimeOffset?>("DeactivatedAt")
-                    .HasColumnType("timestamp with time zone")
-                    .HasColumnName("deactivated_at");
-
-                b.Property<string>("Name")
-                    .IsRequired()
-                    .HasMaxLength(50)
-                    .HasColumnType("character varying(50)")
-                    .HasColumnName("name")
-                    .UseCollation("ci");
-
-                b.Property<DateTimeOffset?>("UpdatedAt")
-                    .HasColumnType("timestamp with time zone")
-                    .HasColumnName("updated_at");
-
-                b.Property<Guid?>("UpdatedBy")
-                    .HasColumnType("uuid")
-                    .HasColumnName("updated_by");
-
-                b.Property<int>("Version")
-                    .IsConcurrencyToken()
-                    .HasColumnType("integer")
-                    .HasColumnName("version");
-
-                b.HasKey("Id")
-                    .HasName("pk_gearbox_types");
-
-                b.HasIndex("Name")
-                    .IsUnique()
-                    .HasDatabaseName("ix_gearbox_types_name");
-
-                b.ToTable("gearbox_types", "vehicles");
-            });
-
-        modelBuilder.Entity("GarageBuddy.Vehicles.Vehicle", b =>
-            {
-                b.Property<Guid>("Id")
-                    .HasColumnType("uuid")
-                    .HasColumnName("id");
-
-                b.Property<Guid>("BrandId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("brand_id");
-
-                b.Property<Guid?>("BrandModelId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("brand_model_id");
-
-                b.Property<DateTimeOffset>("CreatedAt")
-                    .HasColumnType("timestamp with time zone")
-                    .HasColumnName("created_at");
-
-                b.Property<Guid?>("CreatedBy")
-                    .HasColumnType("uuid")
-                    .HasColumnName("created_by");
-
-                b.Property<Guid>("CustomerId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("customer_id");
-
-                b.Property<DateOnly?>("DateOfManufacture")
-                    .HasColumnType("date")
-                    .HasColumnName("date_of_manufacture");
-
-                b.Property<DateTimeOffset?>("DeactivatedAt")
-                    .HasColumnType("timestamp with time zone")
-                    .HasColumnName("deactivated_at");
-
-                b.Property<string>("Description")
-                    .HasMaxLength(2000)
-                    .HasColumnType("character varying(2000)")
-                    .HasColumnName("description")
-                    .UseCollation("ci");
-
-                b.Property<Guid?>("DriveTypeId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("drive_type_id");
-
-                b.Property<int?>("EngineCapacity")
-                    .HasColumnType("integer")
-                    .HasColumnName("engine_capacity");
-
-                b.Property<int?>("EngineHorsePower")
-                    .HasColumnType("integer")
-                    .HasColumnName("engine_horse_power");
-
-                b.Property<Guid?>("FuelTypeId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("fuel_type_id");
-
-                b.Property<Guid?>("GearboxTypeId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("gearbox_type_id");
-
-                b.Property<string>("RegistrationNumber")
-                    .HasMaxLength(15)
-                    .HasColumnType("character varying(15)")
-                    .HasColumnName("registration_number")
-                    .UseCollation("ci");
-
-                b.Property<DateTimeOffset?>("UpdatedAt")
-                    .HasColumnType("timestamp with time zone")
-                    .HasColumnName("updated_at");
-
-                b.Property<Guid?>("UpdatedBy")
-                    .HasColumnType("uuid")
-                    .HasColumnName("updated_by");
-
-                b.Property<string>("VehicleIdentificationNumber")
-                    .HasMaxLength(17)
-                    .HasColumnType("character varying(17)")
-                    .HasColumnName("vehicle_identification_number")
-                    .UseCollation("ci");
-
-                b.Property<int>("Version")
-                    .IsConcurrencyToken()
-                    .HasColumnType("integer")
-                    .HasColumnName("version");
-
-                b.HasKey("Id")
-                    .HasName("pk_vehicles");
-
-                b.HasIndex("BrandId")
-                    .HasDatabaseName("ix_vehicles_brand_id");
-
-                b.HasIndex("BrandModelId")
-                    .HasDatabaseName("ix_vehicles_brand_model_id");
-
-                b.HasIndex("CustomerId")
-                    .HasDatabaseName("ix_vehicles_customer_id");
-
-                b.HasIndex("DriveTypeId")
-                    .HasDatabaseName("ix_vehicles_drive_type_id");
-
-                b.HasIndex("FuelTypeId")
-                    .HasDatabaseName("ix_vehicles_fuel_type_id");
-
-                b.HasIndex("GearboxTypeId")
-                    .HasDatabaseName("ix_vehicles_gearbox_type_id");
-
-                b.ToTable("vehicles", "vehicles");
+                b.ToTable("users");
             });
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>
@@ -706,7 +705,7 @@ partial class _20261227181931_OneGarage
                 b.HasIndex("RoleId")
                     .HasDatabaseName("ix_role_claims_role_id");
 
-                b.ToTable("role_claims", "access");
+                b.ToTable("role_claims");
             });
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<System.Guid>", b =>
@@ -736,19 +735,17 @@ partial class _20261227181931_OneGarage
                 b.HasIndex("UserId")
                     .HasDatabaseName("ix_user_claims_user_id");
 
-                b.ToTable("user_claims", "access");
+                b.ToTable("user_claims");
             });
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserLogin<System.Guid>", b =>
             {
                 b.Property<string>("LoginProvider")
-                    .HasMaxLength(128)
-                    .HasColumnType("character varying(128)")
+                    .HasColumnType("text")
                     .HasColumnName("login_provider");
 
                 b.Property<string>("ProviderKey")
-                    .HasMaxLength(128)
-                    .HasColumnType("character varying(128)")
+                    .HasColumnType("text")
                     .HasColumnName("provider_key");
 
                 b.Property<string>("ProviderDisplayName")
@@ -765,7 +762,7 @@ partial class _20261227181931_OneGarage
                 b.HasIndex("UserId")
                     .HasDatabaseName("ix_user_logins_user_id");
 
-                b.ToTable("user_logins", "access");
+                b.ToTable("user_logins");
             });
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserRole<System.Guid>", b =>
@@ -784,7 +781,7 @@ partial class _20261227181931_OneGarage
                 b.HasIndex("RoleId")
                     .HasDatabaseName("ix_user_roles_role_id");
 
-                b.ToTable("user_roles", "access");
+                b.ToTable("user_roles");
             });
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserToken<System.Guid>", b =>
@@ -794,13 +791,11 @@ partial class _20261227181931_OneGarage
                     .HasColumnName("user_id");
 
                 b.Property<string>("LoginProvider")
-                    .HasMaxLength(128)
-                    .HasColumnType("character varying(128)")
+                    .HasColumnType("text")
                     .HasColumnName("login_provider");
 
                 b.Property<string>("Name")
-                    .HasMaxLength(128)
-                    .HasColumnType("character varying(128)")
+                    .HasColumnType("text")
                     .HasColumnName("name");
 
                 b.Property<string>("Value")
@@ -810,13 +805,22 @@ partial class _20261227181931_OneGarage
                 b.HasKey("UserId", "LoginProvider", "Name")
                     .HasName("pk_user_tokens");
 
-                b.ToTable("user_tokens", "access");
+                b.ToTable("user_tokens");
             });
 
-        modelBuilder.Entity("GarageBuddy.Vehicles.Catalogue.BrandModel", b =>
+        modelBuilder.Entity("GarageBuddy.Domain.Customers.Customer", b =>
             {
-                b.HasOne("GarageBuddy.Vehicles.Catalogue.Brand", "Brand")
+                b.HasOne("GarageBuddy.Infrastructure.Identity.Entities.User", null)
                     .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("fk_customers_users_user_id");
+            });
+
+        modelBuilder.Entity("GarageBuddy.Domain.Vehicles.BrandModel", b =>
+            {
+                b.HasOne("GarageBuddy.Domain.Vehicles.Brand", "Brand")
+                    .WithMany("BrandModels")
                     .HasForeignKey("BrandId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired()
@@ -825,50 +829,41 @@ partial class _20261227181931_OneGarage
                 b.Navigation("Brand");
             });
 
-        modelBuilder.Entity("GarageBuddy.Vehicles.Customers.Customer", b =>
+        modelBuilder.Entity("GarageBuddy.Domain.Vehicles.Vehicle", b =>
             {
-                b.HasOne("GarageBuddy.Access.User", null)
-                    .WithMany()
-                    .HasForeignKey("UserId")
-                    .OnDelete(DeleteBehavior.Restrict)
-                    .HasConstraintName("fk_customers_users_user_id");
-            });
-
-        modelBuilder.Entity("GarageBuddy.Vehicles.Vehicle", b =>
-            {
-                b.HasOne("GarageBuddy.Vehicles.Catalogue.Brand", "Brand")
+                b.HasOne("GarageBuddy.Domain.Vehicles.Brand", "Brand")
                     .WithMany()
                     .HasForeignKey("BrandId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired()
                     .HasConstraintName("fk_vehicles_brands_brand_id");
 
-                b.HasOne("GarageBuddy.Vehicles.Catalogue.BrandModel", "BrandModel")
+                b.HasOne("GarageBuddy.Domain.Vehicles.BrandModel", "BrandModel")
                     .WithMany()
                     .HasForeignKey("BrandModelId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .HasConstraintName("fk_vehicles_brand_models_brand_model_id");
 
-                b.HasOne("GarageBuddy.Vehicles.Customers.Customer", "Customer")
+                b.HasOne("GarageBuddy.Domain.Customers.Customer", "Customer")
                     .WithMany()
                     .HasForeignKey("CustomerId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired()
                     .HasConstraintName("fk_vehicles_customers_customer_id");
 
-                b.HasOne("GarageBuddy.Vehicles.Catalogue.DriveType", "DriveType")
+                b.HasOne("GarageBuddy.Domain.Vehicles.DrivetrainType", "DrivetrainType")
                     .WithMany()
-                    .HasForeignKey("DriveTypeId")
+                    .HasForeignKey("DrivetrainTypeId")
                     .OnDelete(DeleteBehavior.Restrict)
-                    .HasConstraintName("fk_vehicles_drive_types_drive_type_id");
+                    .HasConstraintName("fk_vehicles_drivetrain_types_drivetrain_type_id");
 
-                b.HasOne("GarageBuddy.Vehicles.Catalogue.FuelType", "FuelType")
+                b.HasOne("GarageBuddy.Domain.Vehicles.FuelType", "FuelType")
                     .WithMany()
                     .HasForeignKey("FuelTypeId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .HasConstraintName("fk_vehicles_fuel_types_fuel_type_id");
 
-                b.HasOne("GarageBuddy.Vehicles.Catalogue.GearboxType", "GearboxType")
+                b.HasOne("GarageBuddy.Domain.Vehicles.GearboxType", "GearboxType")
                     .WithMany()
                     .HasForeignKey("GearboxTypeId")
                     .OnDelete(DeleteBehavior.Restrict)
@@ -880,7 +875,7 @@ partial class _20261227181931_OneGarage
 
                 b.Navigation("Customer");
 
-                b.Navigation("DriveType");
+                b.Navigation("DrivetrainType");
 
                 b.Navigation("FuelType");
 
@@ -889,7 +884,7 @@ partial class _20261227181931_OneGarage
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>
             {
-                b.HasOne("GarageBuddy.Access.Role", null)
+                b.HasOne("GarageBuddy.Infrastructure.Identity.Entities.Role", null)
                     .WithMany()
                     .HasForeignKey("RoleId")
                     .OnDelete(DeleteBehavior.Cascade)
@@ -899,7 +894,7 @@ partial class _20261227181931_OneGarage
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<System.Guid>", b =>
             {
-                b.HasOne("GarageBuddy.Access.User", null)
+                b.HasOne("GarageBuddy.Infrastructure.Identity.Entities.User", null)
                     .WithMany()
                     .HasForeignKey("UserId")
                     .OnDelete(DeleteBehavior.Cascade)
@@ -909,7 +904,7 @@ partial class _20261227181931_OneGarage
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserLogin<System.Guid>", b =>
             {
-                b.HasOne("GarageBuddy.Access.User", null)
+                b.HasOne("GarageBuddy.Infrastructure.Identity.Entities.User", null)
                     .WithMany()
                     .HasForeignKey("UserId")
                     .OnDelete(DeleteBehavior.Cascade)
@@ -919,14 +914,14 @@ partial class _20261227181931_OneGarage
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserRole<System.Guid>", b =>
             {
-                b.HasOne("GarageBuddy.Access.Role", null)
+                b.HasOne("GarageBuddy.Infrastructure.Identity.Entities.Role", null)
                     .WithMany()
                     .HasForeignKey("RoleId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired()
                     .HasConstraintName("fk_user_roles_roles_role_id");
 
-                b.HasOne("GarageBuddy.Access.User", null)
+                b.HasOne("GarageBuddy.Infrastructure.Identity.Entities.User", null)
                     .WithMany()
                     .HasForeignKey("UserId")
                     .OnDelete(DeleteBehavior.Cascade)
@@ -936,12 +931,17 @@ partial class _20261227181931_OneGarage
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserToken<System.Guid>", b =>
             {
-                b.HasOne("GarageBuddy.Access.User", null)
+                b.HasOne("GarageBuddy.Infrastructure.Identity.Entities.User", null)
                     .WithMany()
                     .HasForeignKey("UserId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired()
                     .HasConstraintName("fk_user_tokens_users_user_id");
+            });
+
+        modelBuilder.Entity("GarageBuddy.Domain.Vehicles.Brand", b =>
+            {
+                b.Navigation("BrandModels");
             });
 #pragma warning restore 612, 618
     }

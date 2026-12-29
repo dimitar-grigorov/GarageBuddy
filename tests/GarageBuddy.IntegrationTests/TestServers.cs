@@ -30,7 +30,7 @@ public sealed class TestServers
     public async Task StartAsync()
     {
         var addresses = await Task.WhenAll(
-            UseOrStartAsync(PostgreSqlVariable, () => new PostgreSqlBuilder("postgres:18").Build(), c => c.GetConnectionString()),
+            UseOrStartAsync(PostgreSqlVariable, () => new PostgreSqlBuilder("postgres:18-trixie").Build(), c => c.GetConnectionString()),
             UseOrStartAsync(SqlServerVariable, () => new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-latest").Build(), c => c.GetConnectionString()),
             UseOrStartAsync(
                 MailVariable,

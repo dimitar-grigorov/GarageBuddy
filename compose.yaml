@@ -78,7 +78,7 @@ services:
       - secrets:/run/secrets
 
   database:
-    image: postgres:18
+    image: postgres:18-trixie
     restart: unless-stopped
     logging: *logging
     depends_on:

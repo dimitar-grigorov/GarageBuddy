@@ -44,6 +44,11 @@ public static class DatabaseProbe
             var hasTables = await db.GetService<IRelationalDatabaseCreator>().HasTablesAsync(cancellationToken);
             return hasTables ? DatabaseState.Foreign : DatabaseState.Empty;
         }
+        catch (PostgresException exception) when (exception.SqlState == PostgresErrorCodes.UndefinedColumn)
+        {
+            // Another program on Entity Framework has a table with the same name for its migrations, but with other columns.
+            return DatabaseState.Foreign;
+        }
         catch (InvalidConnectionStringException exception)
         {
             return new Error("database_settings", exception.Message);

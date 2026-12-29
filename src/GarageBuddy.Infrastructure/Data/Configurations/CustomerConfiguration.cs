@@ -9,7 +9,6 @@ internal sealed class CustomerConfiguration : IEntityTypeConfiguration<Customer>
 {
     public void Configure(EntityTypeBuilder<Customer> builder)
     {
-        builder.ToTable("Customers", Schemas.Vehicles);
         builder.Property(c => c.Name).HasMaxLength(Customer.NameMaxLength);
         builder.Property(c => c.Address).HasMaxLength(Customer.AddressMaxLength);
         builder.Property(c => c.Email).HasMaxLength(Customer.EmailMaxLength);

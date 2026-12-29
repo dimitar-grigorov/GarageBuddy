@@ -11,7 +11,7 @@ internal static class DbContextOptionsBuilderExtensions
         var migrations = $"GarageBuddy.Migrations.{provider}";
         return provider switch
         {
-            DatabaseProvider.PostgreSql => options.UseNpgsql(connectionString, npgsql => npgsql.MigrationsAssembly(migrations)),
+            DatabaseProvider.PostgreSql => options.UseNpgsql(connectionString, npgsql => npgsql.MigrationsAssembly(migrations)).UseSnakeCaseNamingConvention(),
             DatabaseProvider.SqlServer => options.UseSqlServer(connectionString, sqlServer => sqlServer.MigrationsAssembly(migrations)),
             _ => throw new ArgumentOutOfRangeException(nameof(provider), provider, "Unknown kind of database."),
         };

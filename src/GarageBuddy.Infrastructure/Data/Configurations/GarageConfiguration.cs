@@ -8,7 +8,6 @@ internal sealed class GarageConfiguration : IEntityTypeConfiguration<Garage>
 {
     public void Configure(EntityTypeBuilder<Garage> builder)
     {
-        builder.ToTable("Garages", Schemas.Settings);
         builder.Property(g => g.Name).HasMaxLength(Garage.NameMaxLength);
         builder.Property(g => g.Address).HasMaxLength(Garage.AddressMaxLength);
         builder.Property(g => g.Email).HasMaxLength(Garage.EmailMaxLength);

@@ -7,8 +7,8 @@ public sealed class Garage : Entity
     public const int NameMaxLength = 100;
     public const int AddressMinLength = 2;
     public const int AddressMaxLength = 200;
-    public const int EmailMaxLength = 150;
-    public const int PhoneMaxLength = 30;
+    public const int EmailMaxLength = 256;
+    public const int PhoneMaxLength = 50;
     public const int ImageUrlMaxLength = 2048;
     public const int WorkingHoursMaxLength = 100;
     public const int DescriptionMaxLength = 2000;

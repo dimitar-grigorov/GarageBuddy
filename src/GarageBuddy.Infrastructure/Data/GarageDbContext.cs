@@ -1,3 +1,4 @@
+using System.Text.Json;
 using GarageBuddy.Domain.Customers;
 using GarageBuddy.Domain.Garages;
 using GarageBuddy.Domain.Vehicles;
@@ -46,29 +47,25 @@ public sealed class GarageDbContext(DbContextOptions<GarageDbContext> options)
         }
     }
 
-    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
-    {
-        // What is the same for every table, so that no configuration has to repeat it. What a configuration says itself is stronger.
+    // What is the same for every table, so that no configuration has to repeat it. What a configuration says itself is stronger.
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
         configurationBuilder.Conventions.Add(_ => new EntityConvention(Database.IsNpgsql() ? PostgreSqlCollation : SqlServerCollation));
-        if (Database.IsNpgsql())
-        {
-            configurationBuilder.Conventions.Add(_ => new SnakeCaseConvention());
-        }
-    }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+
+        // Identity names its tables by hand, such as AspNetUserClaims, and UseSnakeCaseNamingConvention does not change such names.
+        foreach (var entity in builder.Model.GetEntityTypes().Where(e => e.GetTableName()!.StartsWith("AspNet", StringComparison.Ordinal)))
+        {
+            var name = entity.GetTableName()!["AspNet".Length..];
+            entity.SetTableName(Database.IsNpgsql() ? JsonNamingPolicy.SnakeCaseLower.ConvertName(name) : name);
+        }
+
         if (Database.IsNpgsql())
         {
             // PostgreSQL has none ready that ignores letter case. Searching in such a column needs version 18.
             builder.HasCollation(PostgreSqlCollation, locale: "und-u-ks-level2", provider: "icu", deterministic: false);
-
-            // Identity has named some indexes by hand. Without that name they get one from the convention, as all others.
-            foreach (var index in builder.Model.GetEntityTypes().SelectMany(e => e.GetIndexes()))
-            {
-                index.SetDatabaseName(null);
-            }
         }
 
         builder.ApplyConfigurationsFromAssembly(typeof(GarageDbContext).Assembly);

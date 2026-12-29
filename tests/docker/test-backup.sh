@@ -11,7 +11,7 @@ sql() { compose exec -T database psql -U postgres -d "${2:-garagebuddy}" -Atc "$
 files() { compose exec -T database sh -c "$1"; }
 finished() { files 'ls /backups/*.dump'; }
 is_ready() { curl --silent --fail http://localhost:18082/health/ready; }
-is_name() { [ "$(sql 'SELECT name FROM settings.garages')" = "$1" ]; }
+is_name() { [ "$(sql 'SELECT name FROM garages')" = "$1" ]; }
 is_healthy() { compose run --rm -T backup backup check; }
 has_complained() { compose logs backup | grep "Something is wrong with the backups.*$1"; }
 
@@ -60,11 +60,11 @@ files 'dd if=/dev/zero of=/backups/full bs=1k 2> /dev/null || true'
 refuses "The disk with the backups is full" backup
 
 step "A garage that cannot be kept in a file stays in the database, and no other restore takes its place"
-sql "UPDATE settings.garages SET name = 'Nowhere else'" > /dev/null
+sql "UPDATE garages SET name = 'Nowhere else'" > /dev/null
 compose run --rm -T backup restore "$good"
 is_name Backup
 refuses "already holds a garage" restore "$good"
-[ "$(sql 'SELECT name FROM settings.garages' garagebuddy_before_restore)" = "Nowhere else" ]
+[ "$(sql 'SELECT name FROM garages' garagebuddy_before_restore)" = "Nowhere else" ]
 compose exec -T database dropdb -U postgres garagebuddy_before_restore
 files 'rm /backups/full'
 
@@ -75,7 +75,7 @@ is_name Backup
 files 'rm /backups/half.dump /backups/*-by-hand.dump'
 
 step "Killed in the middle: the next one cleans up"
-compose exec -T database psql -U postgres -d garagebuddy -c "BEGIN; LOCK TABLE vehicles.vehicles; SELECT pg_sleep(8)" > /dev/null &
+compose exec -T database psql -U postgres -d garagebuddy -c "BEGIN; LOCK TABLE vehicles; SELECT pg_sleep(8)" > /dev/null &
 files "rm /backups/$good"
 compose restart backup
 wait_for files 'test -e /backups/unfinished'
@@ -96,14 +96,14 @@ wait_for files "test -s /backups/$good"
 wait_for is_healthy
 
 step "A backup of the version before takes the place of a newer database"
-sql "SET ROLE garagebuddy; CREATE SCHEMA repairs; CREATE TABLE repairs.repairs (vehicle_id uuid REFERENCES vehicles.vehicles (id));
-     INSERT INTO \"__EFMigrationsHistory\" VALUES ('20990101000000_Newer', '99'); UPDATE settings.garages SET name = 'Newer'" > /dev/null
+sql "SET ROLE garagebuddy; CREATE TABLE repairs (vehicle_id uuid REFERENCES vehicles (id));
+     INSERT INTO \"__EFMigrationsHistory\" VALUES ('20990101000000_Newer', '99'); UPDATE garages SET name = 'Newer'" > /dev/null
 compose run --rm -T backup backup > /dev/null
 refuses "from a newer version" restore "$(basename "$(files 'ls /backups/*by-hand.dump')")"
 is_name Newer
 compose run --rm -T backup restore "$good"
 is_name Backup
-[ "$(sql "SELECT to_regnamespace('repairs') IS NULL")" = t ]
+[ "$(sql "SELECT to_regclass('repairs') IS NULL")" = t ]
 wait_for is_ready
 
 step "A restore never drops the database of another program"
@@ -124,18 +124,18 @@ is_name Backup
 wait
 
 step "The wrong backup was restored: the garage from before it is in the newest one by hand"
-sql "UPDATE settings.garages SET name = 'Right'" > /dev/null
+sql "UPDATE garages SET name = 'Right'" > /dev/null
 compose run --rm -T backup restore "$good"
 is_name Backup
 compose run --rm -T backup restore "$(files 'ls /backups/*-by-hand.dump' | tail -1 | xargs basename)"
 is_name Right
-sql "UPDATE settings.garages SET name = 'Backup'" > /dev/null
+sql "UPDATE garages SET name = 'Backup'" > /dev/null
 wait_for is_ready
 
 # With a single migration there is nothing before it to go back to.
 if [ "$(sql 'SELECT count(*) FROM "__EFMigrationsHistory"')" -gt 1 ]; then
   step "An upgrade that fails leaves a backup from before it"
-  sql 'DELETE FROM "__EFMigrationsHistory" WHERE "MigrationId" = (SELECT max("MigrationId") FROM "__EFMigrationsHistory")' > /dev/null
+  sql 'DELETE FROM "__EFMigrationsHistory" WHERE migration_id = (SELECT max(migration_id) FROM "__EFMigrationsHistory")' > /dev/null
   compose restart app
   wait_for files 'test -s /data/before-upgrade-*.dump'
   compose stop app

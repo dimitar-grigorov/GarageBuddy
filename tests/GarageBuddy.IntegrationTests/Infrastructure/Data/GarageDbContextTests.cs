@@ -12,7 +12,7 @@ public sealed class GarageDbContextTests(DatabaseProvider provider) : ServiceTes
     [Test]
     public void Model_TextsAndAmounts_HaveALengthAndAPrecision()
     {
-        var columns = OurEntityTypes.SelectMany(t => t.GetProperties()).ToList();
+        var columns = OurEntityTypes.SelectMany(t => t.GetFlattenedProperties()).ToList();
 
         var texts = columns.Where(c => c.ClrType == typeof(string) && c.GetMaxLength() is null);
 

@@ -101,7 +101,7 @@ public sealed class DatabaseInitializerTests(DatabaseProvider provider) : EmptyS
     {
         await InitializeDatabaseAsync(DatabaseArguments);
         await using var db = CreateDbContext();
-        await db.Database.ExecuteSqlRawAsync("""INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion") VALUES ('29991231235959_FromTheFuture', '99.0')""");
+        await db.Database.ExecuteSqlRawAsync("""INSERT INTO "__EFMigrationsHistory" VALUES ('29991231235959_FromTheFuture', '99.0')""");
 
         Assert.That(await InitializeDatabaseAsync(DatabaseArguments), Is.EqualTo(StartupResult.Failed));
     }

@@ -8,8 +8,8 @@ internal sealed class BrandConfiguration : IEntityTypeConfiguration<Brand>
 {
     public void Configure(EntityTypeBuilder<Brand> builder)
     {
-        builder.ToTable("Brands", Schemas.Vehicles);
         builder.Property(b => b.Name).HasMaxLength(Brand.NameMaxLength);
         builder.HasIndex(b => b.Name).IsUnique();
+        builder.HasMany(b => b.BrandModels).WithOne(m => m.Brand).HasForeignKey(m => m.BrandId);
     }
 }

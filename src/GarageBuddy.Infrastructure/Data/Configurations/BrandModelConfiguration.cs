@@ -8,7 +8,6 @@ internal sealed class BrandModelConfiguration : IEntityTypeConfiguration<BrandMo
 {
     public void Configure(EntityTypeBuilder<BrandModel> builder)
     {
-        builder.ToTable("BrandModels", Schemas.Vehicles);
         builder.Property(m => m.Name).HasMaxLength(BrandModel.NameMaxLength);
         builder.HasIndex(m => new { m.BrandId, m.Name }).IsUnique();
     }

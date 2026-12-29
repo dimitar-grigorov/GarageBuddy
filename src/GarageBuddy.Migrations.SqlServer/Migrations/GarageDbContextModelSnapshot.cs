@@ -16,7 +16,7 @@ partial class GarageDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261228225914_CustomerRoleAndHorsepower";
+    public override string LastMigrationId => "20261229090501_Initial";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -53,18 +53,16 @@ partial class GarageDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<string>("Description")
                     .HasMaxLength(2000)
-                    .HasColumnType("nvarchar(2000)")
-                    .UseCollation("Latin1_General_100_CI_AS");
+                    .HasColumnType("nvarchar(2000)");
 
                 b.Property<string>("Email")
-                    .HasMaxLength(150)
-                    .HasColumnType("nvarchar(150)")
+                    .HasMaxLength(256)
+                    .HasColumnType("nvarchar(256)")
                     .UseCollation("Latin1_General_100_CI_AS");
 
                 b.Property<string>("ImageUrl")
                     .HasMaxLength(2048)
-                    .HasColumnType("nvarchar(2048)")
-                    .UseCollation("Latin1_General_100_CI_AS");
+                    .HasColumnType("nvarchar(2048)");
 
                 b.Property<string>("Name")
                     .IsRequired()
@@ -73,8 +71,8 @@ partial class GarageDbContextModelSnapshot : ModelSnapshot
                     .UseCollation("Latin1_General_100_CI_AS");
 
                 b.Property<string>("Phone")
-                    .HasMaxLength(80)
-                    .HasColumnType("nvarchar(80)")
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)")
                     .UseCollation("Latin1_General_100_CI_AS");
 
                 b.Property<DateTimeOffset?>("UpdatedAt")
@@ -94,7 +92,7 @@ partial class GarageDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("UserId");
 
-                b.ToTable("Customers", "Vehicles");
+                b.ToTable("Customers");
             });
 
         modelBuilder.Entity("GarageBuddy.Domain.Garages.Garage", b =>
@@ -120,18 +118,16 @@ partial class GarageDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<string>("Description")
                     .HasMaxLength(2000)
-                    .HasColumnType("nvarchar(2000)")
-                    .UseCollation("Latin1_General_100_CI_AS");
+                    .HasColumnType("nvarchar(2000)");
 
                 b.Property<string>("Email")
-                    .HasMaxLength(150)
-                    .HasColumnType("nvarchar(150)")
+                    .HasMaxLength(256)
+                    .HasColumnType("nvarchar(256)")
                     .UseCollation("Latin1_General_100_CI_AS");
 
                 b.Property<string>("ImageUrl")
                     .HasMaxLength(2048)
-                    .HasColumnType("nvarchar(2048)")
-                    .UseCollation("Latin1_General_100_CI_AS");
+                    .HasColumnType("nvarchar(2048)");
 
                 b.Property<string>("Name")
                     .IsRequired()
@@ -140,8 +136,8 @@ partial class GarageDbContextModelSnapshot : ModelSnapshot
                     .UseCollation("Latin1_General_100_CI_AS");
 
                 b.Property<string>("Phone")
-                    .HasMaxLength(30)
-                    .HasColumnType("nvarchar(30)")
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)")
                     .UseCollation("Latin1_General_100_CI_AS");
 
                 b.Property<DateTimeOffset?>("UpdatedAt")
@@ -161,7 +157,7 @@ partial class GarageDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
-                b.ToTable("Garages", "Settings");
+                b.ToTable("Garages");
             });
 
         modelBuilder.Entity("GarageBuddy.Domain.Vehicles.Brand", b =>
@@ -199,7 +195,7 @@ partial class GarageDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("Name")
                     .IsUnique();
 
-                b.ToTable("Brands", "Vehicles");
+                b.ToTable("Brands");
             });
 
         modelBuilder.Entity("GarageBuddy.Domain.Vehicles.BrandModel", b =>
@@ -240,7 +236,7 @@ partial class GarageDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("BrandId", "Name")
                     .IsUnique();
 
-                b.ToTable("BrandModels", "Vehicles");
+                b.ToTable("BrandModels");
             });
 
         modelBuilder.Entity("GarageBuddy.Domain.Vehicles.DrivetrainType", b =>
@@ -278,7 +274,7 @@ partial class GarageDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("Name")
                     .IsUnique();
 
-                b.ToTable("DrivetrainTypes", "Vehicles");
+                b.ToTable("DrivetrainTypes");
             });
 
         modelBuilder.Entity("GarageBuddy.Domain.Vehicles.FuelType", b =>
@@ -316,7 +312,7 @@ partial class GarageDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("Name")
                     .IsUnique();
 
-                b.ToTable("FuelTypes", "Vehicles");
+                b.ToTable("FuelTypes");
             });
 
         modelBuilder.Entity("GarageBuddy.Domain.Vehicles.GearboxType", b =>
@@ -354,7 +350,7 @@ partial class GarageDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("Name")
                     .IsUnique();
 
-                b.ToTable("GearboxTypes", "Vehicles");
+                b.ToTable("GearboxTypes");
             });
 
         modelBuilder.Entity("GarageBuddy.Domain.Vehicles.Vehicle", b =>
@@ -385,8 +381,7 @@ partial class GarageDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<string>("Description")
                     .HasMaxLength(2000)
-                    .HasColumnType("nvarchar(2000)")
-                    .UseCollation("Latin1_General_100_CI_AS");
+                    .HasColumnType("nvarchar(2000)");
 
                 b.Property<Guid?>("DrivetrainTypeId")
                     .HasColumnType("uniqueidentifier");
@@ -437,7 +432,7 @@ partial class GarageDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("GearboxTypeId");
 
-                b.ToTable("Vehicles", "Vehicles");
+                b.ToTable("Vehicles");
             });
 
         modelBuilder.Entity("GarageBuddy.Infrastructure.Identity.Entities.Role", b =>
@@ -465,7 +460,7 @@ partial class GarageDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("RoleNameIndex")
                     .HasFilter("[NormalizedName] IS NOT NULL");
 
-                b.ToTable("Roles", "Access");
+                b.ToTable("Roles");
             });
 
         modelBuilder.Entity("GarageBuddy.Infrastructure.Identity.Entities.User", b =>
@@ -549,7 +544,7 @@ partial class GarageDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("UserNameIndex")
                     .HasFilter("[NormalizedUserName] IS NOT NULL");
 
-                b.ToTable("Users", "Access");
+                b.ToTable("Users");
             });
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>
@@ -573,7 +568,7 @@ partial class GarageDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("RoleId");
 
-                b.ToTable("RoleClaims", "Access");
+                b.ToTable("RoleClaims");
             });
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<System.Guid>", b =>
@@ -597,18 +592,16 @@ partial class GarageDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("UserId");
 
-                b.ToTable("UserClaims", "Access");
+                b.ToTable("UserClaims");
             });
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserLogin<System.Guid>", b =>
             {
                 b.Property<string>("LoginProvider")
-                    .HasMaxLength(128)
-                    .HasColumnType("nvarchar(128)");
+                    .HasColumnType("nvarchar(450)");
 
                 b.Property<string>("ProviderKey")
-                    .HasMaxLength(128)
-                    .HasColumnType("nvarchar(128)");
+                    .HasColumnType("nvarchar(450)");
 
                 b.Property<string>("ProviderDisplayName")
                     .HasColumnType("nvarchar(max)");
@@ -620,7 +613,7 @@ partial class GarageDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("UserId");
 
-                b.ToTable("UserLogins", "Access");
+                b.ToTable("UserLogins");
             });
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserRole<System.Guid>", b =>
@@ -635,7 +628,7 @@ partial class GarageDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("RoleId");
 
-                b.ToTable("UserRoles", "Access");
+                b.ToTable("UserRoles");
             });
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserToken<System.Guid>", b =>
@@ -644,19 +637,17 @@ partial class GarageDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uniqueidentifier");
 
                 b.Property<string>("LoginProvider")
-                    .HasMaxLength(128)
-                    .HasColumnType("nvarchar(128)");
+                    .HasColumnType("nvarchar(450)");
 
                 b.Property<string>("Name")
-                    .HasMaxLength(128)
-                    .HasColumnType("nvarchar(128)");
+                    .HasColumnType("nvarchar(450)");
 
                 b.Property<string>("Value")
                     .HasColumnType("nvarchar(max)");
 
                 b.HasKey("UserId", "LoginProvider", "Name");
 
-                b.ToTable("UserTokens", "Access");
+                b.ToTable("UserTokens");
             });
 
         modelBuilder.Entity("GarageBuddy.Domain.Customers.Customer", b =>
@@ -670,7 +661,7 @@ partial class GarageDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("GarageBuddy.Domain.Vehicles.BrandModel", b =>
             {
                 b.HasOne("GarageBuddy.Domain.Vehicles.Brand", "Brand")
-                    .WithMany()
+                    .WithMany("BrandModels")
                     .HasForeignKey("BrandId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
@@ -774,6 +765,11 @@ partial class GarageDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("UserId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
+            });
+
+        modelBuilder.Entity("GarageBuddy.Domain.Vehicles.Brand", b =>
+            {
+                b.Navigation("BrandModels");
             });
 #pragma warning restore 612, 618
     }

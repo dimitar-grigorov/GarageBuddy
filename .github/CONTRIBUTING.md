@@ -13,7 +13,7 @@ How the code is divided and where a new thing goes is in [How GarageBuddy is bui
 You need the [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0) and Docker. Start a database once, it comes back by itself with Docker:
 
 ```bash
-docker run -d --name garagebuddy-dev --restart unless-stopped -p 127.0.0.1:15433:5432 -e POSTGRES_PASSWORD=Only-for-development-1 postgres:18
+docker run -d --name garagebuddy-dev --restart unless-stopped -p 127.0.0.1:15433:5432 -e POSTGRES_PASSWORD=Only-for-development-1 postgres:18-trixie
 ```
 
 If Docker is on another machine, write `ssh me@192.168.1.10` in front of that line, and keep this open in a second window while you work:
@@ -169,6 +169,8 @@ These it does not see, or sees only in part, so they are changed by hand:
   and then the guides that name the version.
 - **The next major version of PostgreSQL.** The tools for the backups have to be of the same version as the server, so `compose.yaml` and the `Dockerfile` change together.
   An installation has to move its data by hand, otherwise its database does not start.
+- **The next Debian under PostgreSQL**, the word `trixie` in the name of the image. A newer Debian changes the rules for comparing texts, and the indexes are sorted by the old ones.
+  So an installation makes a backup before the change and restores it in an empty database after it.
 - **The scripts and styles from others.** They are listed in `src/GarageBuddy.Web/libman.json` and copied in `wwwroot/lib` and `wwwroot/themes`, so that a page asks nobody else for them.
   After a change of a version there, `libman restore` from the [tool of Microsoft](https://learn.microsoft.com/aspnet/core/client-side/libman/libman-cli) downloads them again.
 - **The servers that the tests start by themselves**, in `tests/GarageBuddy.IntegrationTests/TestServers.cs`. They are the same as in `tests/compose.servers.yaml`.

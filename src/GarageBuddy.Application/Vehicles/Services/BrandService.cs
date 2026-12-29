@@ -27,10 +27,9 @@ public sealed class BrandService(IGarageDbContext db, TimeProvider clock)
     /// <summary>The brands with the most models, for the chart on the public page.</summary>
     public Task<List<BrandWithModelCount>> GetTopByModelCountAsync(int count, CancellationToken cancellationToken = default)
     {
-        var models = db.BrandModels.WhereActive();
         return db.Brands
             .WhereActive()
-            .Select(b => new { b.Name, ModelCount = models.Count(m => m.BrandId == b.Id) })
+            .Select(b => new { b.Name, ModelCount = b.BrandModels.Count(m => m.DeactivatedAt == null) })
             .OrderByDescending(b => b.ModelCount).ThenBy(b => b.Name)
             .Take(count)
             .Select(b => new BrandWithModelCount(b.Name, b.ModelCount))

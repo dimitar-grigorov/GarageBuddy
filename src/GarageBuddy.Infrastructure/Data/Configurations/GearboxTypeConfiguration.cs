@@ -8,7 +8,6 @@ internal sealed class GearboxTypeConfiguration : IEntityTypeConfiguration<Gearbo
 {
     public void Configure(EntityTypeBuilder<GearboxType> builder)
     {
-        builder.ToTable("GearboxTypes", Schemas.Vehicles);
         builder.Property(t => t.Name).HasMaxLength(GearboxType.NameMaxLength);
         builder.HasIndex(t => t.Name).IsUnique();
     }
