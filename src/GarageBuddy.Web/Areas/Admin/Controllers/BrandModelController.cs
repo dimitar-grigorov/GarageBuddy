@@ -7,8 +7,13 @@ namespace GarageBuddy.Web.Areas.Admin.Controllers;
 
 public sealed class BrandModelController(BrandModelService brandModelService, BrandService brandService) : AdminControllerBase
 {
+    /// <summary>All models, or those of one brand.</summary>
     [HttpGet]
-    public IActionResult Index(Guid? brandId) => View(brandId);
+    public async Task<IActionResult> Index(Guid? brandId, CancellationToken cancellationToken)
+    {
+        ViewBag.BrandName = brandId is null ? null : (await brandService.GetForEditAsync(brandId.Value, cancellationToken))?.Name;
+        return View(brandId);
+    }
 
     /// <summary>One page of the table, for tables.js.</summary>
     [HttpGet]
@@ -16,9 +21,9 @@ public sealed class BrandModelController(BrandModelService brandModelService, Br
         TableJson(draw, await brandModelService.ListAsync(new PageRequest(skip, take, search), brandId, cancellationToken));
 
     [HttpGet]
-    public async Task<IActionResult> Create(CancellationToken cancellationToken)
+    public async Task<IActionResult> Create(Guid? brandId, CancellationToken cancellationToken)
     {
-        var input = new BrandModelInput();
+        var input = new BrandModelInput { BrandId = brandId };
         await LoadOptionsAsync(input, cancellationToken);
         return View(input);
     }
