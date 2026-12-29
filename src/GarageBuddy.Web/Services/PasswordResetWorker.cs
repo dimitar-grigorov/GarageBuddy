@@ -3,7 +3,7 @@ using System.Threading.Channels;
 namespace GarageBuddy.Web.Services;
 
 /// <summary>Sends the mails for a new password one after another in the background, so an unknown address is answered equally fast.</summary>
-public sealed partial class PasswordResetWorker(PasswordResetMailer mailer, ILogger<PasswordResetWorker> logger) : BackgroundService
+public sealed partial class PasswordResetWorker(PasswordResetMailer passwordResetMailer, ILogger<PasswordResetWorker> logger) : BackgroundService
 {
     // Reached only with a very slow mail server or during an attack.
     private const int Capacity = 100;
@@ -24,7 +24,7 @@ public sealed partial class PasswordResetWorker(PasswordResetMailer mailer, ILog
         {
             try
             {
-                await mailer.SendAsync(email, stoppingToken);
+                await passwordResetMailer.SendAsync(email, stoppingToken);
             }
             catch (Exception exception) when (!stoppingToken.IsCancellationRequested)
             {

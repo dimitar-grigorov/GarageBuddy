@@ -3,11 +3,11 @@ using GarageBuddy.Infrastructure.Backup;
 namespace GarageBuddy.Web.Commands;
 
 /// <summary>"backup" makes a backup now.</summary>
-internal sealed class BackupCommand(BackupService backup, BackupFolder folder, TimeProvider clock)
+internal sealed class BackupCommand(BackupService backupService, BackupFolder backupFolder, TimeProvider clock)
 {
     public async Task<int> RunAsync(CancellationToken cancellationToken)
     {
-        var hasGarage = await backup.PrepareAsync(cancellationToken);
+        var hasGarage = await backupService.PrepareAsync(cancellationToken);
         if (!hasGarage.Succeeded)
         {
             return Fail(hasGarage.Errors[0].Message);
@@ -18,8 +18,8 @@ internal sealed class BackupCommand(BackupService backup, BackupFolder folder, T
             return Fail("There is no garage yet, so there is nothing to keep.");
         }
 
-        var file = folder.GetManualPath(clock.GetUtcNow());
-        var created = await backup.CreateAsync(file, cancellationToken);
+        var file = backupFolder.GetManualPath(clock.GetUtcNow());
+        var created = await backupService.CreateAsync(file, cancellationToken);
         if (!created.Succeeded)
         {
             return Fail(created.Errors[0].Message);

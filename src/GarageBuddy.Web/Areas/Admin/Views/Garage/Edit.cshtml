@@ -13,7 +13,7 @@
         <div class="card">
             <div class="card-header"><h1 class="card-title h4 mb-0">@ViewData["Title"]</h1></div>
             <div class="card-body">
-                <form asp-action="Edit" method="post" data-entity>
+                <form asp-action="Edit" method="post">
                     <div asp-validation-summary="ModelOnly" class="text-danger"></div>
                     <input type="hidden" asp-for="Version" />
                     <div class="row">

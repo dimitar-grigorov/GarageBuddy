@@ -1,4 +1,4 @@
-namespace GarageBuddy.Web.Areas.Admin.Controllers.Base;
+namespace GarageBuddy.Web.Areas.Admin.Controllers;
 
 /// <summary>The pages for the people who work in the garage.</summary>
 [Area("Admin")]

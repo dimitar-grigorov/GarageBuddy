@@ -1,4 +1,6 @@
 using GarageBuddy.Infrastructure.Setup;
+using GarageBuddy.Web.Areas.Setup;
+using GarageBuddy.Web.Areas.Setup.Services;
 using GarageBuddy.Web.Infrastructure;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -16,7 +18,6 @@ public abstract class WebAppTestBase(DatabaseProvider provider) : DatabaseTestBa
 {
     protected const string AdminEmail = "admin@example.com";
     protected const string PublicUrl = "http://garage.example.com";
-    protected const string SetupCode = "ABCD-EFGH-JKLM";
 
     /// <summary>With these a garage is set up without the pages of the setup.</summary>
     protected static string[] SetupArguments { get; } =
@@ -63,11 +64,11 @@ public abstract class WebAppTestBase(DatabaseProvider provider) : DatabaseTestBa
         return site;
     }
 
-    /// <summary>Opens the pages of the setup. The code is SetupCode, unless the arguments give another one.</summary>
+    /// <summary>Opens the pages of the setup.</summary>
     protected async Task<WebApplication> StartSetupAppAsync(params string[] args)
     {
         // The pages and the scripts are found by the name of the application. Here another program is the one that was started.
-        string[] all = ["--applicationName", typeof(SetupApp).Assembly.GetName().Name!, "--DataFolder", DataFolder, "--Setup:Code", SetupCode, .. args];
+        string[] all = ["--applicationName", typeof(SetupApp).Assembly.GetName().Name!, "--DataFolder", DataFolder, .. args];
         var app = SetupApp.Build(all, builder =>
         {
             builder.WebHost.UseTestServer();
@@ -76,6 +77,9 @@ public abstract class WebAppTestBase(DatabaseProvider provider) : DatabaseTestBa
         await app.StartAsync();
         return app;
     }
+
+    /// <summary>The code that a person reads in the log.</summary>
+    protected static string GetSetupCode(WebApplication setup) => setup.Services.GetRequiredService<SetupState>().Code;
 
     /// <summary>What the program does before it opens the pages.</summary>
     protected async Task<StartupResult> InitializeDatabaseAsync(params string[] args)

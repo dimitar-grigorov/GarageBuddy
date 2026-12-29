@@ -1,12 +1,11 @@
 using GarageBuddy.Application.Vehicles.Models;
 using GarageBuddy.Application.Vehicles.Services;
-using GarageBuddy.Web.Areas.Admin.Controllers.Base;
-using GarageBuddy.Web.Controllers;
+using GarageBuddy.Web.Infrastructure;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace GarageBuddy.Web.Areas.Admin.Controllers;
 
-public sealed class BrandModelController(BrandModelService models, BrandService brands) : AdminControllerBase
+public sealed class BrandModelController(BrandModelService brandModelService, BrandService brandService) : AdminControllerBase
 {
     [HttpGet]
     public IActionResult Index(Guid? brandId) => View(brandId);
@@ -14,7 +13,7 @@ public sealed class BrandModelController(BrandModelService models, BrandService 
     /// <summary>One page of the table, for tables.js.</summary>
     [HttpGet]
     public async Task<IActionResult> List(int draw, int skip, int take, string? search, Guid? brandId, CancellationToken cancellationToken) =>
-        TableJson(draw, await models.ListAsync(new PageRequest(skip, take, search), brandId, cancellationToken));
+        TableJson(draw, await brandModelService.ListAsync(new PageRequest(skip, take, search), brandId, cancellationToken));
 
     [HttpGet]
     public async Task<IActionResult> Create(CancellationToken cancellationToken)
@@ -33,7 +32,7 @@ public sealed class BrandModelController(BrandModelService models, BrandService 
             return View(input);
         }
 
-        var result = await models.CreateAsync(input, cancellationToken);
+        var result = await brandModelService.CreateAsync(input, cancellationToken);
         if (!result.Succeeded)
         {
             this.AddErrors(result);
@@ -48,7 +47,7 @@ public sealed class BrandModelController(BrandModelService models, BrandService 
     [HttpGet]
     public async Task<IActionResult> Edit(Guid id, CancellationToken cancellationToken)
     {
-        var input = await models.GetForEditAsync(id, cancellationToken);
+        var input = await brandModelService.GetForEditAsync(id, cancellationToken);
         if (input is null)
         {
             return NotFound();
@@ -67,7 +66,12 @@ public sealed class BrandModelController(BrandModelService models, BrandService 
             return View(input);
         }
 
-        var result = await models.UpdateAsync(id, input, cancellationToken);
+        var result = await brandModelService.UpdateAsync(id, input, cancellationToken);
+        if (result.IsNotFound)
+        {
+            return NotFound();
+        }
+
         if (!result.Succeeded)
         {
             this.AddErrors(result);
@@ -81,5 +85,5 @@ public sealed class BrandModelController(BrandModelService models, BrandService 
 
     /// <summary>What the drop-down lists of the form offer.</summary>
     private async Task LoadOptionsAsync(BrandModelInput input, CancellationToken cancellationToken) =>
-        ViewBag.BrandId = new SelectList(await brands.GetOptionsAsync(input.BrandId, cancellationToken), "Id", "Text", input.BrandId);
+        ViewBag.BrandId = new SelectList(await brandService.GetOptionsAsync(input.BrandId, cancellationToken), "Id", "Text", input.BrandId);
 }

@@ -1,16 +1,15 @@
 using GarageBuddy.Application.Vehicles.Models;
 using GarageBuddy.Application.Vehicles.Services;
 using GarageBuddy.Domain.Vehicles;
-using GarageBuddy.Web.Areas.Admin.Controllers.Base;
-using GarageBuddy.Web.Controllers;
+using GarageBuddy.Web.Infrastructure;
 
 namespace GarageBuddy.Web.Areas.Admin.Controllers;
 
 [Authorize(Policies.ManageGarage)]
-public sealed class FuelTypeController(NamedEntityService<FuelType> fuelTypes) : AdminControllerBase
+public sealed class FuelTypeController(NamedEntityService<FuelType> fuelTypeService) : AdminControllerBase
 {
     [HttpGet]
-    public async Task<IActionResult> Index(CancellationToken cancellationToken) => View(await fuelTypes.ListAsync(cancellationToken));
+    public async Task<IActionResult> Index(CancellationToken cancellationToken) => View(await fuelTypeService.ListAsync(cancellationToken));
 
     [HttpGet]
     public IActionResult Create() => View(new NamedEntityInput());
@@ -23,7 +22,7 @@ public sealed class FuelTypeController(NamedEntityService<FuelType> fuelTypes) :
             return View(input);
         }
 
-        var result = await fuelTypes.CreateAsync(input, cancellationToken);
+        var result = await fuelTypeService.CreateAsync(input, cancellationToken);
         if (!result.Succeeded)
         {
             this.AddErrors(result);
@@ -37,7 +36,7 @@ public sealed class FuelTypeController(NamedEntityService<FuelType> fuelTypes) :
     [HttpGet]
     public async Task<IActionResult> Edit(Guid id, CancellationToken cancellationToken)
     {
-        var input = await fuelTypes.GetForEditAsync(id, cancellationToken);
+        var input = await fuelTypeService.GetForEditAsync(id, cancellationToken);
         return input is null ? NotFound() : View(input);
     }
 
@@ -49,7 +48,12 @@ public sealed class FuelTypeController(NamedEntityService<FuelType> fuelTypes) :
             return View(input);
         }
 
-        var result = await fuelTypes.UpdateAsync(id, input, cancellationToken);
+        var result = await fuelTypeService.UpdateAsync(id, input, cancellationToken);
+        if (result.IsNotFound)
+        {
+            return NotFound();
+        }
+
         if (!result.Succeeded)
         {
             this.AddErrors(result);

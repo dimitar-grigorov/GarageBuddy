@@ -1,4 +1,5 @@
 using GarageBuddy.Infrastructure.Data;
+using GarageBuddy.Infrastructure.Identity.Entities;
 using GarageBuddy.IntegrationTests.Support;
 using Microsoft.AspNetCore.Identity;
 
@@ -68,14 +69,14 @@ public sealed class UserServiceTests(DatabaseProvider provider) : ServiceTestBas
 
         await EditUserAsync(id, input => input.Password = NewPassword);
 
-        var accounts = GetService<UserManager<User>>();
-        var user = (await accounts.FindByIdAsync(id.ToString()))!;
+        var userManager = GetService<UserManager<User>>();
+        var user = (await userManager.FindByIdAsync(id.ToString()))!;
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(await accounts.IsLockedOutAsync(user), Is.False);
-            Assert.That(await accounts.CheckPasswordAsync(user, NewPassword), Is.True);
-            Assert.That(await accounts.CheckPasswordAsync(user, Password), Is.False);
+            Assert.That(await userManager.IsLockedOutAsync(user), Is.False);
+            Assert.That(await userManager.CheckPasswordAsync(user, NewPassword), Is.True);
+            Assert.That(await userManager.CheckPasswordAsync(user, Password), Is.False);
         }
     }
 }

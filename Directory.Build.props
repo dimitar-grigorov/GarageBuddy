@@ -19,7 +19,7 @@
   <!-- Strict only in CI, so that a warning from a newer SDK never stops someone who just cloned the repository. -->
   <PropertyGroup Condition="'$(CI)' == 'true'">
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <!-- A library with a known weakness stops the weekly run, but not somebody's unrelated change. -->
+    <!-- A library with a known vulnerability stops the weekly run, but not somebody's unrelated change. -->
     <WarningsNotAsErrors Condition="'$(GITHUB_EVENT_NAME)' != 'schedule'">$(WarningsNotAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
   </PropertyGroup>
 

@@ -15,8 +15,8 @@ namespace GarageBuddy.Infrastructure.Setup;
 /// <summary>Fills a migrated database: the roles, the garage, the sample data and the first administrator, who comes last and marks the end.</summary>
 public sealed class GarageSetupService(
     GarageDbContext db,
-    GarageService garages,
-    UserService users,
+    GarageService garageService,
+    UserService userService,
     UserManager<User> userManager,
     RolesSeeder rolesSeeder,
     CatalogueSeeder catalogueSeeder,
@@ -45,9 +45,9 @@ public sealed class GarageSetupService(
         }
 
         await rolesSeeder.SeedAsync();
-        if (await garages.GetForEditAsync(cancellationToken) is null)
+        if (await garageService.GetForEditAsync(cancellationToken) is null)
         {
-            var created = await garages.CreateAsync(new GarageInput { Name = input.GarageName }, cancellationToken);
+            var created = await garageService.CreateAsync(new GarageInput { Name = input.GarageName }, cancellationToken);
             if (!created.Succeeded)
             {
                 return created;
@@ -64,7 +64,7 @@ public sealed class GarageSetupService(
             await demoCustomersSeeder.SeedAsync(cancellationToken);
         }
 
-        return await users.CreateAsync(new UserInput { Email = input.Email, Password = input.Password, Roles = [Roles.Administrator] }, cancellationToken);
+        return await userService.CreateAsync(new UserInput { Email = input.Email, Password = input.Password, Roles = [Roles.Administrator] }, cancellationToken);
     }
 
     private async Task<Result> ValidatePasswordAsync(SetupInput input)

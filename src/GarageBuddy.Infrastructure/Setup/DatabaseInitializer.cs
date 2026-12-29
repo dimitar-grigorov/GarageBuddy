@@ -16,7 +16,7 @@ namespace GarageBuddy.Infrastructure.Setup;
 public sealed partial class DatabaseInitializer(
     IOptions<DatabaseSettings> databaseSettings,
     IOptions<SetupSettings> setupSettings,
-    BackupService backup,
+    BackupService backupService,
     DataFolder dataFolder,
     IServiceScopeFactory scopes,
     IHostEnvironment environment,
@@ -53,7 +53,7 @@ public sealed partial class DatabaseInitializer(
             // Not in the constructor: a connection string that cannot be read has to be reported above first.
             await using var scope = scopes.CreateAsyncScope();
             var db = scope.ServiceProvider.GetRequiredService<GarageDbContext>();
-            var setup = scope.ServiceProvider.GetRequiredService<GarageSetupService>();
+            var garageSetupService = scope.ServiceProvider.GetRequiredService<GarageSetupService>();
 
             var isUpToDate = state.Value == DatabaseState.Compatible && !(await db.Database.GetPendingMigrationsAsync()).Any();
             if (!isUpToDate)
@@ -69,7 +69,7 @@ public sealed partial class DatabaseInitializer(
 
             // At every start, because a new version may bring a new role.
             await scope.ServiceProvider.GetRequiredService<RolesSeeder>().SeedAsync();
-            return await SetUpAsync(setup);
+            return await SetUpAsync(garageSetupService);
         }
         catch (Exception exception) when (DatabaseErrors.Describe(exception) is { } reason)
         {
@@ -112,7 +112,7 @@ public sealed partial class DatabaseInitializer(
     {
         // Named after the state it holds, so that repeated failed starts do not overwrite the good one.
         var lastMigration = (await db.Database.GetAppliedMigrationsAsync()).Last();
-        var result = await backup.CreateAsync(Path.Combine(dataFolder.FullName, $"before-upgrade-{lastMigration}.dump"));
+        var result = await backupService.CreateAsync(Path.Combine(dataFolder.FullName, $"before-upgrade-{lastMigration}.dump"));
         if (!result.Succeeded)
         {
             LogBackupFailed(result.Errors[0].Message);
@@ -121,9 +121,9 @@ public sealed partial class DatabaseInitializer(
         return result.Succeeded;
     }
 
-    private async Task<StartupResult> SetUpAsync(GarageSetupService setup)
+    private async Task<StartupResult> SetUpAsync(GarageSetupService garageSetupService)
     {
-        if (await setup.IsCompletedAsync())
+        if (await garageSetupService.IsCompletedAsync())
         {
             return StartupResult.Ready;
         }
@@ -133,7 +133,7 @@ public sealed partial class DatabaseInitializer(
             return StartupResult.NeedsSetup;
         }
 
-        var result = await setup.RunAsync(input);
+        var result = await garageSetupService.RunAsync(input);
         foreach (var error in result.Errors)
         {
             LogSetupRefused(error.Message);

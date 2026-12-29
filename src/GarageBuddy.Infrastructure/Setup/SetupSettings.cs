@@ -7,10 +7,7 @@ public sealed class SetupSettings
 {
     public const string SectionName = "Setup";
 
-    /// <summary>Asked on the first page, at least 12 letters and digits. When empty, every start writes a new one in the log.</summary>
-    public string? Code { get; set; }
-
-    public string? AdminEmail { get; set; }
+    public string? AdminEmail { get; set => field = value.TrimToNull(); }
 
     public string? AdminPassword { get; set; }
 
@@ -23,7 +20,7 @@ public sealed class SetupSettings
     /// <summary>Null when nobody has given an administrator, so the setup has to ask in the browser.</summary>
     internal SetupInput? ToInput()
     {
-        if (AdminEmail.TrimToNull() is not { } email || string.IsNullOrEmpty(AdminPassword))
+        if (AdminEmail is not { } email || string.IsNullOrEmpty(AdminPassword))
         {
             return null;
         }

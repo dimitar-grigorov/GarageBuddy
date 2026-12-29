@@ -7,14 +7,17 @@ namespace GarageBuddy.Web.Controllers;
 
 /// <summary>The public page and the pages for errors.</summary>
 [AllowAnonymous]
-public sealed class HomeController : Controller
+public sealed class HomeController(BrandService brandService, GarageService garageService) : Controller
 {
     private const int BrandsInChart = 15;
 
     [HttpGet]
-    public async Task<IActionResult> Index(
-        [FromServices] BrandService brands, [FromServices] GarageService garages, CancellationToken cancellationToken) =>
-        View(new HomeViewModel(await brands.GetTopByModelCountAsync(BrandsInChart, cancellationToken), await garages.GetDetailsAsync(cancellationToken)));
+    public async Task<IActionResult> Index(CancellationToken cancellationToken)
+    {
+        var brands = await brandService.GetTopByModelCountAsync(BrandsInChart, cancellationToken);
+        var garage = await garageService.GetDetailsAsync(cancellationToken);
+        return View(new HomeViewModel(brands, garage));
+    }
 
     [HttpGet]
     public IActionResult Privacy() => View();

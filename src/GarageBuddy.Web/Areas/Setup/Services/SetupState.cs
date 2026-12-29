@@ -1,32 +1,20 @@
 using System.Security.Cryptography;
 using System.Text;
 using GarageBuddy.Infrastructure.Data.Connection;
-using GarageBuddy.Infrastructure.Setup;
-using Microsoft.Extensions.Options;
 
 namespace GarageBuddy.Web.Areas.Setup.Services;
 
 /// <summary>What the setup knows so far. Only in memory, so no password is written before the end.</summary>
 public sealed class SetupState
 {
-    public const int CodeLength = 12;
-
+    private const int CodeLength = 12;
     private const string CookieName = "GarageBuddy.Setup";
     private const string Alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
     private readonly string _ticket = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
 
-    public SetupState(IOptions<SetupSettings> settings)
-    {
-        var configuredCode = Normalize(settings.Value.Code);
-        var isLongEnough = configuredCode.Length >= CodeLength;
-        Code = isLongEnough ? configuredCode : RandomNumberGenerator.GetString(Alphabet, CodeLength);
-        IsConfiguredCodeWeak = settings.Value.Code.TrimToNull() is not null && !isLongEnough;
-    }
-
-    public string Code { get; }
-
-    public bool IsConfiguredCodeWeak { get; }
+    /// <summary>A new one with every start, written in the log.</summary>
+    public string Code { get; } = RandomNumberGenerator.GetString(Alphabet, CodeLength);
 
     /// <summary>The database entered in the browser. Null before that, and when it is in the settings.</summary>
     public DatabaseSettings? EnteredDatabase { get; set; }

@@ -8,7 +8,7 @@ let clicks = 0;
 
 // Shows the form of a page. False when there is none, for example because the login has expired.
 function show(html, address) {
-  const form = new DOMParser().parseFromString(html, 'text/html').querySelector('form[data-entity]');
+  const form = new DOMParser().parseFromString(html, 'text/html').querySelector('form[data-dialog-form]');
   const card = form?.closest('.card');
   if (!card) {
     return false;
@@ -42,7 +42,7 @@ document.addEventListener('click', async event => {
 });
 
 dialog.addEventListener('click', event => {
-  if (event.target === dialog || event.target.closest('[data-back]')) {
+  if (event.target === dialog || event.target.closest('[data-dialog-close]')) {
     event.preventDefault();
     dialog.close();
   }

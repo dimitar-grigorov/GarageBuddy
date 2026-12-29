@@ -57,16 +57,15 @@ Then start the program again. A setting can also be an environment variable (`Ma
 | `Database__TrustServerCertificate` | `false` | `true` accepts a self-signed certificate of SQL Server. Only for a server of your own |
 | `Database__ConnectionString` | | A whole connection string. Of the settings above only `Database__Provider` then counts |
 | `Database__MigrateOnStart` | `true` | `false` if you want to [update the database yourself](INSTALLATION.md#updating-the-database-yourself) |
-| `Site__PublicUrl` | what was entered in the setup | The address people type, with `http://` or `https://` in front. Links in mails are made from it, so without it no mail is sent |
+| `Site__PublicUrl` | what was entered in the setup | The address people type, with `http://` or `https://` in front. Links in emails are made from it, so without it no email is sent |
 | `Site__TrustedProxies__0` | | The address or the network of a reverse proxy in front of the program, see [On the internet](INSTALLATION.md#on-the-internet). For a second one `Site__TrustedProxies__1` |
 | `Mail__Host`, `Mail__Port` | port `587` | The mail server for the link after a forgotten password |
 | `Mail__User`, `Mail__Password` | | The login for it, if it asks for one |
-| `Mail__From`, `Mail__FromName` | the name `GarageBuddy` | From whom the mails come. `Mail__From` is required when there is a `Mail__Host` |
-| `Mail__AllowUnencrypted` | `false` | The connection to the mail server has to be encrypted, with a certificate that can be checked. `true` allows one without encryption when the server has none. Only for a mail server on the same machine, because anyone on the way can read such mails |
+| `Mail__From`, `Mail__FromName` | the name `GarageBuddy` | From whom the emails come. `Mail__From` is required when there is a `Mail__Host` |
+| `Mail__AllowUnencrypted` | `false` | The connection to the mail server has to be encrypted, with a certificate that can be checked. `true` allows one without encryption when the server has none. Only for a mail server on the same machine, because anyone on the way can read such emails |
 | `DataFolder` | `data` beside the program | Another place for the folder `data`. Only as an environment variable or on the command line. With Docker it stays as it is |
 | `Backup__Reminder` | `true` | `false` if you make backups in another way. Otherwise the pages warn when there are none |
 | `Backup__Folder` | `backups` beside the program | Where the backups are. With Docker it is `GARAGEBUDDY_BACKUPS` |
-| `Setup__Code` | a new one with every start | A setup code of your own, at least 12 letters and digits |
 | `Setup__AdminEmail`, `Setup__AdminPassword` | | Setup without a browser: with both of them the garage is ready after the first start |
 | `Setup__GarageName` | `My garage` | For such a setup: the name of the garage |
 | `Setup__LoadCatalogue` | `true` | For such a setup: `false` leaves out the list of brands and models |
@@ -94,4 +93,4 @@ Any mail server works, also one of a service. With the usual port 587 only these
 | Gmail | `smtp.gmail.com` | your address | an app password, not the usual one |
 
 `Mail__From` has to be an address that the service allows you to send from. A server that wants encryption from the first moment uses port 465, which works too.
-Microsoft 365 no longer accepts a password by default.
+Microsoft 365 is not a good choice: from the end of January 2027 it no longer accepts a password by default.

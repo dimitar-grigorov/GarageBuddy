@@ -7,7 +7,12 @@ using Microsoft.AspNetCore.RateLimiting;
 namespace GarageBuddy.Web.Controllers;
 
 /// <summary>Logging in and out, a forgotten password and changing your own.</summary>
-public sealed class AccountController(AccountService accounts) : Controller
+public sealed class AccountController(
+    AccountService accountService,
+    PasswordResetMailer passwordResetMailer,
+    PasswordResetWorker passwordResetWorker,
+    ICurrentUser currentUser,
+    IAuthorizationService authorizationService) : Controller
 {
     /// <summary>The page "My account". The password is all there is on it so far.</summary>
     [HttpGet]
@@ -15,14 +20,14 @@ public sealed class AccountController(AccountService accounts) : Controller
 
     [HttpPost]
     [EnableRateLimiting(RateLimitPolicies.Credentials)]
-    public async Task<IActionResult> ChangePassword(ChangePasswordInput input, [FromServices] ICurrentUser user)
+    public async Task<IActionResult> ChangePassword(ChangePasswordInput input)
     {
-        if (!ModelState.IsValid || user.Id is null)
+        if (!ModelState.IsValid || currentUser.Id is null)
         {
             return View(input);
         }
 
-        var result = await accounts.ChangePasswordAsync(user.Id.Value, input);
+        var result = await accountService.ChangePasswordAsync(currentUser.Id.Value, input);
         if (!result.Succeeded)
         {
             this.AddErrors(result);
@@ -35,20 +40,29 @@ public sealed class AccountController(AccountService accounts) : Controller
 
     [HttpGet]
     [AllowAnonymous]
-    public IActionResult Login(string? returnUrl) =>
-        User.Identity?.IsAuthenticated == true ? RedirectToLocal(returnUrl) : View(new LoginInput());
+    public IActionResult Login(string? returnUrl)
+    {
+        if (User.Identity?.IsAuthenticated == true)
+        {
+            return RedirectToLocal(returnUrl);
+        }
+
+        ViewData["ReturnUrl"] = returnUrl;
+        return View(new LoginInput());
+    }
 
     [HttpPost]
     [AllowAnonymous]
     [EnableRateLimiting(RateLimitPolicies.Credentials)]
     public async Task<IActionResult> Login(LoginInput input, string? returnUrl)
     {
+        ViewData["ReturnUrl"] = returnUrl;
         if (!ModelState.IsValid)
         {
             return View(input);
         }
 
-        if (await accounts.SignInAsync(input.Email, input.Password, input.RememberMe))
+        if (await accountService.SignInAsync(input.Email, input.Password, input.RememberMe))
         {
             return RedirectToLocal(returnUrl);
         }
@@ -60,9 +74,9 @@ public sealed class AccountController(AccountService accounts) : Controller
 
     /// <summary>Leads whoever works here to the vehicles, and a customer to the public page.</summary>
     [HttpGet]
-    public async Task<IActionResult> AfterLogin([FromServices] IAuthorizationService authorization)
+    public async Task<IActionResult> AfterLogin()
     {
-        var worksHere = await authorization.AuthorizeAsync(User, Policies.WorkInGarage);
+        var worksHere = await authorizationService.AuthorizeAsync(User, Policies.WorkInGarage);
         return worksHere.Succeeded
             ? RedirectToAction(nameof(VehicleController.Index), "Vehicle", new { area = "Admin" })
             : RedirectToAction(nameof(HomeController.Index), "Home");
@@ -71,20 +85,20 @@ public sealed class AccountController(AccountService accounts) : Controller
     [HttpPost]
     public async Task<IActionResult> Logout()
     {
-        await accounts.SignOutAsync();
+        await accountService.SignOutAsync();
         return RedirectToAction(nameof(HomeController.Index), "Home");
     }
 
     [HttpGet]
     [AllowAnonymous]
-    public IActionResult ForgotPassword([FromServices] PasswordResetMailer mailer) => View(mailer.CanSend ? nameof(ForgotPassword) : "ForgotPasswordUnavailable");
+    public IActionResult ForgotPassword() => View(passwordResetMailer.CanSend ? nameof(ForgotPassword) : "ForgotPasswordUnavailable");
 
     [HttpPost]
     [AllowAnonymous]
     [EnableRateLimiting(RateLimitPolicies.Credentials)]
-    public IActionResult ForgotPassword(ForgotPasswordInput input, [FromServices] PasswordResetMailer mailer, [FromServices] PasswordResetWorker worker)
+    public IActionResult ForgotPassword(ForgotPasswordInput input)
     {
-        if (!mailer.CanSend)
+        if (!passwordResetMailer.CanSend)
         {
             return View("ForgotPasswordUnavailable");
         }
@@ -94,7 +108,7 @@ public sealed class AccountController(AccountService accounts) : Controller
             return View(input);
         }
 
-        worker.Enqueue(input.Email);
+        passwordResetWorker.Enqueue(input.Email);
 
         // The same answer for every address, so that nobody can find out who has an account.
         return View("ForgotPasswordConfirmation");
@@ -119,7 +133,7 @@ public sealed class AccountController(AccountService accounts) : Controller
             return View(input);
         }
 
-        var result = await accounts.ResetPasswordAsync(input.Email, input.Code, input.Password);
+        var result = await accountService.ResetPasswordAsync(input.Email, input.Code, input.Password);
         if (!result.Succeeded)
         {
             this.AddErrors(result);

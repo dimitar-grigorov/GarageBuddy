@@ -9,7 +9,7 @@ internal static partial class TrustedProxiesExtensions
 {
     public static bool IsValid(string proxy) => IPAddress.TryParse(proxy, out _) || System.Net.IPNetwork.TryParse(proxy, out _);
 
-    public static void UseTrustedProxies(this WebApplication app)
+    public static WebApplication UseTrustedProxies(this WebApplication app)
     {
         if (app.Services.GetRequiredService<IOptions<SiteSettings>>().Value.TrustedProxies is { Length: > 0 } proxies)
         {
@@ -31,6 +31,7 @@ internal static partial class TrustedProxiesExtensions
 
             return next(context);
         });
+        return app;
     }
 
     private static ForwardedHeadersOptions CreateOptions(string[] proxies)

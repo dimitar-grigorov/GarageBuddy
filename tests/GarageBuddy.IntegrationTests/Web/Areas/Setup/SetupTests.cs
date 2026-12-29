@@ -2,7 +2,7 @@ using System.Data.Common;
 using GarageBuddy.IntegrationTests.Support;
 using Microsoft.AspNetCore.TestHost;
 
-namespace GarageBuddy.IntegrationTests.Web.Setup;
+namespace GarageBuddy.IntegrationTests.Web.Areas.Setup;
 
 /// <summary>The setup in the browser, from the code to the first login. Every test begins without a database and without settings.</summary>
 public sealed class SetupTests(DatabaseProvider provider) : EmptyServerTestBase(provider)
@@ -30,7 +30,8 @@ public sealed class SetupTests(DatabaseProvider provider) : EmptyServerTestBase(
         {
             using var browser = new Browser(setup.GetTestServer());
             Assert.That((await browser.GetAsync("/")).Location, Is.EqualTo("/Setup/Index"));
-            Assert.That((await browser.EnterSetupCodeAsync("abcdefghjklm")).Location, Is.EqualTo("/Setup/ChooseDatabase"));
+            var typedCode = GetSetupCode(setup).ToLowerInvariant().Insert(4, "-");
+            Assert.That((await browser.EnterSetupCodeAsync(typedCode)).Location, Is.EqualTo("/Setup/ChooseDatabase"));
 
             var wrongPassword = await browser.SubmitAsync("/Setup/ChooseDatabase", GetDatabaseFields(password: "wrong"));
             Assert.That(wrongPassword.Text, Does.Contain("The server refused the user name or the password."));
@@ -63,7 +64,7 @@ public sealed class SetupTests(DatabaseProvider provider) : EmptyServerTestBase(
         await using (var setup = await StartSetupAppAsync())
         {
             using var browser = new Browser(setup.GetTestServer());
-            await browser.EnterSetupCodeAsync(SetupCode);
+            await browser.EnterSetupCodeAsync(GetSetupCode(setup));
             var done = await browser.SubmitAsync("/Setup/ChooseDatabase", GetDatabaseFields());
             Assert.That(done.Text, Does.Contain("The garage is ready"), "it already has an administrator, so nobody can become another one");
         }
@@ -78,7 +79,7 @@ public sealed class SetupTests(DatabaseProvider provider) : EmptyServerTestBase(
         await using (var first = await StartSetupAppAsync())
         {
             using var browser = new Browser(first.GetTestServer());
-            await browser.EnterSetupCodeAsync(SetupCode);
+            await browser.EnterSetupCodeAsync(GetSetupCode(first));
             await browser.SubmitAsync("/Setup/ChooseDatabase", GetDatabaseFields());
 
             var refused = await browser.SubmitAsync("/Setup/CreateGarage", new { GarageName = "Garage 7", Email = AdminEmail, Password = "password1234", ConfirmPassword = "password1234" });
@@ -92,7 +93,7 @@ public sealed class SetupTests(DatabaseProvider provider) : EmptyServerTestBase(
 
         await using var second = await StartSetupAppAsync();
         using var later = new Browser(second.GetTestServer());
-        Assert.That((await later.EnterSetupCodeAsync(SetupCode)).Location, Is.EqualTo("/Setup/CreateGarage"));
+        Assert.That((await later.EnterSetupCodeAsync(GetSetupCode(second))).Location, Is.EqualTo("/Setup/CreateGarage"));
 
         var done = await later.SubmitAsync("/Setup/CreateGarage", GarageFields);
         Assert.That(done.Text, Does.Contain("The garage is ready"));

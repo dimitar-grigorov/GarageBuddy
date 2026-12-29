@@ -1,3 +1,5 @@
+using GarageBuddy.Application.Common.Models;
+
 namespace GarageBuddy.UnitTests.Application.Common;
 
 public sealed class ResultTests

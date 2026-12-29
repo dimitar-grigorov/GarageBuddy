@@ -38,7 +38,6 @@
       ]
     },
     {
-      "provider": "jsdelivr",
       "library": "@fontsource/nunito@6.0.0",
       "destination": "wwwroot/lib/nunito/",
       "files": [
@@ -50,7 +49,6 @@
       ]
     },
     {
-      "provider": "jsdelivr",
       "library": "@grigorov-it/mazer@2.2.0",
       "destination": "wwwroot/themes/mazer/",
       "files": [
@@ -71,13 +69,9 @@
         "dist/assets/compiled/css/fonts/nunito-latin-800-normal.woff",
         "dist/assets/compiled/css/fonts/nunito-latin-800-normal.woff2",
         "dist/assets/compiled/css/table-datatable-jquery.css",
-        "dist/assets/compiled/eot/Iconly---Bold.eot",
-        "dist/assets/compiled/fonts/Iconly---Bold.ttf",
-        "dist/assets/compiled/fonts/Iconly---Bold.woff",
         "dist/assets/compiled/jpg/1.jpg",
         "dist/assets/compiled/js/app.js",
         "dist/assets/compiled/png/4853433.png",
-        "dist/assets/compiled/svg/Iconly---Bold.svg",
         "dist/assets/compiled/svg/error-403.svg",
         "dist/assets/compiled/svg/error-404.svg",
         "dist/assets/compiled/svg/error-500.svg",

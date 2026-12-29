@@ -14,29 +14,4 @@
     <PackageReference Include="NUnit3TestAdapter" />
   </ItemGroup>
 
-  <ItemGroup>
-    <Using Include="GarageBuddy.Application.Common.Extensions" />
-    <Using Include="GarageBuddy.Application.Common.Interfaces" />
-    <Using Include="GarageBuddy.Application.Common.Models" />
-    <Using Include="GarageBuddy.Application.Common.Validation" />
-    <Using Include="GarageBuddy.Application.Customers.Models" />
-    <Using Include="GarageBuddy.Application.Customers.Services" />
-    <Using Include="GarageBuddy.Application.Garages.Models" />
-    <Using Include="GarageBuddy.Application.Garages.Services" />
-    <Using Include="GarageBuddy.Application.Vehicles.Models" />
-    <Using Include="GarageBuddy.Application.Vehicles.Services" />
-    <Using Include="GarageBuddy.Domain.Common" />
-    <Using Include="GarageBuddy.Domain.Customers" />
-    <Using Include="GarageBuddy.Domain.Garages" />
-    <Using Include="GarageBuddy.Domain.Vehicles" />
-    <Using Include="GarageBuddy.Infrastructure.Data.Connection" />
-    <Using Include="GarageBuddy.Infrastructure.Identity.Constants" />
-    <Using Include="GarageBuddy.Infrastructure.Identity.Entities" />
-    <Using Include="GarageBuddy.Infrastructure.Identity.Models" />
-    <Using Include="GarageBuddy.Infrastructure.Identity.Services" />
-    <Using Include="Microsoft.EntityFrameworkCore" />
-    <Using Include="Microsoft.Extensions.DependencyInjection" />
-    <Using Include="NUnit.Framework" />
-  </ItemGroup>
-
 </Project>

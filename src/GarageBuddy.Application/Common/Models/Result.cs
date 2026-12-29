@@ -17,6 +17,9 @@ public class Result
 
     public bool Succeeded => Errors.Count == 0;
 
+    /// <summary>The record itself does not exist. What was chosen in its form and does not exist is an error with a field.</summary>
+    public bool IsNotFound => Errors.Any(error => error is { Code: Error.NotFoundCode, Field: null });
+
     public static implicit operator Result(Error error) => new([error]);
 
     public static implicit operator Result(List<Error> errors) => new(errors);

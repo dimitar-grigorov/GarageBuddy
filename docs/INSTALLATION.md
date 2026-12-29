@@ -62,8 +62,7 @@ Without the name the second folder takes over the first garage.
 
 This way is for trying the program. For a real garage use [Docker](#with-docker), which keeps the program running and makes the backups by itself.
 
-You need the [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0) to build the program, the ASP.NET Core 11 runtime from the same page to run it,
-and one of these database servers:
+You need the [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0) to build and run the program, and one of these database servers:
 
 - PostgreSQL 18 or newer, recommended;
 - SQL Server 2022 or newer, the free Express edition is enough.
@@ -83,7 +82,7 @@ This address opens only on the same computer. For the local network write `--url
 The program stops with its window. To keep it running, and `backup every-day` [beside it](BACKUP.md#without-docker), is left to systemd on Linux
 or to the Task Scheduler on Windows.
 
-The program makes two folders beside itself. In `data` are the settings and the keys that sign the login cookies, in `backups` the backups. Keep both when you install a new version.
+The program keeps its files beside itself: in `data` the settings and the keys that sign the login cookies, and in `backups` the backups, once you make some. Keep both when you install a new version.
 The password of the database is in `data`, so on Windows only the account that started the program first, the system and the administrators can open it.
 If another account starts it later, give that account rights on `data`.
 
@@ -127,7 +126,8 @@ docker compose up -d --wait
 With a release download the new `compose.yaml` over the old one and run `docker compose pull` instead of the first three lines. Your settings are in `.env`, so nothing is lost.
 Without Docker stop the program, run `git pull` and publish it again in the same folder: `data` and `backups` stay there.
 
-The database is updated on start. Before that the program makes a backup of it. If the backup fails, nothing is changed and `docker compose logs app` says why.
+The database is updated on start. With PostgreSQL the program makes a backup of it first. If that fails, nothing is changed and `docker compose logs app` says why.
+With SQL Server it stops and asks for a backup of your own, see [Backup](BACKUP.md#without-docker).
 The images of the old version stay on the disk without a name. `docker image prune` removes them.
 
 ### Going back
@@ -139,7 +139,7 @@ docker compose stop app
 git checkout v0.1.0
 docker compose build
 docker compose run --rm backup restore
-docker compose run --rm backup restore before-upgrade-20261227182029_DeactivatedAccounts.dump
+docker compose run --rm backup restore before-upgrade-20261229090454_Initial.dump
 docker compose up -d --wait
 ```
 

@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 namespace GarageBuddy.Application.Customers.Services;
 
 /// <summary>Lists, creates and changes the customers of the garage.</summary>
-public sealed class CustomerService(IGarageDbContext db, IIdentityService identity, TimeProvider clock)
+public sealed class CustomerService(IGarageDbContext db, IIdentityService identityService, TimeProvider clock)
 {
     public async Task<List<CustomerListItem>> ListAsync(CancellationToken cancellationToken = default)
     {
@@ -16,7 +16,7 @@ public sealed class CustomerService(IGarageDbContext db, IIdentityService identi
             .ToListAsync(cancellationToken);
 
         var userIds = customers.Select(c => c.UserId).OfType<Guid>().Distinct().ToList();
-        var emails = await identity.GetUserEmailsAsync(userIds, cancellationToken);
+        var emails = await identityService.GetUserEmailsAsync(userIds, cancellationToken);
 
         return [.. customers.Select(c => new CustomerListItem(
             c.Id,
@@ -99,7 +99,7 @@ public sealed class CustomerService(IGarageDbContext db, IIdentityService identi
     private async Task<List<Error>> ValidateAsync(CustomerInput input, CancellationToken cancellationToken)
     {
         var errors = InputValidator.Validate(input);
-        if (errors.Count == 0 && input.UserId is not null && !await identity.UserExistsAsync(input.UserId.Value, cancellationToken))
+        if (errors.Count == 0 && input.UserId is not null && !await identityService.UserExistsAsync(input.UserId.Value, cancellationToken))
         {
             errors.Add(Error.NotFound("user", nameof(input.UserId)));
         }

@@ -1,3 +1,6 @@
+using GarageBuddy.Application.Garages.Models;
+using GarageBuddy.Domain.Vehicles;
+
 namespace GarageBuddy.IntegrationTests.Support;
 
 /// <summary>Records with every field filled in, for the tests that check that nothing entered is lost. A new field or kind of record is added here.</summary>

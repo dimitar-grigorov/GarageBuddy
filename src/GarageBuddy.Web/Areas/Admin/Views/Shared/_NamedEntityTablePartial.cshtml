@@ -11,7 +11,7 @@
                 <td>@entity.Name</td>
                 <td><partial name="_LocalTimePartial" model="@entity.CreatedAt" /></td>
                 <td><partial name="_LocalTimePartial" model="@entity.UpdatedAt" /></td>
-                <td><partial name="_StatusBadgePartial" model="@(entity.DeactivatedAt is null)" /></td>
+                <td><partial name="_StatusBadgePartial" model="@entity.IsActive" /></td>
                 <td><a class="btn btn-primary" asp-action="Edit" asp-route-id="@entity.Id" data-dialog="true">Edit</a></td>
             </tr>
         }

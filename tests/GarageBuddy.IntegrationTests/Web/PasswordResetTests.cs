@@ -2,7 +2,7 @@ using AngleSharp.Html.Parser;
 using GarageBuddy.IntegrationTests.Support;
 using GarageBuddy.Web.Services;
 
-namespace GarageBuddy.IntegrationTests.Web.PasswordReset;
+namespace GarageBuddy.IntegrationTests.Web;
 
 /// <summary>A forgotten password and the mail with the link for a new one.</summary>
 public sealed class PasswordResetTests() : PageTestBase(DatabaseProvider.PostgreSql)

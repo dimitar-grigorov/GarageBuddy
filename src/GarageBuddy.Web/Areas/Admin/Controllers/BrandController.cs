@@ -1,11 +1,10 @@
 using GarageBuddy.Application.Vehicles.Models;
 using GarageBuddy.Application.Vehicles.Services;
-using GarageBuddy.Web.Areas.Admin.Controllers.Base;
-using GarageBuddy.Web.Controllers;
+using GarageBuddy.Web.Infrastructure;
 
 namespace GarageBuddy.Web.Areas.Admin.Controllers;
 
-public sealed class BrandController(BrandService brands) : AdminControllerBase
+public sealed class BrandController(BrandService brandService) : AdminControllerBase
 {
     [HttpGet]
     public IActionResult Index() => View();
@@ -13,7 +12,7 @@ public sealed class BrandController(BrandService brands) : AdminControllerBase
     /// <summary>One page of the table, for tables.js.</summary>
     [HttpGet]
     public async Task<IActionResult> List(int draw, int skip, int take, string? search, CancellationToken cancellationToken) =>
-        TableJson(draw, await brands.ListAsync(new PageRequest(skip, take, search), cancellationToken));
+        TableJson(draw, await brandService.ListAsync(new PageRequest(skip, take, search), cancellationToken));
 
     [HttpGet]
     public IActionResult Create() => View(new BrandInput());
@@ -26,7 +25,7 @@ public sealed class BrandController(BrandService brands) : AdminControllerBase
             return View(input);
         }
 
-        var result = await brands.CreateAsync(input, cancellationToken);
+        var result = await brandService.CreateAsync(input, cancellationToken);
         if (!result.Succeeded)
         {
             this.AddErrors(result);
@@ -40,7 +39,7 @@ public sealed class BrandController(BrandService brands) : AdminControllerBase
     [HttpGet]
     public async Task<IActionResult> Edit(Guid id, CancellationToken cancellationToken)
     {
-        var input = await brands.GetForEditAsync(id, cancellationToken);
+        var input = await brandService.GetForEditAsync(id, cancellationToken);
         return input is null ? NotFound() : View(input);
     }
 
@@ -52,7 +51,12 @@ public sealed class BrandController(BrandService brands) : AdminControllerBase
             return View(input);
         }
 
-        var result = await brands.UpdateAsync(id, input, cancellationToken);
+        var result = await brandService.UpdateAsync(id, input, cancellationToken);
+        if (result.IsNotFound)
+        {
+            return NotFound();
+        }
+
         if (!result.Succeeded)
         {
             this.AddErrors(result);

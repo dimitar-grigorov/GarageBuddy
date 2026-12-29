@@ -1,4 +1,5 @@
 using GarageBuddy.Infrastructure.Setup;
+using GarageBuddy.Web.Areas.Setup;
 using Microsoft.Extensions.Options;
 
 namespace GarageBuddy.Web.Infrastructure;

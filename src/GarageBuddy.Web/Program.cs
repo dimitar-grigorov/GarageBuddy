@@ -29,17 +29,17 @@ builder.AddWebServices(dataFolder);
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
+if (!app.Environment.IsDevelopment())
+{
+    app.UsePlainErrorPage();
+}
+
 app.UseTrustedProxies();
 app.UseSecurityHeaders();
 app.UseCookiePolicy();
 
 // Numbers and dates in forms must not depend on the language of the server.
 app.UseRequestLocalization("en-GB");
-
-if (!app.Environment.IsDevelopment())
-{
-    app.UsePlainErrorPage();
-}
 
 app.UseStatusCodePagesWithReExecute("/Home/Error/{0}");
 app.UseRouting();

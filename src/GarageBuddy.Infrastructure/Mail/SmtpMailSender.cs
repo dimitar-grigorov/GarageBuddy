@@ -12,11 +12,11 @@ internal sealed partial class SmtpMailSender(IOptions<MailSettings> options, ILo
 {
     private readonly MailSettings _settings = options.Value;
 
-    public bool IsConfigured => _settings.Host.TrimToNull() is not null && _settings.From.TrimToNull() is not null;
+    public bool IsConfigured => _settings.Host is not null && _settings.From is not null;
 
     public async Task SendAsync(MailMessage message, CancellationToken cancellationToken = default)
     {
-        if (_settings.Host.TrimToNull() is not { } host || _settings.From.TrimToNull() is not { } from)
+        if (_settings.Host is not { } host || _settings.From is not { } from)
         {
             throw new InvalidOperationException("No mail server is set up.");
         }
@@ -32,7 +32,7 @@ internal sealed partial class SmtpMailSender(IOptions<MailSettings> options, ILo
             : _settings.Port == 465 ? SecureSocketOptions.SslOnConnect
             : SecureSocketOptions.StartTls;
         await client.ConnectAsync(host, _settings.Port, security, cancellationToken);
-        if (_settings.User.TrimToNull() is { } user)
+        if (_settings.User is { } user)
         {
             await client.AuthenticateAsync(user, _settings.Password ?? string.Empty, cancellationToken);
         }

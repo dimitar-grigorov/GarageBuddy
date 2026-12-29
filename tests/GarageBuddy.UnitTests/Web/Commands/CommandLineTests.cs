@@ -6,6 +6,7 @@ namespace GarageBuddy.UnitTests.Web.Commands;
 /// <summary>What the commands do is tested in IntegrationTests/Web/Commands and by the scripts in tests/docker.</summary>
 public sealed class CommandLineTests : TempFolderTestBase
 {
+    [TestCase("backup", 1, "There is no database in the settings.")]
     [TestCase("restore", 0, "There are no backups yet.")]
     [TestCase("restore missing.dump", 1, "There is no backup missing.dump.")]
     [TestCase("repair", 1, "There is no command repair.")]

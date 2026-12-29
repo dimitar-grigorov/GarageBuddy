@@ -1,3 +1,4 @@
+using GarageBuddy.Web.Controllers;
 using GarageBuddy.Web.Infrastructure;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Options;
@@ -8,7 +9,7 @@ namespace GarageBuddy.Web.Services;
 public sealed class PasswordResetLinkGenerator(IServiceScopeFactory scopes, IOptions<SiteSettings> site)
 {
     /// <summary>The address of the site. Null when Site:PublicUrl is not set, and then a link has no scheme and host.</summary>
-    public string? PublicUrl { get; } = site.Value.PublicUrl.TrimToNull()?.TrimEnd('/');
+    public string? PublicUrl { get; } = site.Value.PublicUrl?.TrimEnd('/');
 
     /// <summary>Null when there is no such active account.</summary>
     public async Task<PasswordResetLink?> GenerateAsync(string email)
@@ -21,6 +22,6 @@ public sealed class PasswordResetLinkGenerator(IServiceScopeFactory scopes, IOpt
         }
 
         var query = new Dictionary<string, string?> { ["email"] = reset.Email, ["code"] = reset.Code };
-        return new PasswordResetLink(reset.Email, QueryHelpers.AddQueryString($"{PublicUrl}/Account/ResetPassword", query));
+        return new PasswordResetLink(reset.Email, QueryHelpers.AddQueryString($"{PublicUrl}/Account/{nameof(AccountController.ResetPassword)}", query));
     }
 }

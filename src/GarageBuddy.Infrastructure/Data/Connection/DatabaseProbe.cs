@@ -9,7 +9,7 @@ namespace GarageBuddy.Infrastructure.Data.Connection;
 /// <summary>Connects to a database and says what is in it, before anything uses it.</summary>
 public static class DatabaseProbe
 {
-    /// <summary>The code of the only error that may pass by itself. With the others it does not help to ask again.</summary>
+    /// <summary>The server does not answer or refuses the connection. The start asks again for a minute, because a container needs a while.</summary>
     public const string UnavailableCode = "database_unavailable";
 
     private const int OldestPostgreSql = 18;

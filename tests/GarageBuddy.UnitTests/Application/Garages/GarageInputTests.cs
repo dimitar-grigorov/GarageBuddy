@@ -1,3 +1,6 @@
+using GarageBuddy.Application.Common.Validation;
+using GarageBuddy.Application.Garages.Models;
+
 namespace GarageBuddy.UnitTests.Application.Garages;
 
 public sealed class GarageInputTests

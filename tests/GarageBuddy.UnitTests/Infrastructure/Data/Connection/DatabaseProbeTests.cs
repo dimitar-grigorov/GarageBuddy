@@ -1,4 +1,4 @@
-namespace GarageBuddy.UnitTests.Infrastructure.Data;
+namespace GarageBuddy.UnitTests.Infrastructure.Data.Connection;
 
 public sealed class DatabaseProbeTests
 {

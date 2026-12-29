@@ -1,3 +1,4 @@
+using GarageBuddy.Domain.Vehicles;
 using Microsoft.Extensions.Time.Testing;
 
 namespace GarageBuddy.UnitTests.Domain.Common;

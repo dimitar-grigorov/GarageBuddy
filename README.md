@@ -35,17 +35,15 @@ To remove it all, run `docker compose down --volumes` and then delete the folder
 
 ## Documents
 
-| | |
-| --- | --- |
-| [Installing GarageBuddy](docs/INSTALLATION.md) | With Docker or without it, on the internet, a new version, and what to do when something does not work |
-| [Configuration](docs/CONFIGURATION.md) | All settings, mail, another database server |
-| [Backup](docs/BACKUP.md) | How the data is kept safe, brought back and moved to another machine |
-| [What GarageBuddy can do](docs/FEATURES.md) | The full list of features |
-| [How GarageBuddy is built](docs/ARCHITECTURE.md) | For developers: how the code is divided and why, and where a new thing goes |
-| [Contributing](.github/CONTRIBUTING.md) | For developers: how to start it so that a change is seen at once, tests and releases |
+- [Installing GarageBuddy](docs/INSTALLATION.md): with Docker or without it, on the internet, a new version, and what to do when something does not work
+- [Configuration](docs/CONFIGURATION.md): all settings, mail, another database server
+- [Backup](docs/BACKUP.md): how the data is kept safe, brought back and moved to another machine
+- [What GarageBuddy can do](docs/FEATURES.md): the full list of features
+- [How GarageBuddy is built](docs/ARCHITECTURE.md): for developers, how the code is divided and why, and where a new thing goes
+- [Contributing](.github/CONTRIBUTING.md): for developers, how to start it so that a change is seen at once, tests and releases
 
 GarageBuddy is written in C# with ASP.NET Core 11 and Entity Framework Core 11. Bugs and ideas are welcome in the [issues](https://github.com/dimitar-grigorov/GarageBuddy/issues),
-and so are pull requests. A security problem is reported [in private](.github/SECURITY.md).
+and so are pull requests. Please report a security problem [privately](.github/SECURITY.md).
 
 ## Credits
 

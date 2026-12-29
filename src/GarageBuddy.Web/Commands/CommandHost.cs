@@ -15,9 +15,6 @@ internal static class CommandHost
         builder.AddDatabaseSettings();
         builder.AddBackup();
         builder.Services.Configure<ConsoleLifetimeOptions>(console => console.SuppressStatusMessages = true);
-
-        // The backups have nothing to do with cookies, so the warnings about their keys would only worry the reader.
-        builder.Logging.AddFilter("Microsoft.AspNetCore.DataProtection", LogLevel.Error);
         return builder;
     }
 
@@ -49,7 +46,7 @@ internal static class CommandHost
         await services.ValidateSettingsAsync();
         if (!services.GetRequiredService<IOptions<DatabaseSettings>>().Value.IsConfigured)
         {
-            Console.Error.WriteLine("There is no database in the settings. Start the program and set up the garage first.");
+            Console.Error.WriteLine(DatabaseSettings.NotConfiguredMessage);
             return 1;
         }
 

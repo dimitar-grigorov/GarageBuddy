@@ -1,5 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Reflection;
+using GarageBuddy.Application.Vehicles.Models;
+using GarageBuddy.Infrastructure.Identity.Models;
 using GarageBuddy.Web.Models;
 
 namespace GarageBuddy.UnitTests;

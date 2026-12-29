@@ -27,7 +27,7 @@ and run `docker compose up -d --wait`.
 - Each garage needs a folder of its own. Everything about your customers is inside, so never use a public place.
 - A network disk has to be connected before Docker starts. Otherwise the backups go to the local disk and everything looks fine.
   The page "Garage" shows how many there are and from when: if there are suddenly only a few, this has happened.
-- On Linux only `root` can read the files. With `sudo chown $USER backups && chmod 700 backups` you can read the next ones too, for example to copy them.
+- On Linux only `root` can read the files. After `sudo chown $USER backups && chmod 700 backups` you can read the backups made from then on, for example to copy them.
 
 ## When it fails
 
@@ -36,7 +36,7 @@ The page "Garage" says what is wrong at once, and after two days without a good 
 
 ## What is not inside
 
-The file `.env` and the keys for the login cookies. Keep a copy of `.env` in a safe place. Without the keys people only log in again.
+The file `.env`, the address of the site and the keys for the login cookies. Keep a copy of `.env` in a safe place. Without the keys people only log in again.
 
 ## Restore
 
@@ -53,7 +53,7 @@ so a damaged file changes nothing.
 Before every restore the garage as it is at that moment is kept in one more backup by hand, and the command says its name. To go back to the state before the restore,
 restore that one. This also works after several restores in a row, because each has its own.
 
-### When the garage before it cannot be kept in a file
+### When the current garage cannot be saved first
 
 For example because the disk is full. Then the command says why and leaves that garage in the database `garagebuddy_before_restore`.
 The program never removes this database, and does not make another such restore while it is there. To bring that garage back:
@@ -65,7 +65,7 @@ docker compose exec database psql -U postgres -c "ALTER DATABASE garagebuddy_bef
 docker compose up -d --wait
 ```
 
-When nobody needs it, `docker compose exec database dropdb -U postgres garagebuddy_before_restore` removes it.
+`docker compose exec database dropdb -U postgres garagebuddy_wrong` removes the other one when nobody needs it, or `garagebuddy_before_restore` if you did not bring it back.
 
 ## Moving to another machine
 
@@ -82,7 +82,7 @@ docker compose up -d --wait
 With a release the first line is `docker compose pull`.
 
 If the garage was started before the restore, it shows the setup. `docker compose restart app` after the restore ends that.
-The address of the site is not in the backup. If the garage sends mails, write it in `.env` as `Site__PublicUrl`.
+The address of the site is not in the backup. If the garage sends emails, write it in `.env` as `Site__PublicUrl`.
 
 ## Without Docker
 

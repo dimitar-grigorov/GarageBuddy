@@ -1,6 +1,6 @@
 version: 2
 updates:
-  # One request a month for each kind. What fixes a weakness comes at once, whatever the interval.
+  # One request a month for each kind. What fixes a vulnerability comes at once, whatever the interval.
   - package-ecosystem: "nuget"
     directory: "/"
     schedule:

@@ -36,7 +36,7 @@ Now change a file, save it and look at the browser:
 - Press Ctrl+R in the window of `dotnet watch` after a new `.cshtml` file, a new migration, a change in `appsettings.json` or in code that runs only at the start.
 - Stop it with Ctrl+C before `dotnet test`. On Windows a running program does not let its files be built again.
 
-Mails are not sent, because there is no mail server in these settings. How to see them is [below](#the-whole-installation).
+Emails are not sent, because there is no mail server in these settings. How to see them is [below](#the-whole-installation).
 `docker rm --force --volumes garagebuddy-dev` removes the database.
 
 To work on the setup pages, or with a database server of your own, add `--launch-profile Setup`. What you enter there stays in `src/GarageBuddy.Web/data`;
@@ -72,8 +72,8 @@ A migration is a step that changes the tables. It is generated from the differen
 
 ```bash
 dotnet tool restore
-dotnet ef migrations add ColourOfVehicle -p src/GarageBuddy.Migrations.PostgreSql -o Migrations
-dotnet ef migrations add ColourOfVehicle -p src/GarageBuddy.Migrations.SqlServer -o Migrations
+dotnet ef migrations add ColourOfVehicle -p src/GarageBuddy.Migrations.PostgreSql
+dotnet ef migrations add ColourOfVehicle -p src/GarageBuddy.Migrations.SqlServer
 ```
 
 Read what was generated before you keep it. No server is needed for this, and the program applies the migration when it starts. A test fails if one of the two is forgotten.
@@ -100,9 +100,10 @@ There are two projects:
   [Mailpit](https://mailpit.axllent.org), a mail server that keeps every mail and delivers none. It needs only Docker and starts the servers by itself.
   Every class has a database of its own and removes it.
 
-The folders are those of the tested code, without the ones that only sort it, such as `Services`, `Models`, `Connection` or `Areas`.
+The folders are those of the tested code, without the ones that only sort it by kind, such as `Services` or `Models`.
 A class is named after what it tests: `BrandService` from `Application/Vehicles/Services` is tested in `Application/Vehicles/BrandServiceTests`.
-A test is named `Method_Scenario_ExpectedBehavior`. For a page the first word is what a person does.
+A test is named `Method_Scenario_ExpectedBehavior`. For pages the first word is the page or what a person does there.
+Some test data is in Bulgarian on purpose, because searching and saving have to work with more than Latin letters.
 
 | A test about | goes to | and inherits |
 | --- | --- | --- |
@@ -135,7 +136,7 @@ Two scripts in `tests/docker` try the real image. They need Docker and Bash, and
   brings the garage back from its backup.
 - `test-backup.sh` tries what can go wrong with a backup: a full disk, a damaged file, a database that is down, an empty machine.
 
-To see the mails of a garage in Docker, start it with a mail box that delivers nothing. The mails are on <http://localhost:8025>, only on this machine:
+To see the emails of a garage in Docker, start it with a mail box that delivers nothing. They are on <http://localhost:8025>, only on this machine:
 
 ```bash
 docker compose -f compose.yaml -f tests/docker/compose.testmail.yaml up -d
@@ -154,7 +155,7 @@ One pull request is for one thing. Your code is published under the MIT License.
 
 ## What GitHub checks
 
-The files are in `.github/workflows`. They run for every change, except in documents, and every Monday, because a new version of a server or a newly found weakness breaks
+Two of the files in `.github/workflows` run for every change, except in documents, and every Monday, because a new version of a server or a newly found vulnerability breaks
 things without a change here:
 
 - `test.yml`: the build, the format, all tests, and both scripts from `tests/docker` on ordinary and ARM processors. The page of each run shows how much of the code the tests reach.
@@ -162,7 +163,7 @@ things without a change here:
 
 ## New versions of what we use
 
-Dependabot opens pull requests with them once a month, as `.github/dependabot.yml` says, and at once when a new version fixes a weakness.
+Dependabot opens pull requests with them once a month, as `.github/dependabot.yml` says, and at once when a new version fixes a vulnerability.
 These it does not see, or sees only in part, so they are changed by hand:
 
 - **The next major version of .NET.** `TargetFramework` and `AnalysisLevel` in `Directory.Build.props`, `global.json` and the `Dockerfile` change together,
@@ -171,6 +172,7 @@ These it does not see, or sees only in part, so they are changed by hand:
   An installation has to move its data by hand, otherwise its database does not start.
 - **The next Debian under PostgreSQL**, the word `trixie` in the name of the image. A newer Debian changes the rules for comparing texts, and the indexes are sorted by the old ones.
   So an installation makes a backup before the change and restores it in an empty database after it.
+- **The next Ubuntu.** `ubuntu:26.04` and the word `resolute` in the `Dockerfile` are the same release and change together.
 - **The scripts and styles from others.** They are listed in `src/GarageBuddy.Web/libman.json` and copied in `wwwroot/lib` and `wwwroot/themes`, so that a page asks nobody else for them.
   After a change of a version there, `libman restore` from the [tool of Microsoft](https://learn.microsoft.com/aspnet/core/client-side/libman/libman-cli) downloads them again.
 - **The servers that the tests start by themselves**, in `tests/GarageBuddy.IntegrationTests/TestServers.cs`. They are the same as in `tests/compose.servers.yaml`.

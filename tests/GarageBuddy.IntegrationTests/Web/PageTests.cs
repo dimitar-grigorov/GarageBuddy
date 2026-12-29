@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using GarageBuddy.Domain.Garages;
 using GarageBuddy.Infrastructure.Data;
 using GarageBuddy.IntegrationTests.Support;
 using Microsoft.EntityFrameworkCore.ChangeTracking;

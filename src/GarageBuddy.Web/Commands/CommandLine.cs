@@ -45,7 +45,6 @@ internal static class CommandLine
         }
         catch (OptionsValidationException exception)
         {
-            // A mistake in the settings. The one who installs the program needs the sentence and not the stack trace.
             Console.Error.WriteLine(string.Join(Environment.NewLine, exception.Failures));
             return 1;
         }

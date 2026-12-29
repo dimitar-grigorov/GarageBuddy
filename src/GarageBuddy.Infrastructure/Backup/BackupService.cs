@@ -8,13 +8,17 @@ using Microsoft.Extensions.Options;
 namespace GarageBuddy.Infrastructure.Backup;
 
 /// <summary>Creates a backup of the database and restores the database from one.</summary>
-public sealed class BackupService(IOptions<DatabaseSettings> database, BackupFolder folder, DataFolder dataFolder)
+public sealed class BackupService(IOptions<DatabaseSettings> database, BackupFolder backupFolder, DataFolder dataFolder)
 {
-    private static readonly Error OnlyPostgreSql =
-        new("backup_server", "GarageBuddy makes backups only of PostgreSQL. Use the tools of your database server.");
-
     /// <summary>Where a restore leaves the database from before it, when that could not be kept in a file. The program never removes it.</summary>
     public string PreviousDatabaseName => StagingDatabase.GetPreviousName(database.Value.ToConnectionString());
+
+    private Error? SettingsProblem => database.Value switch
+    {
+        { IsConfigured: false } => new("backup_settings", DatabaseSettings.NotConfiguredMessage),
+        { Provider: not DatabaseProvider.PostgreSql } => new("backup_server", "GarageBuddy makes backups only of PostgreSQL. Use the tools of your database server."),
+        _ => null,
+    };
 
     /// <summary>The file gets its final name only after a successful test restore in a second database.</summary>
     public Task<Result> CreateAsync(string file, CancellationToken cancellationToken = default) =>
@@ -36,16 +40,16 @@ public sealed class BackupService(IOptions<DatabaseSettings> database, BackupFol
             return hasData;
         }
 
-        var owned = folder.EnsureOwnedBy(dataFolder.InstallationId);
+        var owned = backupFolder.EnsureOwnedBy(dataFolder.InstallationId);
         return owned.Succeeded ? true : owned.Errors[0];
     }
 
     /// <summary>False before the setup, when there is nothing to back up.</summary>
     public async Task<Result<bool>> HasDataAsync(CancellationToken cancellationToken = default)
     {
-        if (database.Value.Provider != DatabaseProvider.PostgreSql)
+        if (SettingsProblem is { } settingsProblem)
         {
-            return OnlyPostgreSql;
+            return settingsProblem;
         }
 
         var state = await DatabaseProbe.ProbeAsync(database.Value, cancellationToken);
@@ -79,9 +83,9 @@ public sealed class BackupService(IOptions<DatabaseSettings> database, BackupFol
 
     private async Task<Result> UseStagingDatabaseAsync(Func<StagingDatabase, Task<Result>> work, CancellationToken cancellationToken)
     {
-        if (database.Value.Provider != DatabaseProvider.PostgreSql)
+        if (SettingsProblem is { } settingsProblem)
         {
-            return OnlyPostgreSql;
+            return settingsProblem;
         }
 
         try

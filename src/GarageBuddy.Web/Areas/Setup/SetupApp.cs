@@ -2,10 +2,11 @@ using GarageBuddy.Infrastructure;
 using GarageBuddy.Infrastructure.Setup;
 using GarageBuddy.Web.Areas.Setup.Controllers;
 using GarageBuddy.Web.Areas.Setup.Services;
+using GarageBuddy.Web.Infrastructure;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 
-namespace GarageBuddy.Web.Infrastructure;
+namespace GarageBuddy.Web.Areas.Setup;
 
 /// <summary>A small application with the setup pages and nothing else. It ends when the garage is ready.</summary>
 internal static partial class SetupApp
@@ -31,11 +32,10 @@ internal static partial class SetupApp
         builder.AddDataFolderAndSettings(args);
         builder.AddSiteSettings();
         builder.AddDatabaseSettings();
-        builder.Services.AddOptions<SetupSettings>().BindConfiguration(SetupSettings.SectionName);
+        builder.AddSecureCookiePolicy();
         builder.Services.AddSingleton<DatabaseSetupService>();
         builder.Services.AddSingleton<SettingsFileWriter>();
         builder.Services.AddSingleton<SetupState>();
-        builder.Services.AddSecureCookiePolicy();
         builder.Services.AddRateLimiter(options => options.AddCredentialsPolicy());
         builder.Services.AddControllersWithViews(options => options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
         builder.Services.AddHealthChecks().AddCheck("setup", () => HealthCheckResult.Unhealthy("The garage is not set up yet."));
@@ -47,11 +47,11 @@ internal static partial class SetupApp
         configure?.Invoke(builder);
         var app = builder.Build();
 
+        app.UsePlainErrorPage();
         app.UseTrustedProxies();
         app.UseSecurityHeaders();
         app.UseCookiePolicy();
         app.UseRequestLocalization("en-GB");
-        app.UsePlainErrorPage();
         app.UseRouting();
         app.UseRateLimiter();
 
@@ -67,20 +67,12 @@ internal static partial class SetupApp
     private static void LogSetupCode(WebApplication app)
     {
         var state = app.Services.GetRequiredService<SetupState>();
-        if (state.IsConfiguredCodeWeak)
-        {
-            LogWeakCode(app.Logger, SetupState.CodeLength);
-        }
-
         var code = string.Join('-', state.Code.Chunk(4).Select(part => new string(part)));
 
         // 0.0.0.0 and [::] mean "all addresses" and do not open in a browser.
         var addresses = app.Urls.Select(url => url.Replace("[::]", "localhost", StringComparison.Ordinal).Replace("0.0.0.0", "localhost", StringComparison.Ordinal));
         LogCode(app.Logger, string.Join(" or ", addresses), code);
     }
-
-    [LoggerMessage(LogLevel.Warning, "The setup code in the settings has less than {Length} letters and digits. It is easy to guess and is not used.")]
-    private static partial void LogWeakCode(ILogger logger, int length);
 
     [LoggerMessage(LogLevel.Warning, "GarageBuddy is not set up yet. Open the site in a browser, on this machine {Address}, and enter this setup code: {Code}")]
     private static partial void LogCode(ILogger logger, string address, string code);

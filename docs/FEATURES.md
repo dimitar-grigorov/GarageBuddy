@@ -1,7 +1,6 @@
 # What GarageBuddy can do
 
-Everything here works today. The main paths on the server have a test behind them, not everything. The windows over the lists, the map and the themes are checked by hand.
-A new feature adds its line in the same change.
+Everything here works today.
 
 - **Vehicles**
   - customer, brand, model, registration number, VIN, date of manufacture, fuel, gearbox, drivetrain, engine capacity and power, notes

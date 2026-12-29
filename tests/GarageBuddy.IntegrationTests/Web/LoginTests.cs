@@ -21,6 +21,16 @@ public sealed class LoginTests() : PageTestBase(DatabaseProvider.PostgreSql)
     }
 
     [Test]
+    public async Task Login_WrongPassword_KeepsTheReturnUrl()
+    {
+        using var browser = CreateBrowser();
+
+        var page = await browser.LogInAsync(AdminEmail, "wrong password here", "/Admin/Vehicle");
+
+        Assert.That(page.Document.Forms[0].Action, Does.EndWith("/Account/Login?returnUrl=%2FAdmin%2FVehicle"));
+    }
+
+    [Test]
     public async Task Login_TenAccountsTriedFromOneAddress_StopsThatAddress()
     {
         using var stranger = CreateBrowser();

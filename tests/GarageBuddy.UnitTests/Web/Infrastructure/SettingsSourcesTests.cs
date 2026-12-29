@@ -1,6 +1,7 @@
 using GarageBuddy.UnitTests.Support;
 using GarageBuddy.Web.Infrastructure;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
 namespace GarageBuddy.UnitTests.Web.Infrastructure;

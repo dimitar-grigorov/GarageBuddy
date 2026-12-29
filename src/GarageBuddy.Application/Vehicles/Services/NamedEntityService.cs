@@ -13,7 +13,7 @@ public sealed class NamedEntityService<T>(IGarageDbContext db, TimeProvider cloc
     {
         return Entities
             .OrderBy(e => e.Name)
-            .Select(e => new NamedEntityListItem(e.Id, e.Name, e.CreatedAt, e.UpdatedAt, e.DeactivatedAt))
+            .Select(e => new NamedEntityListItem(e.Id, e.Name, e.CreatedAt, e.UpdatedAt, e.DeactivatedAt == null))
             .ToListAsync(cancellationToken);
     }
 

@@ -40,6 +40,21 @@ public static class DependencyInjection
             .ValidateOnStart();
     }
 
+    /// <summary>For the site and for the backup service, which has only this and the settings of the database.</summary>
+    public static void AddBackup(this IHostApplicationBuilder builder)
+    {
+        builder.Services.AddOptions<BackupSettings>().BindConfiguration(BackupSettings.SectionName).ValidateOnStart();
+        builder.Services.TryAddSingleton(TimeProvider.System);
+        builder.Services.AddSingleton<BackupService>();
+        builder.Services.AddSingleton<BackupMonitor>();
+        builder.Services.AddSingleton(provider =>
+        {
+            var folder = provider.GetRequiredService<IOptions<BackupSettings>>().Value.Folder;
+            var environment = provider.GetRequiredService<IHostEnvironment>();
+            return new BackupFolder(Path.GetFullPath(folder, environment.ContentRootPath));
+        });
+    }
+
     private static void AddDatabase(this IHostApplicationBuilder builder)
     {
         builder.Services.TryAddSingleton(TimeProvider.System);
@@ -104,24 +119,9 @@ public static class DependencyInjection
         builder.Services.AddOptions<MailSettings>()
             .BindConfiguration(MailSettings.SectionName)
             .ValidateDataAnnotations()
-            .Validate(mail => mail.Host.TrimToNull() is null || mail.From.TrimToNull() is not null, "Mail__From is empty. Write the address from which the mails come, because Mail__Host is filled in.")
+            .Validate(mail => mail.Host is null || mail.From is not null, "Mail__From is empty. Write the address from which the mails come, because Mail__Host is filled in.")
             .ValidateOnStart();
         builder.Services.AddSingleton<IMailSender, SmtpMailSender>();
-    }
-
-    /// <summary>For the site and for the backup service, which has only this and the settings of the database.</summary>
-    public static void AddBackup(this IHostApplicationBuilder builder)
-    {
-        builder.Services.AddOptions<BackupSettings>().BindConfiguration(BackupSettings.SectionName).ValidateOnStart();
-        builder.Services.TryAddSingleton(TimeProvider.System);
-        builder.Services.AddSingleton<BackupService>();
-        builder.Services.AddSingleton<BackupMonitor>();
-        builder.Services.AddSingleton(provider =>
-        {
-            var folder = provider.GetRequiredService<IOptions<BackupSettings>>().Value.Folder;
-            var environment = provider.GetRequiredService<IHostEnvironment>();
-            return new BackupFolder(Path.GetFullPath(folder, environment.ContentRootPath));
-        });
     }
 
     private static void AddSetup(this IHostApplicationBuilder builder)

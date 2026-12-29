@@ -1,4 +1,5 @@
 using GarageBuddy.Infrastructure.Backup;
+using Microsoft.EntityFrameworkCore;
 
 namespace GarageBuddy.UnitTests.Infrastructure.Backup;
 

@@ -6,7 +6,7 @@ namespace GarageBuddy.Infrastructure.Backup;
 
 /// <summary>Creates one backup for each day. It has no fixed hour, so it does not matter when the computer is off at night.</summary>
 public sealed partial class DailyBackupWorker(
-    BackupService backup, BackupFolder folder, DataFolder dataFolder, TimeProvider clock, ILogger<DailyBackupWorker> logger) : BackgroundService
+    BackupService backupService, BackupFolder backupFolder, DataFolder dataFolder, TimeProvider clock, ILogger<DailyBackupWorker> logger) : BackgroundService
 {
     private static readonly TimeSpan CheckInterval = TimeSpan.FromMinutes(1);
     private static readonly TimeSpan RetryDelay = TimeSpan.FromMinutes(10);
@@ -22,7 +22,7 @@ public sealed partial class DailyBackupWorker(
             {
                 (var result, delay) = await BackUpTodayAsync(stoppingToken);
                 problem = result.Succeeded ? null : result.Errors[0].Message;
-                BackupStatus.FromFolder(folder, problem, clock.GetUtcNow()).Write(dataFolder.BackupStatusFile);
+                BackupStatus.FromFolder(backupFolder, problem, clock.GetUtcNow()).Write(dataFolder.BackupStatusFile);
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
@@ -43,16 +43,16 @@ public sealed partial class DailyBackupWorker(
     /// <summary>The delay is until the next check.</summary>
     private async Task<(Result Result, TimeSpan Delay)> BackUpTodayAsync(CancellationToken cancellationToken)
     {
-        var hasGarage = await backup.PrepareAsync(cancellationToken);
+        var hasGarage = await backupService.PrepareAsync(cancellationToken);
         if (!hasGarage.Succeeded || !hasGarage.Value)
         {
             return (hasGarage, CheckInterval);
         }
 
-        var file = new FileInfo(folder.GetDailyPath(clock.GetUtcNow()));
+        var file = new FileInfo(backupFolder.GetDailyPath(clock.GetUtcNow()));
         if (!file.Exists || file.Length == 0)
         {
-            var created = await backup.CreateAsync(file.FullName, cancellationToken);
+            var created = await backupService.CreateAsync(file.FullName, cancellationToken);
             if (!created.Succeeded)
             {
                 return (created, RetryDelay);
@@ -61,7 +61,7 @@ public sealed partial class DailyBackupWorker(
             LogCreated(file.FullName);
         }
 
-        return (folder.DeleteExpired(), CheckInterval);
+        return (backupFolder.DeleteExpired(), CheckInterval);
     }
 
     [LoggerMessage(LogLevel.Information, "The backup {File} is ready. It was restored in a second database to try it out.")]

@@ -11,7 +11,7 @@ body:
   - type: input
     attributes:
       label: Version
-      description: It is at the bottom of every page after you log in.
+      description: It is at the bottom of every page after you log in. If it is 0.0.0-dev, write what "git rev-parse --short HEAD" says.
   - type: dropdown
     attributes:
       label: Installation

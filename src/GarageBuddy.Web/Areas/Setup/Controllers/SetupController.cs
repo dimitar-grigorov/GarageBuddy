@@ -3,7 +3,6 @@ using GarageBuddy.Infrastructure.Files;
 using GarageBuddy.Infrastructure.Setup;
 using GarageBuddy.Web.Areas.Setup.Models;
 using GarageBuddy.Web.Areas.Setup.Services;
-using GarageBuddy.Web.Controllers;
 using GarageBuddy.Web.Infrastructure;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.RateLimiting;
@@ -16,8 +15,8 @@ namespace GarageBuddy.Web.Areas.Setup.Controllers;
 public sealed partial class SetupController(
     SetupState state,
     DataFolder dataFolder,
-    SettingsFileWriter settingsFile,
-    DatabaseSetupService setup,
+    SettingsFileWriter settingsFileWriter,
+    DatabaseSetupService databaseSetupService,
     IOptions<DatabaseSettings> configuredDatabase,
     IOptions<SiteSettings> site,
     IHostApplicationLifetime lifetime,
@@ -83,7 +82,7 @@ public sealed partial class SetupController(
         // A garage whose settings were lost. It has an administrator, so nobody may become another one.
         if (probed.Value == DatabaseState.Compatible && await DatabaseSetupService.IsCompletedAsync(database, cancellationToken))
         {
-            settingsFile.Save(database, PublicUrl);
+            settingsFileWriter.Save(database, PublicUrl);
             return Finish(PublicUrl);
         }
 
@@ -122,8 +121,8 @@ public sealed partial class SetupController(
                 return RedirectToAction(nameof(ChooseDatabase));
             }
 
-            settingsFile.Save(configuredDatabase.Value.IsConfigured ? null : database, input.PublicUrl);
-            var result = await setup.RunAsync(database, input.ToSetupInput());
+            settingsFileWriter.Save(configuredDatabase.Value.IsConfigured ? null : database, input.PublicUrl);
+            var result = await databaseSetupService.RunAsync(database, input);
             if (result.Succeeded)
             {
                 return Finish(input.PublicUrl);
@@ -152,7 +151,7 @@ public sealed partial class SetupController(
     private DatabaseSettings? Database => configuredDatabase.Value.IsConfigured ? configuredDatabase.Value : state.EnteredDatabase;
 
     // The address in the settings was put there on purpose. The one in the browser may be only a way to the server.
-    private string PublicUrl => site.Value.PublicUrl.TrimToNull() ?? CurrentUrl;
+    private string PublicUrl => site.Value.PublicUrl ?? CurrentUrl;
 
     private string CurrentUrl => $"{Request.Scheme}://{Request.Host}";
 

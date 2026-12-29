@@ -11,33 +11,35 @@ public sealed class DatabaseSettings
 {
     public const string SectionName = "Database";
 
+    public const string NotConfiguredMessage = "There is no database in the settings. Start the program and set up the garage first.";
+
     /// <summary>PostgreSQL allows 63, and a restore adds its own endings to the name.</summary>
     public const int MaxNameLength = 48;
 
     public DatabaseProvider Provider { get; set; }
 
-    public string? Host { get; set; }
+    public string? Host { get; set => field = value.TrimToNull(); }
 
     [Range(1, 65535, ErrorMessage = "Database__Port must be a number from 1 to 65535.")]
     public int? Port { get; set; }
 
-    public string? Name { get; set; }
+    public string? Name { get; set => field = value.TrimToNull(); }
 
     /// <summary>With SQL Server on Windows an empty user means the account under which the program runs.</summary>
-    public string? User { get; set; }
+    public string? User { get; set => field = value.TrimToNull(); }
 
     public string? Password { get; set; }
 
     /// <summary>Accept a self-signed certificate, such as the one SQL Server makes for itself.</summary>
     public bool TrustServerCertificate { get; set; }
 
-    public string? ConnectionString { get; set; }
+    public string? ConnectionString { get; set => field = value.TrimToNull(); }
 
     /// <summary>Apply new migrations on start. When off, that is done with the command "migrate".</summary>
     public bool MigrateOnStart { get; set; } = true;
 
     [JsonIgnore]
-    public bool IsConfigured => ConnectionString.TrimToNull() is not null || Host.TrimToNull() is not null;
+    public bool IsConfigured => ConnectionString is not null || Host is not null;
 
     /// <summary>Throws <see cref="InvalidConnectionStringException"/> when something in the settings is missing or mistyped.</summary>
     public string ToConnectionString()
@@ -45,7 +47,7 @@ public sealed class DatabaseSettings
         var isSqlServer = Provider == DatabaseProvider.SqlServer;
         try
         {
-            var connectionString = ConnectionString.TrimToNull() ?? (isSqlServer ? GetSqlServerConnectionString() : GetPostgreSqlConnectionString());
+            var connectionString = ConnectionString ?? (isSqlServer ? GetSqlServerConnectionString() : GetPostgreSqlConnectionString());
 
             // Nothing is opened. The client only reads the text, so that a mistake is found here and not somewhere later.
             using DbConnection connection = isSqlServer ? new SqlConnection(connectionString) : new NpgsqlConnection(connectionString);
@@ -62,10 +64,10 @@ public sealed class DatabaseSettings
     {
         return new NpgsqlConnectionStringBuilder
         {
-            Host = Host.TrimToNull(),
+            Host = Host,
             Port = Port ?? 5432,
-            Database = Name.TrimToNull() ?? "garagebuddy",
-            Username = User.TrimToNull(),
+            Database = Name ?? "garagebuddy",
+            Username = User,
             Password = Password,
             ApplicationName = "GarageBuddy",
         }.ConnectionString;
@@ -73,16 +75,15 @@ public sealed class DatabaseSettings
 
     private string GetSqlServerConnectionString()
     {
-        var server = Host.TrimToNull();
         var connection = new SqlConnectionStringBuilder
         {
-            DataSource = Port is null ? server : $"{server},{Port}",
-            InitialCatalog = Name.TrimToNull() ?? "GarageBuddy",
+            DataSource = Port is null ? Host : $"{Host},{Port}",
+            InitialCatalog = Name ?? "GarageBuddy",
             TrustServerCertificate = TrustServerCertificate,
             ApplicationName = "GarageBuddy",
         };
 
-        if (User.TrimToNull() is { } user)
+        if (User is { } user)
         {
             connection.UserID = user;
             connection.Password = Password;

@@ -12,13 +12,14 @@ internal static class PlainErrorPageExtensions
         </html>
         """;
 
-    /// <summary>For unhandled exceptions. Not an ordinary page, because its layout reads the database, and that may be what has failed.</summary>
-    public static void UsePlainErrorPage(this WebApplication app)
+    /// <summary>For unhandled exceptions. Not an ordinary page: it would go through the login again, which reads the account from the database, and that may be what has failed.</summary>
+    public static WebApplication UsePlainErrorPage(this WebApplication app)
     {
         app.UseExceptionHandler(error => error.Run(context =>
         {
             context.Response.ContentType = "text/html; charset=utf-8";
             return context.Response.WriteAsync(Html);
         }));
+        return app;
     }
 }

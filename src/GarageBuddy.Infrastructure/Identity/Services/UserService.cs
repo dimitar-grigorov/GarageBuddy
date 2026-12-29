@@ -95,16 +95,16 @@ public sealed class UserService(UserManager<User> userManager, GarageDbContext d
 
     public async Task<Result> UpdateAsync(Guid id, UserInput input, CancellationToken cancellationToken = default)
     {
-        var errors = Validate(input);
-        if (errors.Count > 0)
-        {
-            return errors;
-        }
-
         var user = await userManager.FindByIdAsync(id.ToString());
         if (user is null)
         {
             return Error.NotFound("user");
+        }
+
+        var errors = Validate(input);
+        if (errors.Count > 0)
+        {
+            return errors;
         }
 
         var roles = await userManager.GetRolesAsync(user);

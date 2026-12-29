@@ -8,7 +8,7 @@ insert_final_newline = true
 end_of_line = lf
 trim_trailing_whitespace = true
 
-[*.{csproj,props,targets,slnx,xml,json,yml,yaml,js,css}]
+[*.{csproj,props,targets,slnx,xml,json,yml,yaml,js,css,sh}]
 indent_size = 2
 
 [*.md]

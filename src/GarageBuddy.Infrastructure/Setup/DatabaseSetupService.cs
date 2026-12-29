@@ -10,7 +10,7 @@ using Microsoft.Extensions.Options;
 namespace GarageBuddy.Infrastructure.Setup;
 
 /// <summary>Creates or migrates the database chosen in the browser, which is not in the settings yet, and leaves the rest to <see cref="GarageSetupService"/>.</summary>
-public sealed class DatabaseSetupService(ILoggerFactory loggers)
+public sealed class DatabaseSetupService(ILoggerFactory loggerFactory)
 {
     /// <summary>True when the database already holds a garage with an administrator.</summary>
     public static async Task<bool> IsCompletedAsync(DatabaseSettings database, CancellationToken cancellationToken = default)
@@ -36,7 +36,7 @@ public sealed class DatabaseSetupService(ILoggerFactory loggers)
 
         // The last registration wins, so this database is used and not the one from the settings, which are empty here.
         builder.Services.AddSingleton(Options.Create(database));
-        builder.Services.AddSingleton(loggers);
+        builder.Services.AddSingleton(loggerFactory);
         return builder.Services.BuildServiceProvider();
     }
 }

@@ -67,12 +67,15 @@ And of `Web`:
 | Folder | What is in it |
 | --- | --- |
 | `Areas/Admin` | The pages for the people who work in the garage |
-| `Areas/Setup` | The pages of the first setup |
+| `Areas/Setup` | The first setup: its pages, and `SetupApp`, the small application that shows them |
 | `Controllers`, `Models`, `Views` | The public page, the login and one's own account, and the layouts that all pages share |
 | `Commands` | What the program does from the command line: `backup`, `restore`, `migrate` and the others |
-| `Infrastructure` | The extension methods with which `Program.cs` puts the site together: settings, cookies, security headers, proxies, error pages. Also what comes before the site: the database and the setup |
+| `Infrastructure` | The extension methods with which `Program.cs` puts the site together: settings, security headers, proxies, limits, error pages. Also `DatabaseStartup`, which comes before the site |
 | `Services` | The link for a new password and the mail with it |
 | `wwwroot` | Styles, scripts and pictures, sent to the browser as they are |
+
+`Application`, `Infrastructure` and `Web` each have a `DependencyInjection.cs` in their root folder, where their services are registered. `Program.cs` calls the three,
+and `SiteServices.cs` calls the same three for the start and for the commands.
 
 In `Web` the word "area" is a term of ASP.NET Core and means a part of the site with its own controllers and pages.
 
@@ -101,11 +104,11 @@ Somebody edits a vehicle and clicks "Save":
 2. `VehicleController.Edit` calls `VehicleService.UpdateAsync`. The controller only decides which page comes next.
 3. The service reads the vehicle. In `ValidateAsync` it checks the same attributes again, because not every caller is a form, and then the rules that need the database.
    `Apply` copies the fields to the entity.
-4. `SaveIfUnchangedAsync` saves only if nobody else has changed the vehicle in the meantime. This method of `GarageDbContext` is the one place where an exception of the
-   database becomes an answer, so there is no `try` in the services. On the way `AuditInterceptor`, which Entity Framework calls before every save,
+4. `SaveIfUnchangedAsync` saves only if nobody else has changed the vehicle in the meantime. For the services in `Application` this method of `GarageDbContext` is
+   the only place where an exception of the database becomes an answer, so they have no `try`. On the way `AuditInterceptor`, which Entity Framework calls before every save,
    writes who did it and when.
 5. The answer is a `Result`. An expected failure is in it as an `Error` with a fixed code, a message and the name of the field, and the page shows it next to that field.
-   Exceptions are only for what nobody expects.
+   When the vehicle itself does not exist, the answer is "404 Not Found". Exceptions are only for what nobody expects.
 
 ## Where a new thing goes
 
@@ -132,11 +135,11 @@ Somebody edits a vehicle and clicks "Save":
 1. A folder `Repairs` in `Domain` with the entities.
 2. A folder `Repairs` in `Application` with `Models` and `Services`. The service is registered in `DependencyInjection.cs` there: a controller names it in its
    constructor, and ASP.NET Core creates it and hands it over.
-3. A `DbSet` for each entity in `IGarageDbContext.cs` and in `GarageDbContext.cs`, a configuration for each, and a name in `Schemas.cs`.
+3. A `DbSet` for each entity in `IGarageDbContext.cs` and in `GarageDbContext.cs` and a configuration for each.
 4. A migration for both servers.
 5. In `Web/Areas/Admin` a controller and a folder with pages, the new namespace in `_ViewImports.cshtml`, and a line in the menu.
    `Views/Customer` shows how a list and a form are written.
-6. Tests of the service and values in `Samples.cs`. The new namespaces go to `tests/Directory.Build.props`, the area to `ArchitectureTests.cs`, which says what it may use,
+6. Tests of the service and values in `Samples.cs`. A namespace used in several test files goes to `GlobalUsings.cs` of that test project, the area to `ArchitectureTests.cs`, which says what it may use,
    and the controller to the roles in `AuthorizationTests.cs` that may open it.
 
 An area is worth a folder of its own when it can be explained in one sentence without the word "and".
@@ -153,14 +156,14 @@ An area is worth a folder of its own when it can be explained in one sentence wi
 
 ## Database
 
-- **Two kinds of servers, one model.** PostgreSQL gets `vehicles.vehicles.customer_id`, SQL Server gets `Vehicles.Vehicles.CustomerId`.
-  The code writes neither of them: `SnakeCaseConvention.cs` does it for every table. A column that has a name in its configuration keeps it.
-- **Three schemas**, named in `Schemas.cs`: `Access` for the accounts, `Settings` for the garage, `Vehicles` for the customers, the vehicles and the catalogue.
+- **Two kinds of servers, one model.** PostgreSQL gets `vehicles.customer_id`, SQL Server gets `Vehicles.CustomerId`. The code writes neither of them: a table is named after its `DbSet`,
+  a column after its property, and for PostgreSQL the package `EFCore.NamingConventions` writes them in small letters. All tables are in the default schema of the server.
 - **Identifiers** are UUID version 7, made by the program, so one day a phone without a connection can make them too. They begin with the time. PostgreSQL sorts them by it and
   adds new rows at the end of an index. SQL Server sorts such values by their last bytes, which are random, so there they are in no order. Sort by a date, never by `Id`,
   except as the last key, so that pages do not overlap.
 - **Time** is UTC (`DateTimeOffset`), shown in the time zone of the browser. A day without an hour is `DateOnly`.
-- **Text** ignores the letter case when it is compared, on both servers, and always has a maximum length.
+- **Text** always has a maximum length. A short one, of up to 256 letters, ignores the letter case when it is compared, on both servers: names, phones, addresses, numbers of vehicles.
+  A longer one, such as a description, is compared as PostgreSQL or SQL Server does it by itself, because in PostgreSQL such a search in long texts is very slow. `EntityConvention.cs` does this.
 - **Amounts**, when they come, are `decimal` with a fixed precision and never a floating point number: `decimal(18,2)` for money, `decimal(18,4)` for unit prices,
   `decimal(12,3)` for quantities. A test refuses a column without a precision.
 - **Nothing that can be deactivated is deleted.** Such an entity inherits `DeactivatableEntity`. It stays in the history and is no longer offered for choice, and a save that would delete it
@@ -170,15 +173,15 @@ An area is worth a folder of its own when it can be explained in one sentence wi
   and the change of the other person stays.
 - **The same new thing at once.** Two people who save the same new name or e-mail in the same instant are stopped by the unique index, and one of them sees the error page.
   This is not handled further on purpose.
-- **Traces.** Who created and changed an entity, and when, is filled in on save and never by hand.
-- **The tables of the accounts** follow ASP.NET Core Identity. What is said above of texts, of deleting and of `Version` holds for the entities in `Domain`, which inherit `Entity`.
+- **Traces.** Who created and changed an entity, and when, is filled in on save and never by hand. `ExecuteUpdate`, `ExecuteDelete` and SQL by hand go past this, so a test refuses them.
+- **The tables of the accounts** follow ASP.NET Core Identity, only without `AspNet` in front of their names. What is said above of texts, of deleting and of `Version` holds for the entities in `Domain`, which inherit `Entity`.
 
 ## The start and the setup
 
 `Program.cs` shows the whole start. With a command, such as `backup`, the program does only that and ends. Without one:
 
 1. `DatabaseStartup` checks all settings. A mistake ends the program with one line that names the setting.
-2. `DatabaseInitializer` waits up to a minute for a database that does not answer yet, makes a backup if the tables have to change, and changes them. It adds the roles that are missing, because a new version may bring one. If the settings hold an administrator, it also sets up the garage.
+2. `DatabaseInitializer` waits up to a minute for the database, makes a backup if the tables have to change, and changes them. It adds the roles that are missing, because a new version may bring one. If the settings hold an administrator, it also sets up the garage.
 3. When there is no database in the settings or no administrator in it, `SetupApp` opens: another small application that has nothing but the setup pages.
    When the setup is finished, it ends, and everything begins again from the first step on the same address.
 4. Then the site is built and opens. This is the usual part of every ASP.NET Core application: the services, what every request passes through, and the routes.
@@ -202,7 +205,6 @@ Only someone who can read the log of the server can go through the setup, becaus
 - The keys of the cookies and `settings.json` are not in a backup: with the keys, whoever finds one could log in as anybody.
 - A folder with backups belongs to one installation. `BackupFolder` keeps the identifier from `data/garage-id` there, in the file `belongs-to`, and refuses another one.
   A restore takes the folder over, so after a move the old computer no longer writes in it.
-- Before a restore the garage is kept in a file. When that is impossible, its database stays under the name `<database>_before_restore`, which the program never removes.
 - The backup service runs as `root`, because the folder with the backups can be of anybody. The folder `data` belongs to the site, so the service follows no link there.
 
 ## Security
@@ -217,7 +219,7 @@ Only someone who can read the log of the server can go through the setup, becaus
 - The answer to a failed login is always the same. It does not tell whether there is such an account.
 - A login belongs to one garage. The cookie is signed with the keys in the folder `data` and named after the random `garage-id` there.
   A new garage starts with an empty `data`: a copy of another one would share its logins.
-- Links in mails are made from the configured address and never from the request.
+- Links in emails are made from the configured address and never from the request.
 
 A security problem is reported as [Security](../.github/SECURITY.md) says.
 

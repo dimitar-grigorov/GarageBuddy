@@ -10,7 +10,7 @@ on:
     paths-ignore:
       - '**.md'
       - 'LICENSE'
-  # Every Monday too: a new version of a server or a newly found weakness in a library breaks it without any change here.
+  # Every Monday too: a new version of a server or a newly found vulnerability in a library breaks it without any change here.
   schedule:
     - cron: '23 5 * * 1'
   workflow_dispatch:

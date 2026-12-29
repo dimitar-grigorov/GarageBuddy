@@ -5,7 +5,7 @@ namespace GarageBuddy.Web.Infrastructure;
 /// <summary>The headers that tell the browser what these pages may do.</summary>
 internal static class SecurityHeadersExtensions
 {
-    public static void UseSecurityHeaders(this WebApplication app)
+    public static WebApplication UseSecurityHeaders(this WebApplication app)
     {
         var site = app.Services.GetRequiredService<IOptions<SiteSettings>>().Value;
 
@@ -20,7 +20,7 @@ internal static class SecurityHeadersExtensions
 
         app.Use((context, next) =>
         {
-            // In OnStarting, because the exception handler clears the headers that were set before it.
+            // In OnStarting, because the exception handler clears the headers that are already set.
             context.Response.OnStarting(() =>
             {
                 var headers = context.Response.Headers;
@@ -47,5 +47,6 @@ internal static class SecurityHeadersExtensions
             });
             return next(context);
         });
+        return app;
     }
 }

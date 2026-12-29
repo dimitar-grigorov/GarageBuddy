@@ -1,10 +1,10 @@
 using System.Net;
-using GarageBuddy.Infrastructure.Identity.Extensions;
+using GarageBuddy.Web.Infrastructure;
 using Microsoft.AspNetCore.Http;
 
-namespace GarageBuddy.UnitTests.Infrastructure.Identity;
+namespace GarageBuddy.UnitTests.Web.Infrastructure;
 
-public sealed class HttpContextExtensionsTests
+public sealed class RateLimitPoliciesTests
 {
     // One home has a whole network of IPv6 addresses, and each device changes its own every day.
     [TestCase("2001:db8:1:2:aaaa::1", "2001:db8:1:2:bbbb::2", true)]
@@ -15,5 +15,5 @@ public sealed class HttpContextExtensionsTests
         Assert.That(GetClientNetwork(address) == GetClientNetwork(otherAddress), Is.EqualTo(isSameHome));
 
     private static string GetClientNetwork(string address) =>
-        new DefaultHttpContext { Connection = { RemoteIpAddress = IPAddress.Parse(address) } }.GetClientNetwork();
+        RateLimitPolicies.GetClientNetwork(new DefaultHttpContext { Connection = { RemoteIpAddress = IPAddress.Parse(address) } });
 }

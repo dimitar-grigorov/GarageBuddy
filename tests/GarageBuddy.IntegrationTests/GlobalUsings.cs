@@ -1,0 +1,15 @@
+global using GarageBuddy.Application.Common.Interfaces;
+global using GarageBuddy.Application.Common.Models;
+global using GarageBuddy.Application.Customers.Models;
+global using GarageBuddy.Application.Customers.Services;
+global using GarageBuddy.Application.Garages.Services;
+global using GarageBuddy.Application.Vehicles.Models;
+global using GarageBuddy.Application.Vehicles.Services;
+global using GarageBuddy.Domain.Common;
+global using GarageBuddy.Infrastructure.Data.Connection;
+global using GarageBuddy.Infrastructure.Identity.Constants;
+global using GarageBuddy.Infrastructure.Identity.Models;
+global using GarageBuddy.Infrastructure.Identity.Services;
+global using Microsoft.EntityFrameworkCore;
+global using Microsoft.Extensions.DependencyInjection;
+global using NUnit.Framework;

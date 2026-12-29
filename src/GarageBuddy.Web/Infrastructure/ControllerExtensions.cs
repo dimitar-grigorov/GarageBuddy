@@ -1,4 +1,4 @@
-namespace GarageBuddy.Web.Controllers;
+namespace GarageBuddy.Web.Infrastructure;
 
 /// <summary>Errors and messages, shown in the same way by every controller.</summary>
 internal static class ControllerExtensions

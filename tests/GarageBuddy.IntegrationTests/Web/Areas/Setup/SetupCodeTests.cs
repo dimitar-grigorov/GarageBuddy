@@ -2,7 +2,7 @@ using System.Net;
 using GarageBuddy.IntegrationTests.Support;
 using Microsoft.AspNetCore.TestHost;
 
-namespace GarageBuddy.IntegrationTests.Web.Setup;
+namespace GarageBuddy.IntegrationTests.Web.Areas.Setup;
 
 /// <summary>Without the code from the log nobody gets further than the first page. The database is not reached here.</summary>
 public sealed class SetupCodeTests() : WebAppTestBase(DatabaseProvider.PostgreSql)
@@ -28,15 +28,6 @@ public sealed class SetupCodeTests() : WebAppTestBase(DatabaseProvider.PostgreSq
         }
     }
 
-    [Test]
-    public async Task EnterCode_CodeInTheSettingsIsEasyToGuess_IsNotAccepted()
-    {
-        await using var app = await StartSetupAppAsync("--Setup:Code", "1234");
-        using var browser = new Browser(app.GetTestServer());
-
-        Assert.That((await browser.EnterSetupCodeAsync("1234")).Text, Does.Contain(WrongCodeMessage));
-    }
-
     // Behind a known proxy every visitor has ten tries. From anywhere else pretending to be another visitor gives no new ones.
     [TestCase("10.0.0.0/8", HttpStatusCode.Redirect)]
     [TestCase("192.0.2.1", HttpStatusCode.TooManyRequests)]
@@ -51,8 +42,8 @@ public sealed class SetupCodeTests() : WebAppTestBase(DatabaseProvider.PostgreSq
             Assert.That((await proxy.EnterSetupCodeAsync("WRONG")).Text, Does.Contain(WrongCodeMessage));
         }
 
-        Assert.That((await proxy.EnterSetupCodeAsync(SetupCode)).Status, Is.EqualTo(HttpStatusCode.TooManyRequests), "even the right one is too late");
+        Assert.That((await proxy.EnterSetupCodeAsync(GetSetupCode(app))).Status, Is.EqualTo(HttpStatusCode.TooManyRequests), "even the right one is too late");
         proxy.SetForwardedFor("203.0.113.2");
-        Assert.That((await proxy.EnterSetupCodeAsync(SetupCode)).Status, Is.EqualTo(statusForAnotherVisitor));
+        Assert.That((await proxy.EnterSetupCodeAsync(GetSetupCode(app))).Status, Is.EqualTo(statusForAnotherVisitor));
     }
 }
