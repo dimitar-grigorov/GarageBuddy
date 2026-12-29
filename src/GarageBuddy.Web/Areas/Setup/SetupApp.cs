@@ -52,6 +52,7 @@ internal static partial class SetupApp
         app.UseSecurityHeaders();
         app.UseCookiePolicy();
         app.UseRequestLocalization("en-GB");
+        app.UseStatusCodePages("text/plain", "The page was open for too long, or there were too many tries. Wait a minute, go back and refresh it. (Error {0})");
         app.UseRouting();
         app.UseRateLimiter();
 

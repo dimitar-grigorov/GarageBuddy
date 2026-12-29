@@ -9,6 +9,15 @@ const remembered = {
 // Tables that are already in the page: only searching, sorting and paging in the browser.
 $('table[data-table]').DataTable({ order: [], columnDefs: [{ targets: -1, orderable: false }], ...remembered });
 
+// Instead of the technical message of DataTables. When the login has ended, the refreshed page asks for it.
+$.fn.dataTable.ext.errMode = settings => {
+  if (settings.jqXHR?.status === 401) {
+    location.reload();
+  } else {
+    alert('The list could not be loaded. Refresh the page.');
+  }
+};
+
 // Long tables: the server sends one page at a time.
 function serverTable(selector, columns) {
   const table = document.querySelector(selector);

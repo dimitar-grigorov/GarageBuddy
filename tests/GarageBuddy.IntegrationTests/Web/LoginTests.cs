@@ -13,7 +13,8 @@ public sealed class LoginTests() : PageTestBase(DatabaseProvider.PostgreSql)
     [TestCase("/Admin/Vehicle?page=2", "/Admin/Vehicle?page=2")]
     [TestCase("https://evil.example.com/", "/Account/AfterLogin")]
     [TestCase("//evil.example.com", "/Account/AfterLogin")]
-    public async Task Login_ReturnUrl_IsFollowedOnlyWithinTheSite(string returnUrl, string expected)
+    [TestCase("/Account/Logout", "/Account/AfterLogin")]
+    public async Task Login_ReturnUrl_IsFollowedOnlyToAPageOfTheSite(string returnUrl, string expected)
     {
         using var browser = CreateBrowser();
 

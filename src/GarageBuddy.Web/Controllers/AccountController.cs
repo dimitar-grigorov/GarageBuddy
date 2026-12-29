@@ -144,10 +144,12 @@ public sealed class AccountController(
         return RedirectToAction(nameof(Login));
     }
 
-    // Never to another site. Also not to the setup: when its last page is refreshed, it asks for a login and is already gone.
+    // Never to another site. A refreshed last page of the setup and "Log out" after the login has ended also ask for a login, but do not open after it.
     private IActionResult RedirectToLocal(string? returnUrl)
     {
-        if (Url.IsLocalUrl(returnUrl) && !returnUrl.StartsWith("/Setup", StringComparison.OrdinalIgnoreCase))
+        if (Url.IsLocalUrl(returnUrl)
+            && !returnUrl.StartsWith("/Setup", StringComparison.OrdinalIgnoreCase)
+            && !returnUrl.StartsWith("/Account/Logout", StringComparison.OrdinalIgnoreCase))
         {
             return Redirect(returnUrl);
         }

@@ -7,5 +7,5 @@ namespace GarageBuddy.Application.Common.Validation;
 public sealed class HttpsUrlAttribute : RegularExpressionAttribute
 {
     public HttpsUrlAttribute()
-        : base(@"https://\S+") => ErrorMessage = "The field {0} has to start with https://.";
+        : base(@"\s*https://\S+\s*") => ErrorMessage = "The field {0} has to start with https://.";
 }

@@ -31,7 +31,8 @@
     <label asp-for="VehicleIdentificationNumber"></label>
 </div>
 <div class="col-md-8 form-group">
-    <input asp-for="VehicleIdentificationNumber" class="form-control" autocomplete="off" />
+    @* Longer than a VIN: when one is pasted with a space in front, the browser would cut its end without a word. *@
+    <input asp-for="VehicleIdentificationNumber" class="form-control" autocomplete="off" maxlength="40" />
     <span asp-validation-for="VehicleIdentificationNumber" class="form-text text-danger"></span>
 </div>
 <div class="col-md-4 form-group">

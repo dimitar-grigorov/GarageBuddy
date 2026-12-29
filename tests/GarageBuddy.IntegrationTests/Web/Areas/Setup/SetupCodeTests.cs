@@ -42,7 +42,9 @@ public sealed class SetupCodeTests() : WebAppTestBase(DatabaseProvider.PostgreSq
             Assert.That((await proxy.EnterSetupCodeAsync("WRONG")).Text, Does.Contain(WrongCodeMessage));
         }
 
-        Assert.That((await proxy.EnterSetupCodeAsync(GetSetupCode(app))).Status, Is.EqualTo(HttpStatusCode.TooManyRequests), "even the right one is too late");
+        var stopped = await proxy.EnterSetupCodeAsync(GetSetupCode(app));
+        Assert.That(stopped.Status, Is.EqualTo(HttpStatusCode.TooManyRequests), "even the right one is too late");
+        Assert.That(stopped.Text, Does.Contain("too many tries"));
         proxy.SetForwardedFor("203.0.113.2");
         Assert.That((await proxy.EnterSetupCodeAsync(GetSetupCode(app))).Status, Is.EqualTo(statusForAnotherVisitor));
     }
