@@ -1,0 +1,117 @@
+@model GarageInput
+@inject BackupMonitor Backups
+@{
+    ViewData["Title"] = "Garage";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/lib/leaflet/dist/leaflet.css" />
+}
+
+<div class="row">
+    <div class="col-lg-8 col-12 mx-auto">
+        <div class="card">
+            <div class="card-header"><h1 class="card-title h4 mb-0">@ViewData["Title"]</h1></div>
+            <div class="card-body">
+                <form asp-action="Edit" method="post" data-entity>
+                    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                    <input type="hidden" asp-for="Version" />
+                    <div class="row">
+                        <div class="col-12"><p class="text-muted">Everybody sees the name, address, phone, working hours and place on the map on the public page.</p></div>
+                        <div class="col-md-4 form-group">
+                            <label asp-for="Name"></label>
+                        </div>
+                        <div class="col-md-8 form-group">
+                            <input asp-for="Name" class="form-control" autocomplete="off" />
+                            <span asp-validation-for="Name" class="form-text text-danger"></span>
+                        </div>
+                        <div class="col-md-4 form-group">
+                            <label asp-for="Address"></label>
+                        </div>
+                        <div class="col-md-8 form-group">
+                            <input asp-for="Address" class="form-control" autocomplete="off" />
+                            <span asp-validation-for="Address" class="form-text text-danger"></span>
+                        </div>
+                        <div class="col-md-4 form-group">
+                            <label asp-for="Email"></label>
+                        </div>
+                        <div class="col-md-8 form-group">
+                            <input asp-for="Email" class="form-control" autocomplete="off" />
+                            <span asp-validation-for="Email" class="form-text text-danger"></span>
+                        </div>
+                        <div class="col-md-4 form-group">
+                            <label asp-for="Phone"></label>
+                        </div>
+                        <div class="col-md-8 form-group">
+                            <input asp-for="Phone" class="form-control" autocomplete="off" />
+                            <span asp-validation-for="Phone" class="form-text text-danger"></span>
+                        </div>
+                        <div class="col-md-4 form-group">
+                            <label asp-for="ImageUrl"></label>
+                        </div>
+                        <div class="col-md-8 form-group">
+                            <input asp-for="ImageUrl" class="form-control" autocomplete="off" />
+                            <span asp-validation-for="ImageUrl" class="form-text text-danger"></span>
+                        </div>
+                        <div class="col-md-4 form-group">
+                            <label asp-for="WorkingHours"></label>
+                        </div>
+                        <div class="col-md-8 form-group">
+                            <input asp-for="WorkingHours" class="form-control" autocomplete="off" />
+                            <span asp-validation-for="WorkingHours" class="form-text text-danger"></span>
+                        </div>
+                        <div class="col-md-4 form-group">
+                            <label asp-for="Description"></label>
+                        </div>
+                        <div class="col-md-8 form-group">
+                            <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+                            <span asp-validation-for="Description" class="form-text text-danger"></span>
+                        </div>
+                        <div class="col-md-4 form-group">
+                            <label asp-for="Coordinates"></label>
+                        </div>
+                        <div class="col-md-8 form-group">
+                            <input asp-for="Coordinates" class="form-control" autocomplete="off" />
+                            <span asp-validation-for="Coordinates" class="form-text text-danger"></span>
+                        </div>
+                        <div class="col-12 mb-3">
+                            <button type="button" id="useMyLocation" class="btn btn-outline-primary mb-2">Use my current location</button>
+                            <div class="map" data-input="Coordinates"></div>
+                        </div>
+                    </div>
+                    <div class="d-flex">
+                        <button type="submit" class="btn btn-primary ms-auto">Save</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    @if (Backups.GetStatus() is { } backups)
+    {
+        <div class="col-lg-4 col-12">
+            <div class="card">
+                <div class="card-header"><h2 class="card-title h4 mb-0">Backups</h2></div>
+                <div class="card-body">
+                    @if (backups.Last is null)
+                    {
+                        <p>There is no backup yet.</p>
+                    }
+                    else
+                    {
+                        <p>Last backup: <partial name="_LocalTimePartial" model="backups.Last" /></p>
+                        <p>Kept: @backups.Count, the oldest from <partial name="_LocalTimePartial" model="backups.Oldest" /></p>
+                    }
+                    @if (backups.Problem is not null)
+                    {
+                        <p class="text-danger">Something is wrong with the backups. @backups.Problem</p>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <partial name="_MapScriptsPartial" />
+}

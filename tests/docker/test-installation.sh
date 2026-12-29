@@ -46,7 +46,7 @@ code=$(compose logs --no-log-prefix app | sed -n 's/.*enter this setup code: \([
 ends_with "$(form=/Setup/Code submit /Setup "code=$code")" /Setup/CreateGarage
 
 step "The garage is set up and opens"
-submit /Setup/CreateGarage "GarageName=Сервиз Проба" "Email=$email" "Password=lipa kamion reka 7" "PasswordAgain=lipa kamion reka 7" "PublicUrl=$site" "LoadCatalogue=true" > /dev/null
+submit /Setup/CreateGarage "GarageName=Сервиз Проба" "Email=$email" "Password=lipa kamion reka 7" "ConfirmPassword=lipa kamion reka 7" "PublicUrl=$site" "LoadCatalogue=true" > /dev/null
 wait_for curl --silent --fail "$site/health/ready"
 log_in "lipa kamion reka 7"
 
@@ -55,7 +55,7 @@ submit /Account/ForgotPassword "Email=$email" > /dev/null
 wait_for sh -c "curl --silent '$mails/messages' | grep -q '$email'"
 link=$(curl --silent --fail "$mails/message/latest" | sed -n 's/.*href=\\"\([^"]*\)\\".*/\1/p' | sed 's/\\u0026/\&/g; s/&amp;/\&/g')
 : > "$work/cookies"
-ends_with "$(form=/Account/ResetPassword submit "${link#"$site"}" "Email=$email" "Code=${link##*code=}" "Password=zelena kotva 19 mart" "PasswordAgain=zelena kotva 19 mart")" /Account/Login
+ends_with "$(form=/Account/ResetPassword submit "${link#"$site"}" "Email=$email" "Code=${link##*code=}" "Password=zelena kotva 19 mart" "ConfirmPassword=zelena kotva 19 mart")" /Account/Login
 log_in "zelena kotva 19 mart"
 
 step "A backup brings back what was changed after it, while the site works"

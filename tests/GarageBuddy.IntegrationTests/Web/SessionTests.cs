@@ -42,8 +42,8 @@ public sealed class SessionTests() : PageTestBase(DatabaseProvider.PostgreSql)
         using var here = await LogInAsync(email);
         using var elsewhere = await LogInAsync(email);
 
-        var refused = await here.SubmitAsync("/Account/ChangePassword", new { CurrentPassword = "not this one", Password = NewPassword, PasswordAgain = NewPassword });
-        await here.SubmitAsync("/Account/ChangePassword", new { CurrentPassword = Password, Password = NewPassword, PasswordAgain = NewPassword });
+        var refused = await here.SubmitAsync("/Account/ChangePassword", new { CurrentPassword = "not this one", Password = NewPassword, ConfirmPassword = NewPassword });
+        await here.SubmitAsync("/Account/ChangePassword", new { CurrentPassword = Password, Password = NewPassword, ConfirmPassword = NewPassword });
         Clock.Advance(TimeSpan.FromSeconds(1));
 
         using (Assert.EnterMultipleScope())

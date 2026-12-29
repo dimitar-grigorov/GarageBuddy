@@ -1,31 +1,73 @@
 @model SetupGarageInput
 @{
-  ViewData["Title"] = "Your garage";
+    ViewData["Title"] = "Your garage";
 }
+
 <form asp-action="CreateGarage" method="post">
-  <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-  <div class="row">
-    @Html.EditorFor(m => m.GarageName, "TextBox")
-    @Html.EditorFor(m => m.PublicUrl, "TextBox")
-    <div class="col-md-8 offset-md-4">
-      <p class="text-muted">
-        The address people open in the browser. Links in e-mails start with it.
-        @if (new SiteSettings { PublicUrl = Model.PublicUrl }.IsLocal)
-        {
-          <text>With localhost they work only on this computer.</text>
-        }
-      </p>
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+    <div class="row">
+        <div class="col-md-4 form-group">
+            <label asp-for="GarageName"></label>
+        </div>
+        <div class="col-md-8 form-group">
+            <input asp-for="GarageName" class="form-control" autocomplete="off" />
+            <span asp-validation-for="GarageName" class="form-text text-danger"></span>
+        </div>
+        <div class="col-md-4 form-group">
+            <label asp-for="PublicUrl"></label>
+        </div>
+        <div class="col-md-8 form-group">
+            <input asp-for="PublicUrl" class="form-control" autocomplete="off" />
+            <span asp-validation-for="PublicUrl" class="form-text text-danger"></span>
+        </div>
+        <div class="col-md-8 offset-md-4">
+            <p class="text-muted">
+                The address people open in the browser. Links in e-mails start with it.
+                @if (new SiteSettings { PublicUrl = Model.PublicUrl }.IsLocal)
+                {
+                    <text>With localhost they work only on this computer.</text>
+                }
+            </p>
+        </div>
+        <div class="col-12"><hr /><p>This is your administrator account. The password needs at least @AccountLimits.MinPasswordLength characters, a few unrelated words are fine.</p></div>
+        <div class="col-md-4 form-group">
+            <label asp-for="Email"></label>
+        </div>
+        <div class="col-md-8 form-group">
+            <input asp-for="Email" class="form-control" autocomplete="username" />
+            <span asp-validation-for="Email" class="form-text text-danger"></span>
+        </div>
+        <div class="col-md-4 form-group">
+            <label asp-for="Password"></label>
+        </div>
+        <div class="col-md-8 form-group">
+            <input asp-for="Password" class="form-control" autocomplete="new-password" />
+            <span asp-validation-for="Password" class="form-text text-danger"></span>
+        </div>
+        <div class="col-md-4 form-group">
+            <label asp-for="ConfirmPassword"></label>
+        </div>
+        <div class="col-md-8 form-group">
+            <input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password" />
+            <span asp-validation-for="ConfirmPassword" class="form-text text-danger"></span>
+        </div>
+        <div class="col-12"><hr /></div>
+        <div class="col-12">
+            <div class="form-check mb-3">
+                <input asp-for="LoadCatalogue" class="form-check-input" />
+                <label asp-for="LoadCatalogue" class="form-check-label"></label>
+            </div>
+        </div>
+        <div class="col-12">
+            <div class="form-check mb-3">
+                <input asp-for="LoadDemoCustomers" class="form-check-input" />
+                <label asp-for="LoadDemoCustomers" class="form-check-label"></label>
+            </div>
+        </div>
     </div>
-    <div class="col-12"><hr /><p>This is your administrator account. The password needs at least @AccountLimits.MinPasswordLength characters, a few unrelated words are fine.</p></div>
-    @Html.EditorFor(m => m.Email, "TextBox", new { autocomplete = "username" })
-    @Html.EditorFor(m => m.Password, "TextBox", new { autocomplete = "new-password" })
-    @Html.EditorFor(m => m.PasswordAgain, "TextBox", new { autocomplete = "new-password" })
-    <div class="col-12"><hr /></div>
-    @Html.EditorFor(m => m.LoadCatalogue, "CheckBox")
-    @Html.EditorFor(m => m.LoadDemoCustomers, "CheckBox")
-  </div>
-  <div class="d-flex justify-content-end"><button type="submit" class="btn btn-primary">Open the garage</button></div>
+    <div class="d-flex justify-content-end"><button type="submit" class="btn btn-primary">Open the garage</button></div>
 </form>
+
 @section Scripts {
-  <partial name="_ValidationScripts" />
+    <partial name="_ValidationScriptsPartial" />
 }

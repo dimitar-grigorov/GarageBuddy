@@ -1,19 +1,20 @@
 @model SetupDoneViewModel
 @{
-  ViewData["Title"] = "The garage is ready";
+    ViewData["Title"] = "The garage is ready";
 }
+
 @if (Model.IsHere)
 {
-  <p>Setup is finished. In a few seconds you will be taken to the login page.</p>
+    <p>Setup is finished. In a few seconds you will be taken to the login page.</p>
 }
 else
 {
-  <p>Setup is finished. From now on the garage is at <strong>@Model.Url</strong>, the address you chose.</p>
+    <p>Setup is finished. From now on the garage is at <strong>@Model.Url</strong>, the address you chose.</p>
 }
 <a id="login" class="btn btn-primary" href="@Model.Url/Account/Login">Log in</a>
 @if (Model.IsHere)
 {
-  @section Scripts {
-    <script src="~/js/setupDone.js"></script>
-  }
+    @section Scripts {
+        <script src="~/js/setupDone.js" asp-append-version="true"></script>
+    }
 }

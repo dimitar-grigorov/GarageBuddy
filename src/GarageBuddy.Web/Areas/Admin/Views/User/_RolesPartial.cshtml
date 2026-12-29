@@ -1,0 +1,30 @@
+@model UserInput
+@{
+    // Only the words. The policies in DependencyInjection of Infrastructure decide what a role may do.
+    var descriptions = new Dictionary<string, string>
+    {
+        [Roles.Administrator] = "everything, also the users",
+        [Roles.Manager] = "everything without the users",
+        [Roles.Mechanic] = "vehicles, customers, brands and models",
+        [Roles.Customer] = "sees only the public page",
+    };
+}
+
+<div class="col-12">
+    <fieldset class="row">
+        <legend class="col-md-4 fs-6 fw-semibold">Roles</legend>
+        <div class="col-md-8">
+            <div class="form-group">
+                @foreach (var role in Roles.All)
+                {
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="Roles" value="@role" id="role-@role" checked="@Model.Roles.Contains(role)" />
+                        <label class="form-check-label" for="role-@role">@role <span class="text-muted">(@descriptions[role])</span></label>
+                    </div>
+                }
+                <span asp-validation-for="Roles" class="form-text text-danger"></span>
+                <p class="text-muted mt-2">Without a role a person can log in, but sees only the public page. A changed role works from the next page they open.</p>
+            </div>
+        </div>
+    </fieldset>
+</div>

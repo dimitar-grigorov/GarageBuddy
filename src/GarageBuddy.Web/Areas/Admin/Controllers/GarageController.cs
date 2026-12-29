@@ -10,14 +10,14 @@ namespace GarageBuddy.Web.Areas.Admin.Controllers;
 public sealed class GarageController(GarageService garages) : AdminControllerBase
 {
     [HttpGet]
-    public async Task<IActionResult> Index(CancellationToken cancellationToken)
+    public async Task<IActionResult> Edit(CancellationToken cancellationToken)
     {
         var garage = await garages.GetForEditAsync(cancellationToken);
         return garage is null ? NotFound() : View(garage);
     }
 
     [HttpPost]
-    public async Task<IActionResult> Index(GarageInput input, CancellationToken cancellationToken)
+    public async Task<IActionResult> Edit(GarageInput input, CancellationToken cancellationToken)
     {
         if (!ModelState.IsValid)
         {
@@ -32,6 +32,6 @@ public sealed class GarageController(GarageService garages) : AdminControllerBas
         }
 
         this.Notify("The garage was changed.");
-        return RedirectToAction(nameof(Index));
+        return RedirectToAction(nameof(Edit));
     }
 }

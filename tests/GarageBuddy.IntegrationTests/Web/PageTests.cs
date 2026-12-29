@@ -28,7 +28,7 @@ public sealed class PageTests(DatabaseProvider provider) : PageTestBase(provider
 
         // Entity Framework remembers everything it has saved.
         _records = _scope.ServiceProvider.GetRequiredService<GarageDbContext>().ChangeTracker.Entries<Entity>().ToDictionary(
-            record => record.Entity is Garage ? "/Admin/Garage" : $"/Admin/{record.Entity.GetType().Name}/Edit/{record.Entity.Id}",
+            record => record.Entity is Garage ? "/Admin/Garage/Edit" : $"/Admin/{record.Entity.GetType().Name}/Edit/{record.Entity.Id}",
             record => (EntityEntry)record);
         _administrator = await LogInAsAdministratorAsync();
     }

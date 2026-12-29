@@ -22,5 +22,5 @@ public sealed class ResetPasswordInput
     [DataType(DataType.Password)]
     [Compare(nameof(Password), ErrorMessage = "The two passwords are different.")]
     [Display(Name = "New password again")]
-    public string PasswordAgain { get; set; } = string.Empty;
+    public string ConfirmPassword { get; set; } = string.Empty;
 }

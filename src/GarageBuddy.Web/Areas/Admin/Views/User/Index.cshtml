@@ -1,22 +1,39 @@
 @model IReadOnlyList<UserListItem>
 @{
-  Layout = "_ListLayout";
-  ViewData["Title"] = "Users";
-  ViewData["New"] = "New user";
+    ViewData["Title"] = "Users";
 }
-<table class="table table-striped table-hover" data-table>
-  <thead>
-    <tr><th>E-mail</th><th>Roles</th><th>Status</th><th><span class="visually-hidden">Edit</span></th></tr>
-  </thead>
-  <tbody>
-    @foreach (var user in Model)
-    {
-      <tr>
-        <td>@user.Email</td>
-        <td>@string.Join(", ", user.Roles)</td>
-        <td><partial name="_StatusBadge" model="@user.IsActive" /></td>
-        <td><a class="btn btn-primary" asp-action="Edit" asp-route-id="@user.Id">Edit</a></td>
-      </tr>
-    }
-  </tbody>
-</table>
+
+@section Styles {
+    <partial name="_TableStylesPartial" />
+}
+
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h1 class="card-title h4 mb-0">@ViewData["Title"]</h1>
+        <a class="btn btn-success" asp-action="Create">New user</a>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-striped table-hover" data-table>
+                <thead>
+                    <tr><th>E-mail</th><th>Roles</th><th>Status</th><th><span class="visually-hidden">Edit</span></th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var user in Model)
+                    {
+                        <tr>
+                            <td>@user.Email</td>
+                            <td>@string.Join(", ", user.Roles)</td>
+                            <td><partial name="_StatusBadgePartial" model="@user.IsActive" /></td>
+                            <td><a class="btn btn-primary" asp-action="Edit" asp-route-id="@user.Id">Edit</a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_TableScriptsPartial" />
+}

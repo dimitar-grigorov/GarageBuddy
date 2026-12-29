@@ -2,6 +2,7 @@ using GarageBuddy.Application.Vehicles.Models;
 using GarageBuddy.Application.Vehicles.Services;
 using GarageBuddy.Web.Areas.Admin.Controllers.Base;
 using GarageBuddy.Web.Controllers;
+using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace GarageBuddy.Web.Areas.Admin.Controllers;
 
@@ -80,5 +81,5 @@ public sealed class BrandModelController(BrandModelService models, BrandService 
 
     /// <summary>What the drop-down lists of the form offer.</summary>
     private async Task LoadOptionsAsync(BrandModelInput input, CancellationToken cancellationToken) =>
-        ViewData["Brands"] = await brands.GetOptionsAsync(input.BrandId, cancellationToken);
+        ViewBag.BrandId = new SelectList(await brands.GetOptionsAsync(input.BrandId, cancellationToken), "Id", "Text", input.BrandId);
 }

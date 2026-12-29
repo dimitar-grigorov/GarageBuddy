@@ -12,7 +12,7 @@ public sealed class SetupTests(DatabaseProvider provider) : EmptyServerTestBase(
         GarageName = "Сервиз Иванов",
         Email = AdminEmail,
         Password,
-        PasswordAgain = Password,
+        ConfirmPassword = Password,
         PublicUrl,
         LoadCatalogue = false,
     };
@@ -81,7 +81,7 @@ public sealed class SetupTests(DatabaseProvider provider) : EmptyServerTestBase(
             await browser.EnterSetupCodeAsync(SetupCode);
             await browser.SubmitAsync("/Setup/ChooseDatabase", GetDatabaseFields());
 
-            var refused = await browser.SubmitAsync("/Setup/CreateGarage", new { GarageName = "Garage 7", Email = AdminEmail, Password = "password1234", PasswordAgain = "password1234" });
+            var refused = await browser.SubmitAsync("/Setup/CreateGarage", new { GarageName = "Garage 7", Email = AdminEmail, Password = "password1234", ConfirmPassword = "password1234" });
 
             using (Assert.EnterMultipleScope())
             {

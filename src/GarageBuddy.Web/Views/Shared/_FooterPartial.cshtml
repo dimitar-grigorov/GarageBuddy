@@ -1,0 +1,9 @@
+@using System.Reflection
+@{
+    // Strangers are not told which version runs here.
+    var version = User.Identity?.IsAuthenticated == true
+        ? typeof(Program).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0]
+        : null;
+}
+
+<p>&copy; @DateTime.Now.Year - GarageBuddy @version - <a class="text-decoration-underline" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a></p>

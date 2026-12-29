@@ -1,6 +1,34 @@
 @model NamedEntityInput
 @{
-  Layout = "_FormLayout";
-  ViewData["Title"] = "New fuel type";
+    ViewData["Title"] = "New fuel type";
 }
-@Html.EditorFor(m => m.Name, "TextBox")
+
+<div class="row">
+    <div class="col-lg-8 col-12 mx-auto">
+        <div class="card">
+            <div class="card-header"><h1 class="card-title h4 mb-0">@ViewData["Title"]</h1></div>
+            <div class="card-body">
+                <form asp-action="Create" method="post" data-entity>
+                    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                    <div class="row">
+                        <div class="col-md-4 form-group">
+                            <label asp-for="Name"></label>
+                        </div>
+                        <div class="col-md-8 form-group">
+                            <input asp-for="Name" class="form-control" autocomplete="off" />
+                            <span asp-validation-for="Name" class="form-text text-danger"></span>
+                        </div>
+                    </div>
+                    <div class="d-flex">
+                        <a class="btn btn-secondary" asp-action="Index" data-back>Back</a>
+                        <button type="submit" class="btn btn-primary ms-auto">Save</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

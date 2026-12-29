@@ -19,7 +19,7 @@ public sealed class PasswordResetTests() : PageTestBase(DatabaseProvider.Postgre
         AssertMailIsSentTo(email);
 
         var link = new HtmlParser().ParseDocument(MailSender.GetMailsTo(email)[0].Html).QuerySelector("a")!.GetAttribute("href")!;
-        await browser.SubmitAsync("/Account/ResetPassword", new { Password = NewPassword, PasswordAgain = NewPassword }, from: new Uri(link).PathAndQuery);
+        await browser.SubmitAsync("/Account/ResetPassword", new { Password = NewPassword, ConfirmPassword = NewPassword }, from: new Uri(link).PathAndQuery);
         var login = await browser.LogInAsync(email, NewPassword);
 
         using (Assert.EnterMultipleScope())

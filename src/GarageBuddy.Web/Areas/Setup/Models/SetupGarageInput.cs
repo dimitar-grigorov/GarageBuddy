@@ -34,7 +34,7 @@ public sealed class SetupGarageInput
     [DataType(DataType.Password)]
     [Compare(nameof(Password), ErrorMessage = "The two passwords are different.")]
     [Display(Name = "Password again")]
-    public string PasswordAgain { get; set; } = string.Empty;
+    public string ConfirmPassword { get; set; } = string.Empty;
 
     [Display(Name = "Load a list of common car brands and models")]
     public bool LoadCatalogue { get; set; } = true;

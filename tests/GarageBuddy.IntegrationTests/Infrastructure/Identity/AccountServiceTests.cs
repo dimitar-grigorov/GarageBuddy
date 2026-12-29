@@ -39,7 +39,7 @@ public sealed class AccountServiceTests(DatabaseProvider provider) : ServiceTest
             Assert.That(await Accounts.SignInAsync(Email, Password, remember: false), Is.False);
             Assert.That(await Accounts.CreatePasswordResetAsync(Email), Is.Null);
             Assert.That((await Accounts.ResetPasswordAsync(Email, link.Code, NewPassword)).Succeeded, Is.False);
-            Assert.That((await Accounts.ChangePasswordAsync(id, new ChangePasswordInput { CurrentPassword = Password, Password = NewPassword, PasswordAgain = NewPassword })).Succeeded, Is.False, "it would renew an open session");
+            Assert.That((await Accounts.ChangePasswordAsync(id, new ChangePasswordInput { CurrentPassword = Password, Password = NewPassword, ConfirmPassword = NewPassword })).Succeeded, Is.False, "it would renew an open session");
         }
     }
 }

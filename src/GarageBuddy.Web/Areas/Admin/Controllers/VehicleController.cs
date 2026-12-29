@@ -4,6 +4,7 @@ using GarageBuddy.Application.Vehicles.Services;
 using GarageBuddy.Domain.Vehicles;
 using GarageBuddy.Web.Areas.Admin.Controllers.Base;
 using GarageBuddy.Web.Controllers;
+using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace GarageBuddy.Web.Areas.Admin.Controllers;
 
@@ -90,11 +91,12 @@ public sealed class VehicleController(
     /// <summary>What the drop-down lists of the form offer.</summary>
     private async Task LoadOptionsAsync(VehicleInput input, CancellationToken cancellationToken)
     {
-        ViewData["Customers"] = await customers.GetOptionsAsync(input.CustomerId, cancellationToken);
-        ViewData["Brands"] = await brands.GetOptionsAsync(input.BrandId, cancellationToken);
-        ViewData["Models"] = input.BrandId is null ? [] : await models.GetOptionsAsync(input.BrandId.Value, input.BrandModelId, cancellationToken);
-        ViewData["FuelTypes"] = await fuelTypes.GetOptionsAsync(input.FuelTypeId, cancellationToken);
-        ViewData["GearboxTypes"] = await gearboxTypes.GetOptionsAsync(input.GearboxTypeId, cancellationToken);
-        ViewData["DrivetrainTypes"] = await drivetrainTypes.GetOptionsAsync(input.DrivetrainTypeId, cancellationToken);
+        ViewBag.CustomerId = new SelectList(await customers.GetOptionsAsync(input.CustomerId, cancellationToken), "Id", "Text", input.CustomerId);
+        ViewBag.BrandId = new SelectList(await brands.GetOptionsAsync(input.BrandId, cancellationToken), "Id", "Text", input.BrandId);
+        var modelOptions = input.BrandId is null ? [] : await models.GetOptionsAsync(input.BrandId.Value, input.BrandModelId, cancellationToken);
+        ViewBag.BrandModelId = new SelectList(modelOptions, "Id", "Text", input.BrandModelId);
+        ViewBag.FuelTypeId = new SelectList(await fuelTypes.GetOptionsAsync(input.FuelTypeId, cancellationToken), "Id", "Text", input.FuelTypeId);
+        ViewBag.GearboxTypeId = new SelectList(await gearboxTypes.GetOptionsAsync(input.GearboxTypeId, cancellationToken), "Id", "Text", input.GearboxTypeId);
+        ViewBag.DrivetrainTypeId = new SelectList(await drivetrainTypes.GetOptionsAsync(input.DrivetrainTypeId, cancellationToken), "Id", "Text", input.DrivetrainTypeId);
     }
 }

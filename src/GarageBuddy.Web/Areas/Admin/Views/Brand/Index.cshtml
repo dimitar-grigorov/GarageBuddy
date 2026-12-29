@@ -1,12 +1,29 @@
 @{
-  Layout = "_ListLayout";
-  ViewData["Title"] = "Brands";
-  ViewData["New"] = "New brand";
-  ViewData["Dialog"] = true;
+    ViewData["Title"] = "Brands";
 }
-<table id="brandTable" class="table table-striped table-hover w-100"
-       data-list="@Url.Action("List")" data-edit="@Url.Action("Edit")" data-models="@Url.Action("Index", "BrandModel")">
-  <thead>
-    <tr><th>Name</th><th>Created</th><th>Status</th><th><span class="visually-hidden">Edit</span></th></tr>
-  </thead>
-</table>
+
+@section Styles {
+    <partial name="_TableStylesPartial" />
+}
+
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h1 class="card-title h4 mb-0">@ViewData["Title"]</h1>
+        <a class="btn btn-success" asp-action="Create" data-dialog="true">New brand</a>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table id="brandTable" class="table table-striped table-hover w-100"
+                   data-list="@Url.Action("List")" data-edit="@Url.Action("Edit")" data-models="@Url.Action("Index", "BrandModel")">
+                <thead>
+                    <tr><th>Name</th><th>Created</th><th>Status</th><th><span class="visually-hidden">Edit</span></th></tr>
+                </thead>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_TableScriptsPartial" />
+    <script src="~/js/dialog.js" asp-append-version="true"></script>
+}

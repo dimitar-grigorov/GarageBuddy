@@ -1,30 +1,36 @@
 @{
-  Layout = "_RootLayout";
+    Layout = "_RootLayout";
 }
+
+@section Styles {
+    @await RenderSectionAsync("Styles", required: false)
+}
+
 <div id="app">
-  <partial name="_Sidebar" />
-  <div id="main" class="layout-navbar navbar-fixed">
-    <header>
-      <nav class="navbar navbar-expand navbar-light navbar-top">
-        <div class="container-fluid">
-          <a href="#" class="burger-btn d-block" aria-label="Menu"><i class="bi bi-justify fs-3"></i></a>
-          <div class="ms-auto"><partial name="_UserMenu" /></div>
-        </div>
-      </nav>
-    </header>
-    <main id="main-content">
-      <partial name="_BackupNotice" />
-      <div class="page-heading">
-        @RenderBody()
-      </div>
-    </main>
-    <footer>
-      <div class="footer clearfix mb-0 text-muted">
-        <div class="float-start"><partial name="_Footer" /></div>
-      </div>
-    </footer>
-  </div>
+    <partial name="_SidebarPartial" />
+    <div id="main" class="layout-navbar navbar-fixed">
+        <header>
+            <nav class="navbar navbar-expand navbar-light navbar-top">
+                <div class="container-fluid">
+                    <a href="#" class="burger-btn d-block" aria-label="Menu"><i class="bi bi-justify fs-3"></i></a>
+                    <div class="ms-auto"><partial name="_LoginPartial" /></div>
+                </div>
+            </nav>
+        </header>
+        <main id="main-content">
+            <partial name="_BackupNoticePartial" />
+            <div class="page-heading">
+                @RenderBody()
+            </div>
+        </main>
+        <footer>
+            <div class="footer clearfix mb-0 text-muted">
+                <div class="float-start"><partial name="_FooterPartial" /></div>
+            </div>
+        </footer>
+    </div>
 </div>
+
 @section Scripts {
-  @await RenderSectionAsync("Scripts", required: false)
+    @await RenderSectionAsync("Scripts", required: false)
 }

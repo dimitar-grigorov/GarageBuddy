@@ -2,6 +2,7 @@ using GarageBuddy.Application.Customers.Models;
 using GarageBuddy.Application.Customers.Services;
 using GarageBuddy.Web.Areas.Admin.Controllers.Base;
 using GarageBuddy.Web.Controllers;
+using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace GarageBuddy.Web.Areas.Admin.Controllers;
 
@@ -75,5 +76,5 @@ public sealed class CustomerController(CustomerService customers, UserService us
 
     /// <summary>What the drop-down lists of the form offer.</summary>
     private async Task LoadOptionsAsync(CustomerInput input, CancellationToken cancellationToken) =>
-        ViewData["Users"] = await users.GetCustomerOptionsAsync(input.UserId, cancellationToken);
+        ViewBag.UserId = new SelectList(await users.GetCustomerOptionsAsync(input.UserId, cancellationToken), "Id", "Text", input.UserId);
 }

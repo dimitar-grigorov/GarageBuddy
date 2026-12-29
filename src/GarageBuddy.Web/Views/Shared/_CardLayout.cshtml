@@ -1,24 +1,26 @@
 @{
-  Layout = "_RootLayout";
+    Layout = "_RootLayout";
 }
+
 <nav class="navbar navbar-light">
-  <div class="container">
-    <a class="navbar-brand" href="/"><partial name="_Logo" /></a>
-    <partial name="_ThemeToggle" />
-  </div>
+    <div class="container">
+        <a class="navbar-brand" href="/"><partial name="_LogoPartial" /></a>
+        <partial name="_ThemeTogglePartial" />
+    </div>
 </nav>
 <main class="container">
-  <div class="row justify-content-center">
-    <div class="col-lg-7 col-md-9">
-      <div class="card">
-        <div class="card-header"><h1 class="card-title h4 mb-0">@ViewData["Title"]</h1></div>
-        <div class="card-body">
-          @RenderBody()
+    <div class="row justify-content-center">
+        <div class="col-lg-7 col-md-9">
+            <div class="card">
+                <div class="card-header"><h1 class="card-title h4 mb-0">@ViewData["Title"]</h1></div>
+                <div class="card-body">
+                    @RenderBody()
+                </div>
+            </div>
         </div>
-      </div>
     </div>
-  </div>
 </main>
+
 @section Scripts {
-  @await RenderSectionAsync("Scripts", required: false)
+    @await RenderSectionAsync("Scripts", required: false)
 }

@@ -1,11 +1,36 @@
 @model VehicleInput
 @{
-  Layout = "_FormLayout";
-  ViewData["Title"] = "Edit vehicle";
+    ViewData["Title"] = "Edit vehicle";
 }
-<input type="hidden" asp-for="Version" />
-<partial name="_Fields" />
-@Html.EditorFor(m => m.IsDeactivated, "CheckBox")
+
+<div class="row">
+    <div class="col-lg-8 col-12 mx-auto">
+        <div class="card">
+            <div class="card-header"><h1 class="card-title h4 mb-0">@ViewData["Title"]</h1></div>
+            <div class="card-body">
+                <form asp-action="Edit" method="post" data-entity>
+                    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                    <input type="hidden" asp-for="Version" />
+                    <div class="row">
+                        <partial name="_FormFieldsPartial" />
+                        <div class="col-12">
+                            <div class="form-check mb-3">
+                                <input asp-for="IsDeactivated" class="form-check-input" />
+                                <label asp-for="IsDeactivated" class="form-check-label"></label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="d-flex">
+                        <a class="btn btn-secondary" asp-action="Index" data-back>Back</a>
+                        <button type="submit" class="btn btn-primary ms-auto">Save</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
 @section Scripts {
-  <script src="~/js/vehicleForm.js" data-models="@Url.Action("Models")"></script>
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/vehicleForm.js" asp-append-version="true" data-models="@Url.Action("Models")"></script>
 }

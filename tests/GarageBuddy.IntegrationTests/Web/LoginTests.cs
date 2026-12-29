@@ -55,7 +55,7 @@ public sealed class LoginTests() : PageTestBase(DatabaseProvider.PostgreSql)
         // The command reset-password is another run of the program with the same database and data folder.
         await using var command = CreateSiteServices([.. DatabaseArguments, "--Site:PublicUrl", PublicUrl]);
         var link = (await command.GetRequiredService<PasswordResetLinkGenerator>().GenerateAsync(email))!;
-        await owner.SubmitAsync("/Account/ResetPassword", new { Password = NewPassword, PasswordAgain = NewPassword }, from: new Uri(link.Url).PathAndQuery);
+        await owner.SubmitAsync("/Account/ResetPassword", new { Password = NewPassword, ConfirmPassword = NewPassword }, from: new Uri(link.Url).PathAndQuery);
 
         Assert.That((await owner.LogInAsync(email, NewPassword)).Location, Is.EqualTo("/Account/AfterLogin"));
     }

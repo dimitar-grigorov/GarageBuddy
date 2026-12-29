@@ -1,0 +1,98 @@
+@model VehicleInput
+
+<div class="col-md-4 form-group">
+    <label asp-for="CustomerId"></label>
+</div>
+<div class="col-md-8 form-group">
+    <select asp-for="CustomerId" class="form-select" asp-items="ViewBag.CustomerId">
+        <option value="">Choose</option>
+    </select>
+    <span asp-validation-for="CustomerId" class="form-text text-danger"></span>
+</div>
+<div class="col-md-4 form-group">
+    <label asp-for="BrandId"></label>
+</div>
+<div class="col-md-8 form-group">
+    <select asp-for="BrandId" class="form-select" asp-items="ViewBag.BrandId">
+        <option value="">Choose</option>
+    </select>
+    <span asp-validation-for="BrandId" class="form-text text-danger"></span>
+</div>
+<div class="col-md-4 form-group">
+    <label asp-for="BrandModelId"></label>
+</div>
+<div class="col-md-8 form-group">
+    <select asp-for="BrandModelId" class="form-select" asp-items="ViewBag.BrandModelId">
+        <option value="">Choose</option>
+    </select>
+    <span asp-validation-for="BrandModelId" class="form-text text-danger"></span>
+</div>
+<div class="col-md-4 form-group">
+    <label asp-for="VehicleIdentificationNumber"></label>
+</div>
+<div class="col-md-8 form-group">
+    <input asp-for="VehicleIdentificationNumber" class="form-control" autocomplete="off" />
+    <span asp-validation-for="VehicleIdentificationNumber" class="form-text text-danger"></span>
+</div>
+<div class="col-md-4 form-group">
+    <label asp-for="RegistrationNumber"></label>
+</div>
+<div class="col-md-8 form-group">
+    <input asp-for="RegistrationNumber" class="form-control" autocomplete="off" />
+    <span asp-validation-for="RegistrationNumber" class="form-text text-danger"></span>
+</div>
+<div class="col-md-4 form-group">
+    <label asp-for="DateOfManufacture"></label>
+</div>
+<div class="col-md-8 form-group">
+    <input asp-for="DateOfManufacture" class="form-control" autocomplete="off" />
+    <span asp-validation-for="DateOfManufacture" class="form-text text-danger"></span>
+</div>
+<div class="col-md-4 form-group">
+    <label asp-for="FuelTypeId"></label>
+</div>
+<div class="col-md-8 form-group">
+    <select asp-for="FuelTypeId" class="form-select" asp-items="ViewBag.FuelTypeId">
+        <option value="">Choose</option>
+    </select>
+    <span asp-validation-for="FuelTypeId" class="form-text text-danger"></span>
+</div>
+<div class="col-md-4 form-group">
+    <label asp-for="GearboxTypeId"></label>
+</div>
+<div class="col-md-8 form-group">
+    <select asp-for="GearboxTypeId" class="form-select" asp-items="ViewBag.GearboxTypeId">
+        <option value="">Choose</option>
+    </select>
+    <span asp-validation-for="GearboxTypeId" class="form-text text-danger"></span>
+</div>
+<div class="col-md-4 form-group">
+    <label asp-for="DrivetrainTypeId"></label>
+</div>
+<div class="col-md-8 form-group">
+    <select asp-for="DrivetrainTypeId" class="form-select" asp-items="ViewBag.DrivetrainTypeId">
+        <option value="">Choose</option>
+    </select>
+    <span asp-validation-for="DrivetrainTypeId" class="form-text text-danger"></span>
+</div>
+<div class="col-md-4 form-group">
+    <label asp-for="EngineCapacity"></label>
+</div>
+<div class="col-md-8 form-group">
+    <input asp-for="EngineCapacity" class="form-control" autocomplete="off" />
+    <span asp-validation-for="EngineCapacity" class="form-text text-danger"></span>
+</div>
+<div class="col-md-4 form-group">
+    <label asp-for="EngineHorsepower"></label>
+</div>
+<div class="col-md-8 form-group">
+    <input asp-for="EngineHorsepower" class="form-control" autocomplete="off" />
+    <span asp-validation-for="EngineHorsepower" class="form-text text-danger"></span>
+</div>
+<div class="col-md-4 form-group">
+    <label asp-for="Description"></label>
+</div>
+<div class="col-md-8 form-group">
+    <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+    <span asp-validation-for="Description" class="form-text text-danger"></span>
+</div>

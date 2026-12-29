@@ -1,0 +1,60 @@
+@model CustomerInput
+
+<div class="col-md-4 form-group">
+    <label asp-for="Name"></label>
+</div>
+<div class="col-md-8 form-group">
+    <input asp-for="Name" class="form-control" autocomplete="off" />
+    <span asp-validation-for="Name" class="form-text text-danger"></span>
+</div>
+<div class="col-md-4 form-group">
+    <label asp-for="Address"></label>
+</div>
+<div class="col-md-8 form-group">
+    <input asp-for="Address" class="form-control" autocomplete="off" />
+    <span asp-validation-for="Address" class="form-text text-danger"></span>
+</div>
+<div class="col-md-4 form-group">
+    <label asp-for="Email"></label>
+</div>
+<div class="col-md-8 form-group">
+    <input asp-for="Email" class="form-control" autocomplete="off" />
+    <span asp-validation-for="Email" class="form-text text-danger"></span>
+</div>
+<div class="col-md-4 form-group">
+    <label asp-for="Phone"></label>
+</div>
+<div class="col-md-8 form-group">
+    <input asp-for="Phone" class="form-control" autocomplete="off" />
+    <span asp-validation-for="Phone" class="form-text text-danger"></span>
+</div>
+<div class="col-md-4 form-group">
+    <label asp-for="CompanyName"></label>
+</div>
+<div class="col-md-8 form-group">
+    <input asp-for="CompanyName" class="form-control" autocomplete="off" />
+    <span asp-validation-for="CompanyName" class="form-text text-danger"></span>
+</div>
+<div class="col-md-4 form-group">
+    <label asp-for="ImageUrl"></label>
+</div>
+<div class="col-md-8 form-group">
+    <input asp-for="ImageUrl" class="form-control" autocomplete="off" />
+    <span asp-validation-for="ImageUrl" class="form-text text-danger"></span>
+</div>
+<div class="col-md-4 form-group">
+    <label asp-for="Description"></label>
+</div>
+<div class="col-md-8 form-group">
+    <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+    <span asp-validation-for="Description" class="form-text text-danger"></span>
+</div>
+<div class="col-md-4 form-group">
+    <label asp-for="UserId"></label>
+</div>
+<div class="col-md-8 form-group">
+    <select asp-for="UserId" class="form-select" asp-items="ViewBag.UserId">
+        <option value="">Choose</option>
+    </select>
+    <span asp-validation-for="UserId" class="form-text text-danger"></span>
+</div>
