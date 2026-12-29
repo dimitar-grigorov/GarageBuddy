@@ -125,8 +125,18 @@ html[data-bs-theme=dark] :is(.form-control, .form-select, .form-check-input) {
   visibility: hidden;
 }
 
+/* A field that the page scrolls to must not stop under the header, which stays in place. */
+html {
+  scroll-padding-top: 7.5rem;
+}
+
 .card-header {
   --bs-card-cap-padding-y: 1.5rem;
+}
+
+/* On a phone the pages of a long list do not fit in one row. */
+.dataTables_paginate .pagination {
+  flex-wrap: wrap;
 }
 
 #error .img-error {

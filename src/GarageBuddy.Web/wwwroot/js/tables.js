@@ -9,21 +9,29 @@ const remembered = {
 // Tables that are already in the page: only searching, sorting and paging in the browser.
 $('table[data-table]').DataTable({ order: [], columnDefs: [{ targets: -1, orderable: false }], ...remembered });
 
-// Instead of the technical message of DataTables. When the login has ended, the refreshed page asks for it.
-$.fn.dataTable.ext.errMode = settings => {
-  if (settings.jqXHR?.status === 401) {
-    location.reload();
-  } else {
-    alert('The list could not be loaded. Refresh the page.');
-  }
-};
-
 // Long tables: the server sends one page at a time.
 function serverTable(selector, columns) {
   const table = document.querySelector(selector);
   if (!table) {
     return;
   }
+
+  // Instead of the technical message of DataTables, which also says nothing when there is no connection.
+  $(table).on('xhr.dt', (_, settings, answer, request) => {
+    if (answer) {
+      return false;
+    }
+
+    if (request.status === 401) {
+      // The refreshed page asks for the login.
+      location.reload();
+    } else {
+      const columnCount = table.tHead.rows[0].cells.length;
+      settings.nTBody.innerHTML = `<tr><td colspan="${columnCount}" class="dataTables_empty text-danger">The list could not be loaded. Check the connection and try again.</td></tr>`;
+    }
+
+    return true;
+  });
 
   $(table).DataTable({
     ...remembered,

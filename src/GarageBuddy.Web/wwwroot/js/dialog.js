@@ -21,7 +21,7 @@ function show(html, address) {
   if (!dialog.open) {
     dialog.showModal();
   }
-  dialog.querySelector('input:not([type=hidden]), select, textarea')?.focus();
+  (dialog.querySelector('.input-validation-error') ?? dialog.querySelector('input:not([type=hidden]), select, textarea'))?.focus();
   return true;
 }
 
@@ -56,7 +56,9 @@ dialog.addEventListener('submit', async event => {
   button.disabled = true;
 
   // A saved form answers with another address. It is opened here, so that the message about it is seen.
-  const response = await fetch(form.action, { method: 'POST', body: new FormData(form), redirect: 'manual' }).catch(() => null);
+  // With the header an ended login answers with 401 and not with the address of the login page.
+  const headers = { 'X-Requested-With': 'XMLHttpRequest' };
+  const response = await fetch(form.action, { method: 'POST', body: new FormData(form), headers, redirect: 'manual' }).catch(() => null);
   const html = response?.ok ? await response.text() : '';
   if (click !== clicks) {
     return;
@@ -66,6 +68,8 @@ dialog.addEventListener('submit', async event => {
     location.reload();
   } else if (!show(html, form.action)) {
     button.disabled = false;
-    form.querySelector('.text-danger').textContent = 'It was not saved. Check the connection and try again.';
+    form.querySelector('.text-danger').textContent = response?.status === 401
+      ? 'It was not saved, because you are logged out. Log in again in another tab, then save here.'
+      : 'It was not saved. Check the connection and try again.';
   }
 });

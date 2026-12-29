@@ -23,6 +23,17 @@ document.addEventListener('input', event => {
   }
 });
 
+// Before the checks of the forms are made, which happens in the same event.
+$(() => {
+  // The server cuts the spaces around a text, so they must not count here either.
+  $.validator?.setDefaults({
+    normalizer(value) { return typeof value === 'string' && this.type !== 'password' ? value.trim() : value; },
+  });
+
+  // A field that already has the focus is not scrolled to by the browser, and Save would seem to do nothing.
+  $('form').on('invalid-form.validate', (_, validator) => validator.errorList[0]?.element.scrollIntoView({ block: 'nearest' }));
+});
+
 // Leaving a field can add or remove a message, which moves the button before the click is over. So pressing a button does not leave the field.
 document.addEventListener('mousedown', event => {
   if (event.target.closest('[type=submit]')) {

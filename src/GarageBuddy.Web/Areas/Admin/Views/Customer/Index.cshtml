@@ -24,7 +24,7 @@
                         <tr>
                             <td>@customer.Name</td>
                             <td class="text-nowrap">@customer.Phone</td>
-                            <td>@customer.Address</td>
+                            <td><div class="note" title="@customer.Address">@customer.Address</div></td>
                             <td>@customer.CompanyName</td>
                             <td><partial name="_StatusBadgePartial" model="@customer.IsActive" /></td>
                             <td><div class="note" title="@customer.Description">@customer.Description</div></td>
