@@ -158,7 +158,7 @@ or `dotnet GarageBuddy.Web.dll migrate` without Docker. This command makes no ba
 
 - **The site asks for a setup code again.** The program does not see your database or your folder `data`. Nothing is lost, check the settings.
 - **The program stops right after the start.** The last line of the log says why. When the database does not answer or refuses the password, it waits a minute and stops,
-  and never opens the setup.
+  and never opens the setup. If you chose the wrong database in the browser, correct the group `Database` in `data/settings.json`, or delete that group to be asked again.
 - **"The connection details cannot be read."** In a connection string a password with `;` in it has to be in quotes.
 - **The mail for a new password does not come.** The reason is in the log: `docker compose logs app`.
 - **Nobody remembers the password of the administrator and there is no mail server.** Run

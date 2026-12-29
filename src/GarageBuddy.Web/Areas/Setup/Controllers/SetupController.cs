@@ -79,11 +79,20 @@ public sealed partial class SetupController(
             return View(input);
         }
 
-        // A garage whose settings were lost. It has an administrator, so nobody may become another one.
-        if (probed.Value == DatabaseState.Compatible && await DatabaseSetupService.IsCompletedAsync(database, cancellationToken))
+        try
         {
-            settingsFileWriter.Save(database, PublicUrl);
-            return Finish(PublicUrl);
+            // A garage whose settings were lost. It has an administrator, so nobody may become another one.
+            if (probed.Value == DatabaseState.Compatible && await DatabaseSetupService.IsCompletedAsync(database, cancellationToken))
+            {
+                settingsFileWriter.Save(database, PublicUrl);
+                return Finish(PublicUrl);
+            }
+        }
+        catch (Exception exception) when (Describe(exception) is { } reason)
+        {
+            LogFailed(exception);
+            ModelState.AddModelError(string.Empty, reason);
+            return View(input);
         }
 
         state.EnteredDatabase = database;
@@ -130,15 +139,10 @@ public sealed partial class SetupController(
 
             this.AddErrors(result);
         }
-        catch (Exception exception) when (DatabaseErrors.Describe(exception) is { } problem)
+        catch (Exception exception) when (Describe(exception) is { } reason)
         {
             LogFailed(exception);
-            ModelState.AddModelError(string.Empty, problem);
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            LogFailed(exception);
-            ModelState.AddModelError(string.Empty, $"The settings cannot be written in {dataFolder.SettingsFile}. Allow the program to write there.");
+            ModelState.AddModelError(string.Empty, reason);
         }
         finally
         {
@@ -154,6 +158,14 @@ public sealed partial class SetupController(
     private string PublicUrl => site.Value.PublicUrl ?? CurrentUrl;
 
     private string CurrentUrl => $"{Request.Scheme}://{Request.Host}";
+
+    /// <summary>Null for an error that the person in front of the setup cannot do anything about.</summary>
+    private string? Describe(Exception exception)
+    {
+        return exception is IOException or UnauthorizedAccessException
+            ? $"The settings cannot be written in {dataFolder.SettingsFile}. Allow the program to write there."
+            : DatabaseErrors.Describe(exception);
+    }
 
     private RedirectToActionResult RedirectToNextStep() => RedirectToAction(Database is null ? nameof(ChooseDatabase) : nameof(CreateGarage));
 

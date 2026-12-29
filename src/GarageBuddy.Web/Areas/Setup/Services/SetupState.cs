@@ -4,7 +4,7 @@ using GarageBuddy.Infrastructure.Data.Connection;
 
 namespace GarageBuddy.Web.Areas.Setup.Services;
 
-/// <summary>What the setup knows so far. Only in memory, so no password is written before the end.</summary>
+/// <summary>What the setup knows so far. Only in memory: the last step writes the chosen database to settings.json, just before it creates anything.</summary>
 public sealed class SetupState
 {
     private const int CodeLength = 12;

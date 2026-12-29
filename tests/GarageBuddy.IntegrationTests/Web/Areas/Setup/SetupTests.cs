@@ -65,6 +65,13 @@ public sealed class SetupTests(DatabaseProvider provider) : EmptyServerTestBase(
         {
             using var browser = new Browser(setup.GetTestServer());
             await browser.EnterSetupCodeAsync(GetSetupCode(setup));
+
+            await using (File.Open(SettingsFile, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+            {
+                var refused = await browser.SubmitAsync("/Setup/ChooseDatabase", GetDatabaseFields());
+                Assert.That(refused.Text, Does.Contain("The settings cannot be written in"), "another program holds the file");
+            }
+
             var done = await browser.SubmitAsync("/Setup/ChooseDatabase", GetDatabaseFields());
             Assert.That(done.Text, Does.Contain("The garage is ready"), "it already has an administrator, so nobody can become another one");
         }
