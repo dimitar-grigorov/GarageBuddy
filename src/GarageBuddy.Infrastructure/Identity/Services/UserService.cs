@@ -61,7 +61,31 @@ public sealed class UserService(UserManager<User> userManager, GarageDbContext d
         };
     }
 
-    public async Task<Result<Guid>> CreateAsync(UserInput input, CancellationToken cancellationToken = default)
+    public Task<Result<Guid>> CreateAsync(UserInput input, CancellationToken cancellationToken = default) =>
+        RunInTransactionAsync(() => CreateUserAsync(input), cancellationToken);
+
+    public Task<Result> UpdateAsync(Guid id, UserInput input, CancellationToken cancellationToken = default) =>
+        RunInTransactionAsync(() => UpdateUserAsync(id, input, cancellationToken), cancellationToken);
+
+    // Identity saves after every step, and only all of them together are a change. After a lost connection they begin again from the first one.
+    private async Task<TResult> RunInTransactionAsync<TResult>(Func<Task<TResult>> work, CancellationToken cancellationToken)
+        where TResult : Result
+    {
+        return await db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        {
+            db.ChangeTracker.Clear();
+            await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+            var result = await work();
+            if (result.Succeeded)
+            {
+                await transaction.CommitAsync(cancellationToken);
+            }
+
+            return result;
+        });
+    }
+
+    private async Task<Result<Guid>> CreateUserAsync(UserInput input)
     {
         var errors = Validate(input);
         if (errors.Count > 0)
@@ -77,23 +101,16 @@ public sealed class UserService(UserManager<User> userManager, GarageDbContext d
         var user = new User { UserName = input.Email, Email = input.Email };
         user.SetActive(!input.IsDeactivated, clock);
 
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var created = await userManager.CreateAsync(user, input.Password);
         if (created.Succeeded && input.Roles.Count > 0)
         {
             created = await userManager.AddToRolesAsync(user, input.Roles);
         }
 
-        if (!created.Succeeded)
-        {
-            return created.ToErrors();
-        }
-
-        await transaction.CommitAsync(cancellationToken);
-        return user.Id;
+        return created.Succeeded ? user.Id : created.ToErrors();
     }
 
-    public async Task<Result> UpdateAsync(Guid id, UserInput input, CancellationToken cancellationToken = default)
+    private async Task<Result> UpdateUserAsync(Guid id, UserInput input, CancellationToken cancellationToken)
     {
         var user = await userManager.FindByIdAsync(id.ToString());
         if (user is null)
@@ -119,15 +136,8 @@ public sealed class UserService(UserManager<User> userManager, GarageDbContext d
             return new Error("last_administrator", "The last administrator cannot lose that role or be deactivated.");
         }
 
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var result = await SaveChangesToUserAsync(user, roles, input);
-        if (!result.Succeeded)
-        {
-            return result.ToResult();
-        }
-
-        await transaction.CommitAsync(cancellationToken);
-        return Result.Success;
+        return result.ToResult();
     }
 
     private async Task<IdentityResult> SaveChangesToUserAsync(User user, IList<string> roles, UserInput input)

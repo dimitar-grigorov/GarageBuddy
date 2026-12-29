@@ -1,5 +1,6 @@
 using System.Net.Sockets;
 using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore.Storage;
 using Npgsql;
 
 namespace GarageBuddy.Infrastructure.Data.Connection;
@@ -31,7 +32,7 @@ public static class DatabaseErrors
             SqlException sql => DescribeNoConnection(sql.Message),
             NpgsqlException or SocketException or TimeoutException => DescribeNoConnection(exception.GetBaseException().Message),
             InvalidConnectionStringException => exception.Message,
-            InvalidOperationException { InnerException: { } inner } => Describe(inner),
+            InvalidOperationException or RetryLimitExceededException when exception.InnerException is { } inner => Describe(inner),
             _ => null,
         };
     }

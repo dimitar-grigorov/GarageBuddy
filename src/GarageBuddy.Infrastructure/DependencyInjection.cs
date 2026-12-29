@@ -64,6 +64,7 @@ public static class DependencyInjection
             var settings = provider.GetRequiredService<IOptions<DatabaseSettings>>().Value;
             options
                 .UseDatabase(settings.Provider, settings.ToConnectionString())
+                .EnableRetryOnFailure(settings.Provider)
                 .AddInterceptors(provider.GetRequiredService<AuditInterceptor>());
         });
         builder.Services.AddScoped<IGarageDbContext>(provider => provider.GetRequiredService<GarageDbContext>());
