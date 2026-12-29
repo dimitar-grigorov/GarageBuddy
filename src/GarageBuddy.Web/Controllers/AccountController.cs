@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.RateLimiting;
 namespace GarageBuddy.Web.Controllers;
 
 /// <summary>Logging in and out, a forgotten password and changing your own.</summary>
+[Authorize]
 public sealed class AccountController(
     AccountService accountService,
     PasswordResetMailer passwordResetMailer,

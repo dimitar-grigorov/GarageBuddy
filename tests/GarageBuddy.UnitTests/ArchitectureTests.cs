@@ -122,9 +122,9 @@ public sealed class ArchitectureTests
 
     private static bool IsOurs(Type type) => type.Namespace?.StartsWith("GarageBuddy", StringComparison.Ordinal) == true;
 
-    /// <summary>What a project uses, without .NET itself.</summary>
+    /// <summary>What a project uses, without .NET itself. On Linux, measuring the coverage adds netstandard.</summary>
     private static IEnumerable<string> GetReferences(Assembly project) =>
-        project.GetReferencedAssemblies().Select(a => a.Name!).Where(name => !name.StartsWith("System", StringComparison.Ordinal));
+        project.GetReferencedAssemblies().Select(a => a.Name!).Where(name => name != "netstandard" && !name.StartsWith("System", StringComparison.Ordinal));
 
     // GarageBuddy.Application.Vehicles.Services is of the area Vehicles.
     private static IEnumerable<string> GetAreas(Assembly project) =>
