@@ -1,6 +1,5 @@
 using GarageBuddy.Application;
 using GarageBuddy.Infrastructure;
-using GarageBuddy.Infrastructure.Setup;
 using GarageBuddy.Web;
 using GarageBuddy.Web.Commands;
 using GarageBuddy.Web.Infrastructure;
@@ -12,10 +11,9 @@ if (CommandLine.IsCommand(args))
 }
 
 // First the database is brought up to date. A new garage is set up in the browser, by a small application of its own.
-var startup = await DatabaseStartup.RunAsync(args);
-if (startup != StartupResult.Ready)
+if (!await DatabaseStartup.RunAsync(args))
 {
-    return startup == StartupResult.Failed ? 1 : 0;
+    return 1;
 }
 
 var builder = WebApplication.CreateBuilder(new WebApplicationOptions { Args = args, ContentRootPath = ContentRoot.Find() });

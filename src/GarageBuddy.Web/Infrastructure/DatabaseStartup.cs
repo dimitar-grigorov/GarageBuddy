@@ -7,26 +7,25 @@ namespace GarageBuddy.Web.Infrastructure;
 /// <summary>What happens before the site opens: the settings are checked, the database is brought up to date, and a new garage is set up in the browser.</summary>
 internal static class DatabaseStartup
 {
-    /// <summary>NeedsSetup means here that the program was stopped before the end of the setup.</summary>
-    public static async Task<StartupResult> RunAsync(string[] args)
+    /// <summary>False when the site cannot open. The reason is in the log, or the program was stopped before the end of the setup.</summary>
+    public static async Task<bool> RunAsync(string[] args)
     {
         try
         {
-            while (true)
+            var result = await InitializeAsync(args);
+            while (result == StartupResult.NeedsSetup && await SetupApp.RunAsync(args))
             {
-                // After the setup it begins again, with the settings that the setup has written.
-                var result = await InitializeAsync(args);
-                if (result != StartupResult.NeedsSetup || !await SetupApp.RunAsync(args))
-                {
-                    return result;
-                }
+                // Once more from the beginning, with the settings that the setup has written.
+                result = await InitializeAsync(args);
             }
+
+            return result == StartupResult.Ready;
         }
         catch (OptionsValidationException exception)
         {
             // A mistake in the settings. The one who installs the program needs the sentence and not the stack trace.
             Console.Error.WriteLine(string.Join(Environment.NewLine, exception.Failures));
-            return StartupResult.Failed;
+            return false;
         }
     }
 
